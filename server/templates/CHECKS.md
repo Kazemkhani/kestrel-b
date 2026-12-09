@@ -1,0 +1,10 @@
+# Checks of the order templates
+
+`order_ar.txt` is the Arabic order text a visitor sends from their own WhatsApp (pack 04-PRODUCT-SILAH.md section 5.2). `order_en_gloss.txt` is its English gloss for judges and is never sent.
+
+**The Arabic is a draft.** It must be checked by a native Arabic speaker before any sticker is printed or any real order link is switched on (WP-13 step 13). The same holds for every Arabic string in `web/shop/i18n/ar.json` and the stand-in seller's Arabic in `fixtures/inputs/seller-S-00.json`.
+
+| Template | Checked by (role) | Date | Verdict |
+| -------- | ----------------- | ---- | ------- |
+| order_ar.txt | not yet checked | | |
+| web/shop/i18n/ar.json | not yet checked | | |

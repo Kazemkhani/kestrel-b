@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>{{title}}</title>
+<link rel="stylesheet" href="/shop/shop.css">
+<script src="/shop/shop.js" defer></script>
+</head>
+<body>
+{{band}}
+<main class="page" data-test="shop">
+<nav class="langs" aria-label="Language">{{lang_links}}</nav>
+{{notes}}
+<header class="stall">
+<h1>{{stall_name}}</h1>
+<p class="market">{{market}}</p>
+</header>
+<section class="words">
+<h2>{{words_heading}}</h2>
+<p class="small">{{words_note}}</p>
+<blockquote>{{intro}}</blockquote>
+</section>
+<form class="order" action="{{order_action}}" method="get" data-test="order-form">
+<h2>{{choose}}</h2>
+{{products}}
+<input type="hidden" name="lang" value="{{lang}}">
+<button type="submit" class="order-button" data-test="order-button">{{order_button}}</button>
+</form>
+<section class="delivery">
+<h2>{{delivery_heading}}</h2>
+<p>{{delivery}} <span class="small">{{her_words_mark}}</span></p>
+</section>
+<p class="connects">{{connects}}</p>
+</main>
+{{footer}}
+</body>
+</html>

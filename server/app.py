@@ -1,18 +1,24 @@
 """Silah server (FastAPI). Serves the site and a handful of routes.
 
-Skeleton from WP-02: GET /healthz, and static files from dist/site/ when it
-exists, else from web/. WP-13 adds /s/<n> and /o/<n>; WP-14 adds the event
-logger. Run with: OFFLINE=1 uv run uvicorn server.app:app --port 8080
+Routes: GET /healthz; /version.json (a local placeholder until the deploy
+writes dist/site/version.json); /s/<n>, the one-page shop for sticker n;
+/o/<n>?p=<product>, the tap. Sticker 000 is the stand-in seller S-00 and its
+tap shows the demo-order page, never WhatsApp. Static files come from
+dist/site/ when it exists, else web/. WP-14 adds the event logger.
+Run with: OFFLINE=1 uv run uvicorn server.app:app --port 8080
 """
 
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+from server import catalogue, order, registry, shop
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_SITE = ROOT / "dist" / "site"
@@ -21,6 +27,9 @@ DATA = ROOT / "data"
 
 
 def static_root() -> Path:
+    """dist/site/ when it exists, else web/. SILAH_SITE=web forces web/ (tests, editing pages)."""
+    if os.environ.get("SILAH_SITE") == "web":
+        return WEB
     return DIST_SITE if DIST_SITE.is_dir() else WEB
 
 
@@ -61,6 +70,87 @@ def home() -> HTMLResponse:
         "<p>Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any "
         "government body, the festival or the sponsor.</p></main></body></html>"
     )
+
+
+STICKERS = {f"{n:03d}" for n in range(0, 61)} | {f"{n:03d}" for n in range(90, 100)}
+NO_STORE = {"Cache-Control": "no-store"}
+
+
+def page(html: str, status: int = 200) -> HTMLResponse:
+    return HTMLResponse(html, status_code=status, headers=NO_STORE)
+
+
+@app.get("/version.json")
+def version() -> JSONResponse:
+    built = static_root() / "version.json"
+    if built.is_file():
+        return JSONResponse(json.loads(built.read_text(encoding="utf-8")))
+    return JSONResponse({"commit": None, "built_at": None, "note": "local placeholder; the deploy writes the real one"})
+
+
+def resolve(n: str) -> tuple[str, dict | None, bool]:
+    """Sticker number to (state, seller catalogue, fixture flag).
+
+    state is one of: standin, open, closed, unbound, missing.
+    """
+    if n == "000":
+        return "standin", catalogue.standin_seller(), True
+    code = registry.seller_code_for(n)
+    if code is None:
+        return "unbound", None, bundle_is_fixture()
+    if registry.status_for(code) == "closed":
+        return "closed", None, bundle_is_fixture()
+    seller = catalogue.seller(code)
+    if seller is None:
+        return "missing", None, bundle_is_fixture()
+    if seller.get("status") == "closed":
+        return "closed", None, bundle_is_fixture()
+    return "open", seller, seller.get("fixture") is not False
+
+
+@app.get("/s/{n}", response_class=HTMLResponse)
+def shop_page(n: str, lang: str | None = None) -> HTMLResponse:
+    if n not in STICKERS:
+        return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
+    try:
+        state, seller, fixture = resolve(n)
+    except registry.RegistryUnavailable:
+        return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
+    if state == "unbound":
+        return page(shop.render_notice("not_in_use", fixture))
+    if state == "closed":
+        return page(shop.render_notice("closed", fixture))
+    if state == "missing":
+        return page(shop.render_notice("sorry", fixture), 503)
+    return page(shop.render_shop(seller, n, shop.pick_lang(lang), fixture))
+
+
+@app.get("/o/{n}", response_class=HTMLResponse)
+def tap(n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
+    if n not in STICKERS:
+        return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
+    if n != "000":
+        # WP-13 unit 3 switches on the wa.me redirect for real stickers.
+        return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
+    seller = catalogue.standin_seller()
+    product = next((x for x in seller["products"] if x["product_id"] == p), None)
+    if product is None:
+        return page(shop.render_notice("unknown_product", True), 404)
+    code = order.make_order_code(seller["seller_code"])
+    order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
+    message = order.message_ar(
+        market=seller["market"]["name_ar"],
+        product=product["names"]["ar"],
+        unit=product["unit_label"]["ar"],
+        code=code,
+    )
+    gloss = order.gloss_en(
+        market=seller["market"]["name_en"],
+        product=product["names"]["en"],
+        unit=product["unit_label"]["en"],
+        code=code,
+    )
+    return page(shop.render_demo_order(n, shop.pick_lang(lang), message, gloss, code))
 
 
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")

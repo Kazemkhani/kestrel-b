@@ -1,0 +1,118 @@
+"""WP-13 unit 1: the stand-in shop page /s/000 and its demo-order page /o/000."""
+
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from server import registry
+from server.app import app
+
+ROOT = Path(__file__).resolve().parents[2]
+BAND = "STAND-IN DATA, NOT A RESULT"
+LONG_DIGITS = re.compile(r"[0-9]{9,}")
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    monkeypatch.setenv("OFFLINE", "1")
+    monkeypatch.setenv("SILAH_REGISTRY_PATH", str(ROOT / "tests" / "fixtures" / "registry.test.json"))
+    registry.clear_cache()
+    yield TestClient(app)
+    registry.clear_cache()
+
+
+def test_s_000_answers_with_the_stand_in_band(client):
+    r = client.get("/s/000")
+    assert r.status_code == 200
+    assert BAND in r.text
+    assert 'data-test="shop"' in r.text
+
+
+def test_s_000_in_english_shows_prices_as_labelled_estimates(client):
+    r = client.get("/s/000?lang=en")
+    assert 'lang="en"' in r.text
+    assert "Stall S-00, stand-in market" in r.text
+    assert "30 AED" in r.text
+    assert "estimate:" in r.text
+    assert "STAND-IN: invented, not stated by any seller" in r.text
+    assert "Silah connects you with the seller. It does not sell, deliver or take payment." in r.text
+    assert "Student prototype for the Tatweer Hackathon, Edition 2." in r.text
+
+
+def test_s_000_in_arabic_is_right_to_left_and_labelled_as_a_draft(client):
+    r = client.get("/s/000?lang=ar")
+    assert 'lang="ar"' in r.text
+    assert 'dir="rtl"' in r.text
+    assert "اطلب عبر واتساب" in r.text
+    assert "Machine translated, not yet checked by a native speaker" in r.text
+    assert BAND in r.text
+
+
+def test_order_button_goes_to_the_tap_route_never_to_whatsapp(client):
+    r = client.get("/s/000")
+    assert 'action="/o/000"' in r.text
+    assert "wa.me" not in r.text
+
+
+def test_page_holds_no_long_digit_run(client):
+    for lang in ("en", "ar"):
+        assert not LONG_DIGITS.search(client.get(f"/s/000?lang={lang}").text)
+
+
+def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
+    r = client.get("/o/000?p=dates-1kg", follow_redirects=False)
+    assert r.status_code == 200
+    assert "wa.me" not in r.text
+    assert BAND in r.text
+    assert "In the real flow, WhatsApp opens here with this message:" in r.text
+    assert "السلام عليكم" in r.text
+    assert re.search(r"S00-[2-9A-HJ-NP-Z]{3}", r.text)
+    assert not LONG_DIGITS.search(r.text)
+
+
+def test_o_000_with_an_unknown_product_is_a_plain_404(client):
+    r = client.get("/o/000?p=camel", follow_redirects=False)
+    assert r.status_code == 404
+    assert "wa.me" not in r.text
+
+
+def test_sticker_outside_the_range_is_404(client):
+    assert client.get("/s/061").status_code == 404
+    assert client.get("/s/abc").status_code == 404
+    assert client.get("/s/0001").status_code == 404
+
+
+def test_unbound_sticker_is_not_in_use_and_shows_no_seller(client):
+    r = client.get("/s/005")
+    assert r.status_code == 200
+    assert "This sticker is not yet in use" in r.text
+    assert "S-00" not in r.text
+
+
+def test_closed_seller_shows_closed_never_another_seller(client):
+    r = client.get("/s/002")
+    assert r.status_code == 200
+    assert "This seller's page is closed" in r.text
+    assert "Stall S-00" not in r.text
+
+
+def test_bound_sticker_reads_the_catalogue(client):
+    r = client.get("/s/001")
+    assert r.status_code == 200
+    assert "Stall S-00, stand-in market" in r.text
+    assert 'action="/o/001"' in r.text
+
+
+def test_real_sticker_order_is_not_switched_on_in_unit_1(client):
+    r = client.get("/o/001?p=dates-1kg", follow_redirects=False)
+    assert r.status_code == 503
+    assert "wa.me" not in r.text
+    assert "971000000000" not in r.text
+
+
+def test_version_json_is_a_local_placeholder(client):
+    r = client.get("/version.json")
+    assert r.status_code == 200
+    assert "commit" in r.json()

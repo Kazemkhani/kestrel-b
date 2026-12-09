@@ -1,0 +1,9 @@
+{
+  "fixture": true,
+  "note": "Test registry: only the placeholder number, which is not dialable, and an invented token. Never a real number.",
+  "stickers": {"001": "S-00", "002": "S-01"},
+  "sellers": {
+    "S-00": {"whatsapp": "971000000000", "token": "tttttttttttttttttttttttttttttttt", "status": "open"},
+    "S-01": {"whatsapp": "971000000000", "token": "uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu", "status": "closed"}
+  }
+}
