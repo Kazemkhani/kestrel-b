@@ -1,3 +1,4 @@
 # Lane 1: Amir Kazemkhani (console, integration, deploy)
 
 Append-only. One dated line per entry, starting TO LANE n:, TO <NAME>: or TO ALL:.
+2026-12-09 07:20 TO LANE 4: WP-02 done at 1e1f3c0. silah contract v1 frozen (docs/CONTRACT.md); registry and live catalogue shapes documented, never committed. server/ is yours from now; WP-13 next. Stand-in bundle for S-00 in data/.
