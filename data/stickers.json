@@ -1,0 +1,365 @@
+{
+  "fixture": true,
+  "stickers": [
+    {
+      "bound_at": "2026-12-11T10:00:00+04:00",
+      "number": "001",
+      "placement": "stall",
+      "seller_code": "S-00"
+    },
+    {
+      "bound_at": "2026-12-11T10:02:00+04:00",
+      "number": "002",
+      "placement": "box",
+      "seller_code": "S-00"
+    },
+    {
+      "bound_at": "2026-12-11T10:03:00+04:00",
+      "number": "003",
+      "placement": "box",
+      "seller_code": "S-00"
+    },
+    {
+      "bound_at": null,
+      "number": "004",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "005",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "006",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "007",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "008",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "009",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "010",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "011",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "012",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "013",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "014",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "015",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "016",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "017",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "018",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "019",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "020",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "021",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "022",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "023",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "024",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "025",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "026",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "027",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "028",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "029",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "030",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "031",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "032",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "033",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "034",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "035",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "036",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "037",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "038",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "039",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "040",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "041",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "042",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "043",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "044",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "045",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "046",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "047",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "048",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "049",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "050",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "051",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "052",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "053",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "054",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "055",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "056",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "057",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "058",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "059",
+      "placement": "spare",
+      "seller_code": null
+    },
+    {
+      "bound_at": null,
+      "number": "060",
+      "placement": "spare",
+      "seller_code": null
+    }
+  ]
+}

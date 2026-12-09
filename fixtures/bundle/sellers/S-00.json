@@ -1,0 +1,71 @@
+{
+  "arabic_checked_by_role": null,
+  "consent_tier": null,
+  "delivery": {
+    "ar": "الاستلام من الكشك حتى ١٩ ديسمبر، والتوصيل داخل أبوظبي بالاتفاق.",
+    "en": "Collection from the stall until 19 December; delivery inside Abu Dhabi by arrangement."
+  },
+  "fixture": true,
+  "intro_ar": "تمر من مزرعة العائلة، ولقيمات تُصنع حسب الطلب.",
+  "intro_en": "Dates from the family farm, and luqaimat made to order.",
+  "machine_translated_languages": [],
+  "market": {
+    "name_ar": "سوق تجريبي",
+    "name_en": "Stand-in market",
+    "town": "None: invented for the stand-in"
+  },
+  "products": [
+    {
+      "names": {
+        "ar": "تمر",
+        "en": "Dates"
+      },
+      "photo": null,
+      "price": {
+        "assumption": "an invented price for the stand-in seller S-00, so the page can be built before any real seller is onboarded",
+        "kind": "simulated",
+        "source": "STAND-IN: invented, not stated by any seller",
+        "unit": "AED",
+        "value": 30.0
+      },
+      "product_id": "dates-1kg",
+      "unit_label": {
+        "ar": "علبة ١ كيلو",
+        "en": "one-kilogram box"
+      }
+    },
+    {
+      "names": {
+        "ar": "لقيمات",
+        "en": "Luqaimat"
+      },
+      "photo": null,
+      "price": {
+        "assumption": "an invented price for the stand-in seller S-00, so the page can be built before any real seller is onboarded",
+        "kind": "simulated",
+        "source": "STAND-IN: invented, not stated by any seller",
+        "unit": "AED",
+        "value": 15.0
+      },
+      "product_id": "luqaimat-box",
+      "unit_label": {
+        "ar": "علبة ٢٠ قطعة",
+        "en": "box of 20"
+      }
+    }
+  ],
+  "seller_code": "S-00",
+  "stall_kind": "dates",
+  "stall_name": {
+    "ar": "الكشك S-00، سوق تجريبي",
+    "en": "Stall S-00, stand-in market"
+  },
+  "status": "open",
+  "stickers": [
+    "001",
+    "002",
+    "003"
+  ],
+  "voice_note": null,
+  "voice_playable": false
+}

@@ -1,0 +1,173 @@
+{
+  "by_seller": {
+    "S-00": {
+      "after_24h_enquiries_confirmed": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "enquiries",
+        "value": 1
+      },
+      "after_24h_taps": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "taps",
+        "value": 1
+      },
+      "enquiries_confirmed": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "enquiries",
+        "value": 2
+      },
+      "languages_chosen": {
+        "ar": {
+          "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+          "kind": "simulated",
+          "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+          "unit": "visitors",
+          "value": 2
+        },
+        "en": {
+          "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+          "kind": "simulated",
+          "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+          "unit": "visitors",
+          "value": 1
+        },
+        "hi": {
+          "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+          "kind": "simulated",
+          "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+          "unit": "visitors",
+          "value": 1
+        }
+      },
+      "order_taps": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "taps",
+        "value": 4
+      },
+      "orders_confirmed": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "orders",
+        "value": 1
+      },
+      "stickers_placed": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from fixtures/inputs/stickers.json",
+        "unit": "stickers",
+        "value": 3
+      },
+      "unique_scans": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 5
+      }
+    }
+  },
+  "excluded": {
+    "fixture_events": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "events",
+      "value": 0
+    },
+    "team_device_events": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "events",
+      "value": 1
+    }
+  },
+  "fixture": true,
+  "period": {
+    "from": "2026-12-12",
+    "to": "2026-12-19"
+  },
+  "total": {
+    "after_24h_enquiries_confirmed": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "enquiries",
+      "value": 1
+    },
+    "after_24h_taps": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "taps",
+      "value": 1
+    },
+    "enquiries_confirmed": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "enquiries",
+      "value": 2
+    },
+    "languages_chosen": {
+      "ar": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 2
+      },
+      "en": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 1
+      },
+      "hi": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 1
+      }
+    },
+    "order_taps": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "taps",
+      "value": 4
+    },
+    "orders_confirmed": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "orders",
+      "value": 1
+    },
+    "stickers_placed": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from fixtures/inputs/stickers.json",
+      "unit": "stickers",
+      "value": 3
+    },
+    "unique_scans": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+      "unit": "visitors",
+      "value": 5
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "built_at": "2026-12-10T09:00:00+04:00",
+  "commit": "stand-in",
+  "contract_version": "1",
+  "fixture": true,
+  "languages": [
+    "ar",
+    "en",
+    "hi",
+    "ur",
+    "ml",
+    "tl"
+  ],
+  "note": "STAND-IN DATA, NOT A RESULT. Made by funnel.standin from invented inputs.",
+  "period": {
+    "from": "2026-12-12",
+    "to": "2026-12-19"
+  },
+  "product": "silah",
+  "sources": []
+}

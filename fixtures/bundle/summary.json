@@ -1,0 +1,38 @@
+{
+  "fixture": true,
+  "headline": [
+    {
+      "id": "after_24h_enquiries_confirmed",
+      "number": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "enquiries",
+        "value": 1
+      },
+      "points_to": "funnel.json#/total/after_24h_enquiries_confirmed"
+    },
+    {
+      "id": "enquiries_confirmed",
+      "number": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "enquiries",
+        "value": 2
+      },
+      "points_to": "funnel.json#/total/enquiries_confirmed"
+    },
+    {
+      "id": "order_taps",
+      "number": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "taps",
+        "value": 4
+      },
+      "points_to": "funnel.json#/total/order_taps"
+    }
+  ]
+}

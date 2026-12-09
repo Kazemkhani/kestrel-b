@@ -1,0 +1,34 @@
+{
+  "fixture": true,
+  "note": "STAND-IN: an invented seller. No person, stall, product or price here is real. The Arabic is a draft that a native Arabic speaker must check before anything is printed or sent.",
+  "seller_code": "S-00",
+  "stall_name": {"ar": "الكشك S-00، سوق تجريبي", "en": "Stall S-00, stand-in market"},
+  "market": {"name_en": "Stand-in market", "name_ar": "سوق تجريبي", "town": "None: invented for the stand-in"},
+  "stall_kind": "dates",
+  "products": [
+    {
+      "product_id": "dates-1kg",
+      "names": {"ar": "تمر", "en": "Dates"},
+      "unit_label": {"ar": "علبة ١ كيلو", "en": "one-kilogram box"},
+      "price_aed": 30,
+      "photo": null
+    },
+    {
+      "product_id": "luqaimat-box",
+      "names": {"ar": "لقيمات", "en": "Luqaimat"},
+      "unit_label": {"ar": "علبة ٢٠ قطعة", "en": "box of 20"},
+      "price_aed": 15,
+      "photo": null
+    }
+  ],
+  "intro_ar": "تمر من مزرعة العائلة، ولقيمات تُصنع حسب الطلب.",
+  "intro_en": "Dates from the family farm, and luqaimat made to order.",
+  "delivery": {
+    "ar": "الاستلام من الكشك حتى ١٩ ديسمبر، والتوصيل داخل أبوظبي بالاتفاق.",
+    "en": "Collection from the stall until 19 December; delivery inside Abu Dhabi by arrangement."
+  },
+  "consent_tier": null,
+  "voice_playable": false,
+  "voice_note": null,
+  "status": "open"
+}

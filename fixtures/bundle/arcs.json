@@ -1,0 +1,57 @@
+{
+  "arcs": [
+    {
+      "count": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 1
+      },
+      "kind": "simulated",
+      "seller_code": "S-00",
+      "source": "visitor tapped their emirate",
+      "to_emirate": "abu_dhabi",
+      "to_point": null,
+      "to_point_why_missing": "emirate points from Natural Earth are added by WP-17 after its terms are read"
+    },
+    {
+      "count": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 1
+      },
+      "kind": "simulated",
+      "seller_code": "S-00",
+      "source": "visitor tapped their emirate",
+      "to_emirate": "al_dhafra",
+      "to_point": null,
+      "to_point_why_missing": "emirate points from Natural Earth are added by WP-17 after its terms are read"
+    },
+    {
+      "count": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json",
+        "unit": "visitors",
+        "value": 1
+      },
+      "kind": "simulated",
+      "seller_code": "S-00",
+      "source": "visitor tapped their emirate",
+      "to_emirate": "dubai",
+      "to_point": null,
+      "to_point_why_missing": "emirate points from Natural Earth are added by WP-17 after its terms are read"
+    }
+  ],
+  "fixture": true,
+  "stalls": [
+    {
+      "point": null,
+      "point_why_missing": "stand-in seller: no real stall location",
+      "seller_code": "S-00"
+    }
+  ]
+}

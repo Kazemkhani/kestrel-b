@@ -1,0 +1,8 @@
+{
+  "fixture": true,
+  "note": "The shape of private/registry.json (docs/CONTRACT.md section 6). This is the only committed file that may hold the placeholder number, which is not a dialable UAE number. Never put a real number or token here.",
+  "stickers": {"000": "S-00", "001": "S-00", "002": "S-00", "003": "S-00"},
+  "sellers": {
+    "S-00": {"whatsapp": "971000000000", "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "status": "open"}
+  }
+}

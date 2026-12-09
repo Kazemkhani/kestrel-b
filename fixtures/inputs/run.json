@@ -1,0 +1,8 @@
+{
+  "fixture": true,
+  "note": "STAND-IN: invented run settings for funnel.standin. Not a result.",
+  "built_at": "2026-12-10T09:00:00+04:00",
+  "period": {"from": "2026-12-12", "to": "2026-12-19"},
+  "languages": ["ar", "en", "hi", "ur", "ml", "tl"],
+  "morning_dates": ["2026-12-11", "2026-12-13"]
+}

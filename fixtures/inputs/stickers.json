@@ -1,0 +1,9 @@
+{
+  "fixture": true,
+  "note": "STAND-IN: invented bindings. Inside the stand-in bundle S-00 is bound to 001 (stall), 002 and 003 (boxes). On the live service the private registry alone decides every binding.",
+  "bindings": [
+    {"number": "001", "seller_code": "S-00", "placement": "stall", "bound_at": "2026-12-11T10:00:00+04:00"},
+    {"number": "002", "seller_code": "S-00", "placement": "box", "bound_at": "2026-12-11T10:02:00+04:00"},
+    {"number": "003", "seller_code": "S-00", "placement": "box", "bound_at": "2026-12-11T10:03:00+04:00"}
+  ]
+}

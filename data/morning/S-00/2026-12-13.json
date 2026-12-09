@@ -1,0 +1,26 @@
+{
+  "audio": null,
+  "counts_used": {
+    "order_taps": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json, taps from 2026-12-12T07:00:00+04:00 to 2026-12-13T07:00:00+04:00",
+      "unit": "taps",
+      "value": 3
+    },
+    "waiting_codes": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "counted by funnel.standin from the invented events in fixtures/inputs/events.json, taps from 2026-12-12T07:00:00+04:00 to 2026-12-13T07:00:00+04:00",
+      "unit": "order codes",
+      "value": 3
+    }
+  },
+  "date": "2026-12-13",
+  "fixture": true,
+  "seller_code": "S-00",
+  "text_ar": "صباح الخير. منذ أمس ضُغط زر الطلب ٣ مرات. رموز لم يُؤكَّد وصولها بعد: 7K3، M4P، Q8R.",
+  "text_checked_by_role": null,
+  "text_en": "Good morning. Since yesterday, Order was pressed 3 times. Codes not yet confirmed as received: 7K3, M4P, Q8R.",
+  "text_note": "Draft Arabic: a native Arabic speaker checks the template before any line is sent."
+}
