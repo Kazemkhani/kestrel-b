@@ -7,4 +7,5 @@
 | Template | Checked by (role) | Date | Verdict |
 | -------- | ----------------- | ---- | ------- |
 | order_ar.txt | not yet checked | | |
+| order_ar_nocode.txt (used only if no order code can be made) | not yet checked | | |
 | web/shop/i18n/ar.json | not yet checked | | |

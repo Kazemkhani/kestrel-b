@@ -100,7 +100,7 @@ def test_order_button_shows_the_arabic_order_text_not_whatsapp(browser, base, la
     message = page.locator("[data-test=order-text]")
     assert message.is_visible()
     assert "السلام عليكم" in message.inner_text()
-    assert re.search(r"S00-[2-9A-HJ-NP-Z]{3}", message.inner_text())
+    assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}", message.inner_text())
     assert page.locator("[data-test=band]").is_visible()
     assert "wa.me" not in page.content()
     assert problems == []

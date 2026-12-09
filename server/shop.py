@@ -172,8 +172,14 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
     )
 
 
-def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, order_code: str) -> str:
+def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, order_code: str | None) -> str:
     s = strings(lang)
+    if order_code:
+        message_html = esc(message_ar).replace(esc(order_code), f'<bdi class="nowrap">{esc(order_code)}</bdi>', 1)
+        code_line = f'{esc(s["demo_code"])} <bdi class="code">{esc(order_code)}</bdi>'
+    else:
+        message_html = esc(message_ar)
+        code_line = esc(s["no_code"])
     heading_en = (
         ""
         if lang == "en"
@@ -189,11 +195,10 @@ def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, o
             "notes": notes(lang, True),
             "demo_heading": esc(s["demo_heading"]),
             "demo_heading_en": heading_en,
-            "message_ar": esc(message_ar).replace(esc(order_code), f'<bdi class="nowrap">{esc(order_code)}</bdi>', 1),
+            "message_ar": message_html,
             "demo_gloss": esc(s["demo_gloss"]),
             "gloss_en": esc(gloss_en),
-            "demo_code": esc(s["demo_code"]),
-            "order_code": esc(order_code),
+            "code_line": code_line,
             "demo_note": esc(s["demo_note"]),
             "back_href": f"/s/{sticker}?lang={lang}",
             "back": esc(s["back"]),

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import registry
+from server import order, ratelimit, registry
 from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,8 +19,10 @@ def client(monkeypatch):
     monkeypatch.setenv("OFFLINE", "1")
     monkeypatch.setenv("SILAH_REGISTRY_PATH", str(ROOT / "tests" / "fixtures" / "registry.test.json"))
     registry.clear_cache()
+    ratelimit.reset()
     yield TestClient(app)
     registry.clear_cache()
+    ratelimit.reset()
 
 
 def test_s_000_answers_with_the_stand_in_band(client):
@@ -68,7 +70,7 @@ def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
     assert BAND in r.text
     assert "In the real flow, WhatsApp opens here with this message:" in r.text
     assert "السلام عليكم" in r.text
-    assert re.search(r"S00-[2-9A-HJ-NP-Z]{3}", r.text)
+    assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}(?![2-9A-Z])", r.text)
     assert not LONG_DIGITS.search(r.text)
 
 
@@ -116,3 +118,30 @@ def test_version_json_is_a_local_placeholder(client):
     r = client.get("/version.json")
     assert r.status_code == 200
     assert "commit" in r.json()
+
+
+def test_order_page_still_shows_the_arabic_text_if_code_generation_fails(client, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("no code")
+
+    monkeypatch.setattr(order, "make_order_code", broken)
+    r = client.get("/o/000?p=dates-1kg", follow_redirects=False)
+    assert r.status_code == 200
+    assert "السلام عليكم" in r.text
+    assert "أرغب في طلب" in r.text
+    assert "wa.me" not in r.text
+
+
+def test_one_visitor_is_limited_to_30_taps_a_minute(client):
+    for _ in range(30):
+        assert client.get("/o/000?p=dates-1kg&v=v-test-1").status_code == 200
+    r = client.get("/o/000?p=dates-1kg&v=v-test-1")
+    assert r.status_code == 429
+    assert "wa.me" not in r.text
+    assert client.get("/o/000?p=dates-1kg&v=v-test-2").status_code == 200
+
+
+def test_one_sticker_has_a_ceiling_for_taps_without_a_visitor_id(client):
+    for _ in range(ratelimit.STICKER_LIMIT):
+        assert client.get("/o/000?p=dates-1kg").status_code == 200
+    assert client.get("/o/000?p=dates-1kg").status_code == 429

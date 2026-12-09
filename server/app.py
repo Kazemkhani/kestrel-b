@@ -18,7 +18,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from server import catalogue, order, registry, shop
+from server import catalogue, order, ratelimit, registry, shop
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_SITE = ROOT / "dist" / "site"
@@ -126,9 +126,11 @@ def shop_page(n: str, lang: str | None = None) -> HTMLResponse:
 
 
 @app.get("/o/{n}", response_class=HTMLResponse)
-def tap(n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
+def tap(n: str, p: str | None = None, lang: str | None = None, v: str | None = None) -> HTMLResponse:
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
+    if not ratelimit.allow_tap(n, ratelimit.visitor_id(v)):
+        return page(shop.render_notice("too_many", bundle_is_fixture()), 429)
     if n != "000":
         # WP-13 unit 3 switches on the wa.me redirect for real stickers.
         return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
@@ -136,7 +138,10 @@ def tap(n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
     product = next((x for x in seller["products"] if x["product_id"] == p), None)
     if product is None:
         return page(shop.render_notice("unknown_product", True), 404)
-    code = order.make_order_code(seller["seller_code"])
+    try:
+        code = order.make_order_code(seller["seller_code"])
+    except Exception:  # the order text is shown even without a code; never an error page
+        code = None
     order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
     message = order.message_ar(
         market=seller["market"]["name_ar"],
