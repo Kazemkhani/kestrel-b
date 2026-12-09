@@ -42,9 +42,9 @@ PLACEMENTS = {"stall", "box", "spare"}
 SELLER_CODE = re.compile(r"^S-\d\d$")
 REHEARSAL_SELLER = re.compile(r"^S-9\d$")
 STICKER = re.compile(r"^\d{3}$")
-# Order code: seller code without its hyphen, a hyphen, three characters
-# from an alphabet without 0, O, 1 or I.
-ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{3}$")
+# Order code: seller code without its hyphen, a hyphen, six characters
+# from an alphabet without 0, O, 1 or I (docs/CONTRACT.md section 5).
+ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
 UAE_TIME = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+04:00$")
 EVENT_ID = re.compile(r"^[0-9a-f]{16}$")
 
@@ -352,7 +352,7 @@ def check_event(event) -> list[str]:
         errors.append("event: emirate must be a known value or null")
     order_code = event.get("order_code")
     if order_code is not None and not (isinstance(order_code, str) and ORDER_CODE.match(order_code)):
-        errors.append("event: order_code must look like S02-7K3 (no 0, O, 1 or I after the hyphen)")
+        errors.append("event: order_code must look like S02-7K3QMA (six characters, no 0, O, 1 or I after the hyphen)")
     if event.get("type") in ("tap", "confirm") and order_code is None:
         errors.append("event: a tap or confirm needs an order_code")
     if event.get("confirm") is not None and event.get("confirm") not in CONFIRMS:

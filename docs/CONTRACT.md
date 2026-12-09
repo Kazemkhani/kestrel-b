@@ -100,12 +100,16 @@ One JSON object per event, written by the server to `gs://<project>-silah-events
   "lang": "ar | en | hi | ur | ml | tl or null",
   "emirate": "al_dhafra | abu_dhabi | dubai | sharjah | ajman | uaq | rak | fujairah | outside_uae | null",
   "visitor": "random id kept in the visitor's own browser storage; null if storage is blocked",
-  "order_code": "S02-7K3 on a tap or confirm, else null",
+  "order_code": "S02-7K3QMA on a tap or confirm, else null",
   "confirm": "received | answered | sold | null",
   "team_device": false,
   "fixture": false
 }
 ```
+
+**Order code.** The seller code without its hyphen, a hyphen, and six characters from the alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0, O, 1 or I), for example `S02-7K3QMA`. Made at the tap. About 1.07 billion codes per seller, so a repeat is negligible at festival scale; the server also refuses a repeat among its most recent codes, held in a bounded store.
+
+**Change on 9 December 2026, before any real event existed:** the order code suffix went from three characters (pack 04 shows `S02-7K3`) to six, after a security review: three characters gave 32,768 codes per seller, so a repeat was likely within a few hundred taps (which would break the join from a seller's confirmation to its tap) and a server that refused repeats could run out. Changed by Lane 1 in one commit with the checker and the stand-in inputs.
 
 No IP address, no user agent string, no precise location, no WhatsApp number of the visitor (the product never sees it) are stored by the application.
 
