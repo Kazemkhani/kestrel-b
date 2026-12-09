@@ -14,11 +14,11 @@ import json
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from server import catalogue, order, ratelimit, registry, shop
+from server import catalogue, order, ratelimit, registry, shop, visitor
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_SITE = ROOT / "dist" / "site"
@@ -108,8 +108,27 @@ def resolve(n: str) -> tuple[str, dict | None, bool]:
     return "open", seller, seller.get("fixture") is not False
 
 
+def with_visitor_cookie(response: HTMLResponse, request: Request) -> HTMLResponse:
+    """Give the browser a signed visitor id if it has none (see server/visitor.py)."""
+    if visitor.verify(request.cookies.get(visitor.COOKIE)) is None:
+        https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+        response.set_cookie(
+            visitor.COOKIE,
+            visitor.issue(),
+            max_age=visitor.MAX_AGE_SECONDS,
+            httponly=True,
+            samesite="lax",
+            secure=https,
+        )
+    return response
+
+
 @app.get("/s/{n}", response_class=HTMLResponse)
-def shop_page(n: str, lang: str | None = None) -> HTMLResponse:
+def shop_page(request: Request, n: str, lang: str | None = None) -> HTMLResponse:
+    return with_visitor_cookie(_shop_page(n, lang), request)
+
+
+def _shop_page(n: str, lang: str | None) -> HTMLResponse:
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     try:
@@ -126,11 +145,10 @@ def shop_page(n: str, lang: str | None = None) -> HTMLResponse:
 
 
 @app.get("/o/{n}", response_class=HTMLResponse)
-def tap(n: str, p: str | None = None, lang: str | None = None, v: str | None = None) -> HTMLResponse:
+def tap(request: Request, n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
-    if not ratelimit.allow_tap(n, ratelimit.visitor_id(v)):
-        return page(shop.render_notice("too_many", bundle_is_fixture()), 429)
+    vid = visitor.verify(request.cookies.get(visitor.COOKIE))
     if n != "000":
         # WP-13 unit 3 switches on the wa.me redirect for real stickers.
         return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
@@ -142,7 +160,9 @@ def tap(n: str, p: str | None = None, lang: str | None = None, v: str | None = N
         code = order.make_order_code(seller["seller_code"])
     except Exception:  # the order text is shown even without a code; never an error page
         code = None
-    order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
+    # Over a limit the tap is shown but not counted (no event). A limit never stops the page.
+    if ratelimit.count_tap(n, vid):
+        order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
     message = order.message_ar(
         market=seller["market"]["name_ar"],
         product=product["names"]["ar"],

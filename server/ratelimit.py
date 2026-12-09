@@ -1,23 +1,30 @@
-"""Rate limits on taps, in memory (pack 05-ARCHITECTURE.md section 9).
+"""Tap counting limits, in memory (pack 05-ARCHITECTURE.md section 9).
 
-At most VISITOR_LIMIT taps a minute from one visitor id, and a coarse ceiling
-of STICKER_LIMIT taps a minute on one sticker (taps without a visitor id
-count only here). No IP address is read or kept: the application stores no
-IP address (pack 04 section 8). Memory is bounded: each limiter keeps at most
-max_keys keys and forgets the least recently seen first. Counts live in one
-process, which is why Silah runs with minimum and maximum instances 1.
+A limit decides only whether a tap is counted (and, from WP-14, logged as an
+event). It never stops a page: a visitor over a limit still sees the order
+text and the button.
+
+- A visitor with a correctly signed cookie (server/visitor.py) is counted at
+  most VISITOR_LIMIT times a minute.
+- Taps with no cookie or a bad signature share a small bucket per sticker,
+  UNSIGNED_LIMIT a minute, kept apart, so they can never use up the quota
+  that signed visitors depend on.
+
+No IP address is read or kept (pack 04 section 8). Memory is bounded: each
+limiter keeps at most max_keys keys (least recently seen forgotten first) and
+at most `limit` timestamps per key, inside a sliding window. Counts live in
+one process, which is why Silah runs with minimum and maximum instances 1. A
+coarse network limit belongs at the edge (Cloud Run or a load balancer).
 """
 
 from __future__ import annotations
 
-import re
 import time
 from collections import OrderedDict, deque
 
 VISITOR_LIMIT = 30
-STICKER_LIMIT = 300
+UNSIGNED_LIMIT = 60
 WINDOW_SECONDS = 60.0
-VISITOR_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class Limiter:
@@ -43,25 +50,24 @@ class Limiter:
     def size(self) -> int:
         return len(self._hits)
 
+    def hits(self, key: str) -> int:
+        return len(self._hits.get(key, ()))
+
     def reset(self) -> None:
         self._hits.clear()
 
 
-_visitors = Limiter(VISITOR_LIMIT)
-_stickers = Limiter(STICKER_LIMIT, max_keys=200)
+_signed = Limiter(VISITOR_LIMIT, max_keys=10_000)
+_unsigned = Limiter(UNSIGNED_LIMIT, max_keys=200)
 
 
-def visitor_id(value: str | None) -> str | None:
-    """A visitor id from the page, or None if absent or not the expected shape."""
-    return value if value and VISITOR_ID.match(value) else None
-
-
-def allow_tap(sticker: str, visitor: str | None) -> bool:
-    if visitor is not None and not _visitors.allow(visitor):
-        return False
-    return _stickers.allow(sticker)
+def count_tap(sticker: str, visitor_id: str | None) -> bool:
+    """True if this tap should be counted. visitor_id is a verified id, or None."""
+    if visitor_id is not None:
+        return _signed.allow(visitor_id)
+    return _unsigned.allow(sticker)
 
 
 def reset() -> None:
-    _visitors.reset()
-    _stickers.reset()
+    _signed.reset()
+    _unsigned.reset()

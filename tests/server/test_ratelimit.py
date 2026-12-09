@@ -1,5 +1,7 @@
-"""Rate limits on taps (pack 05-ARCHITECTURE.md section 9): in memory, bounded, no IP address."""
+"""Tap counting limits (pack 05-ARCHITECTURE.md section 9): in memory, bounded, no IP address.
+A limit only decides whether a tap is counted; it never stops a page."""
 
+from server import ratelimit
 from server.ratelimit import Limiter
 
 
@@ -25,8 +27,24 @@ def test_keys_are_counted_separately():
     assert not limiter.allow("a")
 
 
-def test_memory_is_bounded_by_max_keys():
+def test_memory_is_bounded_by_max_keys_and_by_the_limit():
     limiter = Limiter(limit=5, window=60, max_keys=1000, clock=Clock())
     for i in range(20_000):
         limiter.allow(f"visitor-{i}")
+    for _ in range(500):
+        limiter.allow("busy")
     assert limiter.size() <= 1000
+    assert limiter.hits("busy") <= 5
+
+
+def test_unsigned_taps_never_use_the_quota_of_signed_visitors():
+    ratelimit.reset()
+    for _ in range(10_000):
+        ratelimit.count_tap("000", None)
+    assert ratelimit.count_tap("000", "0123456789abcdef") is True
+
+
+def test_a_signed_visitor_is_counted_at_most_30_times_a_minute():
+    ratelimit.reset()
+    counted = [ratelimit.count_tap("000", "0123456789abcdef") for _ in range(40)]
+    assert counted.count(True) == ratelimit.VISITOR_LIMIT == 30

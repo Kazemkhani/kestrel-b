@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from server import order, ratelimit, registry
+from server import order, ratelimit, registry, visitor
 from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -132,16 +132,47 @@ def test_order_page_still_shows_the_arabic_text_if_code_generation_fails(client,
     assert "wa.me" not in r.text
 
 
-def test_one_visitor_is_limited_to_30_taps_a_minute(client):
-    for _ in range(30):
-        assert client.get("/o/000?p=dates-1kg&v=v-test-1").status_code == 200
-    r = client.get("/o/000?p=dates-1kg&v=v-test-1")
-    assert r.status_code == 429
-    assert "wa.me" not in r.text
-    assert client.get("/o/000?p=dates-1kg&v=v-test-2").status_code == 200
+def test_shop_page_issues_a_signed_visitor_cookie(client):
+    r = client.get("/s/000")
+    value = r.cookies.get(visitor.COOKIE)
+    assert value and visitor.verify(value)
+    assert "httponly" in r.headers["set-cookie"].lower()
 
 
-def test_one_sticker_has_a_ceiling_for_taps_without_a_visitor_id(client):
-    for _ in range(ratelimit.STICKER_LIMIT):
+def count_taps(monkeypatch):
+    taps = []
+    monkeypatch.setattr(order, "on_tap", lambda **kw: taps.append(kw))
+    return taps
+
+
+def test_page_renders_with_the_order_text_while_every_limiter_is_exhausted(client, monkeypatch):
+    taps = count_taps(monkeypatch)
+    client.get("/s/000")  # receives a signed visitor cookie
+    for _ in range(ratelimit.VISITOR_LIMIT):
         assert client.get("/o/000?p=dates-1kg").status_code == 200
-    assert client.get("/o/000?p=dates-1kg").status_code == 429
+    assert len(taps) == ratelimit.VISITOR_LIMIT
+    for _ in range(ratelimit.UNSIGNED_LIMIT):
+        ratelimit.count_tap("000", None)
+    monkeypatch.setattr(ratelimit, "count_tap", lambda sticker, vid: False)
+    for _ in range(5):
+        r = client.get("/o/000?p=dates-1kg")
+        assert r.status_code == 200
+        assert "السلام عليكم" in r.text
+        assert "أرغب في طلب" in r.text
+        assert 'data-test="order-text"' in r.text
+    assert len(taps) == ratelimit.VISITOR_LIMIT  # over the limit: shown, not counted
+
+
+def test_forged_cookies_never_lock_out_a_signed_visitor(monkeypatch):
+    monkeypatch.setenv("OFFLINE", "1")
+    ratelimit.reset()
+    taps = count_taps(monkeypatch)
+    forger = TestClient(app, cookies={visitor.COOKIE: "0123456789abcdef.forged"})
+    for _ in range(ratelimit.UNSIGNED_LIMIT + 20):
+        assert forger.get("/o/000?p=dates-1kg").status_code == 200
+    assert len(taps) == ratelimit.UNSIGNED_LIMIT
+    real = TestClient(app)
+    real.get("/s/000")
+    assert real.get("/o/000?p=dates-1kg").status_code == 200
+    assert len(taps) == ratelimit.UNSIGNED_LIMIT + 1
+    ratelimit.reset()
