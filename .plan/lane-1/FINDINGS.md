@@ -14,3 +14,6 @@ Where a brief and reality disagree, and what was done about it.
 - The machine has a global core.hooksPath whose pre-commit chains to .git/hooks/pre-commit. install-hooks.sh relies on that chain and checks for it; on a machine without a global hooks folder git runs .git/hooks directly.
 - gates.sh deletes dist/ at the start, so G3's tests never read a stale build and G5 rebuilds it for G6 and G7. A person who runs the local server after the gates gets dist/site/ (server rule: dist/site when present, else web/).
 - smoke.py and offline_check.py use Google Chrome at its macOS path when present (or SILAH_CHROME); no Playwright browser download was needed on this machine.
+
+## 2026-12-09 machine
+- uv's cache is set (in ~/.config/uv/uv.toml) to /Volumes/Archive/MacMini/Dev-Cache/uv. The Archive SSD stopped answering at about 07:26 (`ls` there times out, "Interrupted system call"), so every `uv run` hung, including the saqi clone's pre-commit hook (a stuck `uv run --quiet python scripts/guard.py` from saqi/.git/hooks/pre-commit, started 07:27:36). This session worked around it with UV_CACHE_DIR pointing at a local folder, per command; no config was changed.
