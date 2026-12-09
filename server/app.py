@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -42,7 +43,13 @@ def bundle_is_fixture() -> bool:
     return meta.get("fixture") is not False
 
 
-app = FastAPI(title="Silah", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    visitor.check_startup()  # fails closed: no signing key, no start (unless OFFLINE=1)
+    yield
+
+
+app = FastAPI(title="Silah", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
 
 @app.get("/healthz")

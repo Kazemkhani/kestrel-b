@@ -3,8 +3,9 @@
 A cookie holds a random id (16 hex characters) and an HMAC-SHA256 signature
 over it: "<id>.<signature>". The signing key comes from the environment
 variable SILAH_VISITOR_KEY (set at deploy time, like PRESENTER_CODE; never in
-a file). Without it the server signs with DEVELOPMENT_KEY, which is public,
-labelled, and fit only for a laptop: WP-04 must set the real key.
+a file). It fails closed: without the key the server refuses to start unless
+OFFLINE=1 (a laptop), and while the public DEVELOPMENT_KEY is in use verify()
+treats every cookie as unsigned, so a forged cookie earns nothing.
 
 The id says nothing about the person: no name, number, IP address or place
 (pack 04-PRODUCT-SILAH.md section 8). It only joins a visitor's first scan
@@ -29,6 +30,14 @@ def using_development_key() -> bool:
     return not os.environ.get("SILAH_VISITOR_KEY")
 
 
+def check_startup() -> None:
+    """Refuse to run online without a real signing key."""
+    if using_development_key() and os.environ.get("OFFLINE") != "1":
+        raise RuntimeError(
+            "SILAH_VISITOR_KEY is not set. Set it (from Secret Manager at deploy) or run with OFFLINE=1 on a laptop."
+        )
+
+
 def _key() -> bytes:
     return (os.environ.get("SILAH_VISITOR_KEY") or DEVELOPMENT_KEY).encode("utf-8")
 
@@ -44,7 +53,7 @@ def issue() -> str:
 
 def verify(value: str | None) -> str | None:
     """The visitor id if the cookie value is well formed and correctly signed, else None."""
-    if not value or len(value) > 64:
+    if using_development_key() or not value or len(value) > 64:
         return None
     match = SHAPE.match(value)
     if not match:

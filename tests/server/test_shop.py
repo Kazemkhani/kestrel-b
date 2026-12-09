@@ -17,6 +17,7 @@ LONG_DIGITS = re.compile(r"[0-9]{9,}")
 @pytest.fixture()
 def client(monkeypatch):
     monkeypatch.setenv("OFFLINE", "1")
+    monkeypatch.setenv("SILAH_VISITOR_KEY", "a key used only by these tests")
     monkeypatch.setenv("SILAH_REGISTRY_PATH", str(ROOT / "tests" / "fixtures" / "registry.test.json"))
     registry.clear_cache()
     ratelimit.reset()
@@ -165,6 +166,7 @@ def test_page_renders_with_the_order_text_while_every_limiter_is_exhausted(clien
 
 def test_forged_cookies_never_lock_out_a_signed_visitor(monkeypatch):
     monkeypatch.setenv("OFFLINE", "1")
+    monkeypatch.setenv("SILAH_VISITOR_KEY", "a key used only by these tests")
     ratelimit.reset()
     taps = count_taps(monkeypatch)
     forger = TestClient(app, cookies={visitor.COOKIE: "0123456789abcdef.forged"})

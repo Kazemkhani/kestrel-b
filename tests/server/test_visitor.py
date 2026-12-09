@@ -1,6 +1,15 @@
 """The visitor id: a random id issued by the server in a cookie, signed with HMAC."""
 
+import pytest
+from fastapi.testclient import TestClient
+
 from server import visitor
+from server.app import app
+
+
+@pytest.fixture(autouse=True)
+def real_key(monkeypatch):
+    monkeypatch.setenv("SILAH_VISITOR_KEY", "a key used only by these tests")
 
 
 def test_issued_cookie_verifies_to_its_id():
@@ -37,3 +46,29 @@ def test_development_key_is_labelled_and_used_only_without_a_key(monkeypatch):
     assert "DEVELOPMENT" in visitor.DEVELOPMENT_KEY
     monkeypatch.setenv("SILAH_VISITOR_KEY", "a key for a test")
     assert visitor.using_development_key() is False
+
+
+def test_with_the_development_key_every_cookie_is_unsigned(monkeypatch):
+    monkeypatch.delenv("SILAH_VISITOR_KEY", raising=False)
+    assert visitor.verify(visitor.issue()) is None
+
+
+def test_server_refuses_to_start_without_a_key_unless_offline(monkeypatch):
+    monkeypatch.delenv("SILAH_VISITOR_KEY", raising=False)
+    monkeypatch.delenv("OFFLINE", raising=False)
+    with pytest.raises(RuntimeError, match="SILAH_VISITOR_KEY"):
+        visitor.check_startup()
+    with pytest.raises(RuntimeError, match="SILAH_VISITOR_KEY"):
+        with TestClient(app):
+            pass
+
+
+def test_server_starts_offline_without_a_key_or_online_with_one(monkeypatch):
+    monkeypatch.delenv("SILAH_VISITOR_KEY", raising=False)
+    monkeypatch.setenv("OFFLINE", "1")
+    visitor.check_startup()
+    monkeypatch.delenv("OFFLINE")
+    monkeypatch.setenv("SILAH_VISITOR_KEY", "a key for a test")
+    visitor.check_startup()
+    with TestClient(app) as client:
+        assert client.get("/healthz").json() == {"ok": True}
