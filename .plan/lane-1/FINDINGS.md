@@ -17,3 +17,6 @@ Where a brief and reality disagree, and what was done about it.
 
 ## 2026-12-09 machine
 - uv's cache is set (in ~/.config/uv/uv.toml) to /Volumes/Archive/MacMini/Dev-Cache/uv. The Archive SSD stopped answering at about 07:26 (`ls` there times out, "Interrupted system call"), so every `uv run` hung, including the saqi clone's pre-commit hook (a stuck `uv run --quiet python scripts/guard.py` from saqi/.git/hooks/pre-commit, started 07:27:36). This session worked around it with UV_CACHE_DIR pointing at a local folder, per command; no config was changed.
+
+## 2026-12-09 contract change
+- Order code suffix changed from 3 to 6 characters (S02-7K3 to S02-7K3QMA) after a security review, before any real event existed; contract_version stays "1" because no key was added, removed or renamed. Cost: a longer code for the seller to read in the morning line; she confirms with buttons on her seller page, never by typing. Pack 04 section 5 still shows the 3-character example.

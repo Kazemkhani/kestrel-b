@@ -42,3 +42,25 @@ Open:
 Commits: 239b18f..44ed609
 Hand-off: 2026-12-09 07:40 TO LANE 1: WP-13 unit 1 at 44ed609: /s/000 serves stand-in seller S-00 with the stand-in band; /o/000 shows the demo-order page, no wa.me. Please deploy silah. Check-in 2 link: <silah url>/s/000. Fallback: the GitHub page of web/shop/README.md.
 For Amir: push main; WP-04 deploy; a native Arabic speaker for the Arabic.
+
+## WP-13 unit 1, security fix to order codes, 2026-12-09 07:45 UAE, Claude Code (Opus 5.5) for Lane 4
+Finding (automated security review, relayed by the coordinator): server/order.py used a 3-character suffix and kept every issued code in a process-wide set that was never cleared, so repeated taps on /o/<n> could use up the code space and raise RuntimeError (denial of service on the order page), and the set grew without bound.
+Verified (with proof):
+- tests written first and seen failing ("2 errors during collection"; checker tests "2 failed" on the old 3-character rule)
+- six characters: contract changed by Lane 1 in one commit (docs/CONTRACT.md, contract/check.py, its tests, stand-in inputs, regenerated bundle) -> `uv run python contract/check.py data/` -> CONTRACT OK: 8 files, fixture=true
+- bounded memory: tests/server/test_order.py issues 50,000 codes without error; the recent store stays at or under 20,000; codes in the window are unique
+- never raises: every draw colliding (a stuck generator) still returns codes; with make_order_code forced to raise, /o/000 answers 200 with the Arabic order text (no code line)
+- rate limits (pack 05 section 9 allows them): 31st tap in a minute from one visitor id -> 429, another visitor -> 200; sticker ceiling 300 a minute -> 429; the limiter keeps at most max_keys keys (20,000 visitors -> at most 1,000 kept in the test)
+- `uv run pytest -q tests/server tests/web` -> 35 passed in 3.58s
+- `bash scripts/gates.sh` -> ALL GATES PASS, exit 0
+- Arabic order text and the gloss still carry the code (S00-G66VQN in the retaken screenshot o-000-en-390x844.png)
+Rejected:
+- Rate limiting by IP address: pack 04 section 8 and 05 section 3 say the application stores no IP address. Limits use the visitor id (when the page sends one, from WP-14) and the sticker.
+- Uniqueness per sticker per day: a bounded store of the most recent 20,000 codes is simpler and covers the funnel's join from confirmation to tap; codes include the seller code, so the store is per seller in effect.
+Open:
+- The page does not send a visitor id yet (WP-14), so today only the per-sticker ceiling applies to real visitors.
+- Counts live in one process: correct only with Cloud Run maximum instances 1 (pack 05 section 6.3); WP-04 must set it.
+- The no-code Arabic template (server/templates/order_ar_nocode.txt) is a draft for the native speaker's check.
+Commits: a3f85e5..9e219b6
+Hand-off: 2026-12-09 07:45 TO LANE 1: order-code fix at 9e219b6 (6-character codes, bounded store, never fails, tap rate limits). WP-04: set max instances 1.
+For Amir: nothing new beyond the WP-13 line above.
