@@ -1,0 +1,146 @@
+# Silah data contract, version 1
+
+Contract version 1, frozen on 9 December 2026. Only Lane 1 changes it, in one commit with the checker (`contract/check.py`) and the stand-in generator (`funnel/standin.py`), and says so in `coordination/lane-1.md`. A key may be added, never removed or renamed.
+
+Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out here in full, with the exact shapes the checker enforces. Where this file adds a key that section 6.3 does not name, the line says "added at v1" and why.
+
+## 1. Rules for every file
+
+1. JSON, UTF-8, keys in lower case with underscores. Positions are `[longitude, latitude]`. Times are ISO 8601 in UAE time with the offset, for example `2026-12-12T07:00:00+04:00`.
+2. Every file has a top-level `"fixture": true` or `false`, and every file in one bundle has the same value. A screen that loads a bundle with `"fixture": true` shows the band **STAND-IN DATA, NOT A RESULT** at the top of every view, at least 16 px tall on a phone.
+3. **Every number that can reach a screen is a number object:**
+
+```json
+{
+  "value": 30.0,
+  "unit": "AED",
+  "kind": "measured",
+  "source": "stated by the seller on 12 December 2026"
+}
+```
+
+- `kind` is `"measured"` (a person or an instrument measured it, or a seller stated it and we wrote it down as said) or `"simulated"` (the team calculated, estimated or invented it). Nothing else.
+- `assumption` is required when `kind` is `"simulated"`: one plain sentence.
+- `source` says who measured or calculated it, from what, and when.
+- A missing value is `"value": null` with a `"why_missing"` sentence. Never 0, never an empty string.
+- A series carries `kind`, `unit` and `source` once, at series level, with `years` and `values` arrays of equal length.
+
+4. Measured and simulated are never combined into one displayed number. A calculation that uses both is `simulated`, and its `assumption` names which inputs were measured.
+5. Nothing that identifies a person: no names, no phone numbers, no faces, no vehicle plates, no exact home locations. Sellers are `S-01`, `S-02`; testers are roles. No string anywhere in a bundle may hold a run of 9 or more digits beginning `971` or `05`, except the placeholder `971000000000`.
+6. A screen ignores keys it does not know. A screen relies only on what the checker checks.
+7. Every file is written by a program, never by hand, except `data/proof/tests.json`, which Lane 5 enters from the field forms through a small entry script that validates it.
+8. **Where the stand-in lives.** The stand-in bundle is generated into `fixtures/bundle/` from invented inputs in `fixtures/inputs/` by `uv run python -m funnel.standin --out fixtures/bundle`, and committed. `data/` holds an installed copy (fixture true) until real data replaces it; `--install` never overwrites a real bundle. Gate G4 regenerates `fixtures/bundle/` and compares it byte for byte.
+
+## 2. The Silah bundle
+
+| File                                           | Holds                                                                                                                                                                                                                                     | Written by                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `data/meta.json`                               | `contract_version` ("1"), `fixture`, `product` ("silah"), `built_at`, `commit`, `period` (`from`, `to`), `sources` (a list: `id`, `publisher`, `product`, `fetched`, `terms`, `credit_line`), `languages` (the visitor languages offered) | funnel (Lane 4)                       |
+| `data/sellers/<seller_code>.json`              | see section 2.1                                                                                                                                                                                                                           | onboard (Lane 4), checked by a person |
+| `data/stickers.json`                           | see section 2.2                                                                                                                                                                                                                           | onboard                               |
+| `data/funnel.json`                             | see section 2.3                                                                                                                                                                                                                           | funnel                                |
+| `data/arcs.json`                               | see section 2.4                                                                                                                                                                                                                           | funnel                                |
+| `data/morning/<seller_code>/<YYYY-MM-DD>.json` | the seller's morning line: `seller_code`, `date`, `counts_used` (number objects), `text_ar`, `text_en` (English gloss for judges), `audio` (path or `null`), `text_checked_by_role` (`null` until a native speaker checks it)             | morning (Lane 4)                      |
+| `data/summary.json`                            | `headline`: a list, each `id`, `number` (a number object) and `points_to` (the file and JSON pointer it comes from, for example `funnel.json#/total/after_24h_enquiries_confirmed`)                                                       | funnel                                |
+| `data/proof/tests.json`                        | `tests`: the real-people tests (format in pack file `07-EVIDENCE-PLAN.md` section 9). Optional until the first test                                                                                                                       | entry script (Lane 5)                 |
+
+### 2.1 `data/sellers/<seller_code>.json`
+
+| Key                            | Holds                                                                                                                                                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `seller_code`                  | `S-00` to `S-99`; must match the file name. Added at v1 so a file read from the live catalogue knows whose it is                                                                                                                        |
+| `stall_name`                   | `{"ar": ..., "en": ...}`: the stall name as the seller chooses it. Added at v1: pack file `04-PRODUCT-SILAH.md` section 4 puts it on the shop page                                                                                      |
+| `market`                       | `name_en`, `name_ar`, `town`                                                                                                                                                                                                            |
+| `stall_kind`                   | `dates`, `food`, `craft` or `other`                                                                                                                                                                                                     |
+| `products`                     | a list, each: `product_id`, `names` per language (`{"ar": ..., "en": ...}` at least), `price` (number object, unit `AED`, source "stated by the seller on <date>"), `unit_label` per language, `photo` (path under the site, or `null`) |
+| `intro_ar`                     | the seller's own words from her voice note, as transcribed and checked                                                                                                                                                                  |
+| `intro_en`                     | English gloss of `intro_ar`. Added at v1: the English shop page shows her words                                                                                                                                                         |
+| `delivery`                     | `{"ar": ..., "en": ...}`: how she delivers today, in her own words. Added at v1: pack file `04-PRODUCT-SILAH.md` section 4 puts it on the shop page                                                                                     |
+| `machine_translated_languages` | the languages whose text was machine translated and not yet checked                                                                                                                                                                     |
+| `consent_tier`                 | as recorded at onboarding, or `null` for the stand-in seller                                                                                                                                                                            |
+| `voice_playable`               | true only if she agreed that visitors may hear her voice note; otherwise her words show as text                                                                                                                                         |
+| `voice_note`                   | path to the audio, or `null`. Added at v1: the page needs a path when `voice_playable` is true                                                                                                                                          |
+| `stickers`                     | the sticker numbers bound to her, as strings (`"001"`)                                                                                                                                                                                  |
+| `status`                       | `open` or `closed`. Added at v1: a closed seller's stickers show "This seller's page is closed", never another seller                                                                                                                   |
+
+### 2.2 `data/stickers.json`
+
+`stickers`: a list with exactly one entry for every number `001` to `060`, and optionally `090` to `099`. Each entry: `number` (string), `seller_code` (or `null`), `bound_at` (time, or `null`), `placement` (`stall`, `box` or `spare`). Stickers `090` to `099` are printed separately for rehearsals and the hall demo and may be bound only to seller codes `S-90` to `S-99`; seller codes `S-90` to `S-99` may be bound only to them. Sticker `000` is never in this file (see section 4).
+
+### 2.3 `data/funnel.json`
+
+`period` (`from`, `to`), `excluded` (number objects: `team_device_events`, `fixture_events`), `total` and `by_seller` (seller code to the same shape as `total`). The shape of `total`, each a number object: `stickers_placed`, `unique_scans`, `languages_chosen` (language code to a number object), `order_taps`, `enquiries_confirmed`, `orders_confirmed`, `after_24h_taps`, `after_24h_enquiries_confirmed`.
+
+### 2.4 `data/arcs.json`
+
+`stalls`: each `seller_code`, `point` (`[longitude, latitude]` or `null` with `point_why_missing`). `arcs`: each `seller_code`, `to_emirate`, `to_point` (the emirate's main city point from Natural Earth's populated places, never a precise visitor point, or `null` with `to_point_why_missing`; `al_dhafra` is drawn as a ring around the stall, "still in Al Dhafra"), `count` (number object), `kind`, `source` (either "visitor tapped their emirate" or "seller reported where the order went").
+
+## 3. Live catalogue during the field days
+
+A seller onboarded at a stall must go live without a redeploy. The server therefore reads each seller's catalogue from `gs://<project>-silah-private/catalogue/<seller_code>.json` (cached for 60 seconds), the same shape as `data/sellers/<seller_code>.json`, falling back to `data/sellers/` in the image and offline. Each evening Lane 4 exports the public fields (never the number or the token) into `data/sellers/` with `funnel/export.py` and commits them, so the repository always holds what visitors saw.
+
+The seller's morning line, live, is written to `gs://<project>-silah-private/morning/<seller_code>/<date>.json` (and its audio) so the seller page shows it without a redeploy; it is exported with the catalogue each evening into `data/morning/`.
+
+## 4. Sticker `000`, rehearsal codes and the evidence period
+
+Sticker `000` is never printed: the server resolves it to the stand-in seller `S-00` read from `fixtures/bundle/sellers/S-00.json`, and its button shows the Arabic order text instead of opening WhatsApp. It is the Check-in 2 link (`<silah url>/s/000`) and the safe rehearsal route. Seller codes `S-90` to `S-99` (stickers `090` to `099`) are reserved for rehearsals and the hall demo; their WhatsApp number in the registry is a teammate's, with consent. Their events appear on `/api/live` under `demo` and on the arcs map labelled "demo in the hall", and are excluded from every evidence count. The evidence period is 12 to 19 December 2026; events after it are reported separately, never added. Inside the stand-in bundle `S-00` may also be bound to stickers `001` to `003` for tests; on the live service the private registry alone decides every binding.
+
+## 5. Events (never in the repository)
+
+One JSON object per event, written by the server to `gs://<project>-silah-events/events/<YYYY-MM-DD>/<time>-<random>.json`, or to `var/events/` (gitignored) when running locally. `contract/check.py` exposes `check_event()` for this shape.
+
+```json
+{
+  "event_id": "random 16 hex characters",
+  "ts": "2026-12-12T17:42:10+04:00",
+  "type": "scan | lang | emirate | tap | confirm",
+  "sticker": "014",
+  "seller_code": "S-02",
+  "product_id": "khalas-1kg or null",
+  "lang": "ar | en | hi | ur | ml | tl or null",
+  "emirate": "al_dhafra | abu_dhabi | dubai | sharjah | ajman | uaq | rak | fujairah | outside_uae | null",
+  "visitor": "random id kept in the visitor's own browser storage; null if storage is blocked",
+  "order_code": "S02-7K3 on a tap or confirm, else null",
+  "confirm": "received | answered | sold | null",
+  "team_device": false,
+  "fixture": false
+}
+```
+
+No IP address, no user agent string, no precise location, no WhatsApp number of the visitor (the product never sees it) are stored by the application.
+
+**`/api/live`** returns counts only, cached for 10 seconds: `as_of`, `fixture`, `period_from`, `scans`, `taps`, `by_seller` (scans and taps per seller code), `by_emirate`, and `demo` (`scans`, `taps`, `last_emirate`). No visitor id, no order code.
+
+## 6. The private registry (shape only, never committed with real values)
+
+`private/registry.json` locally (gitignored) and `gs://<project>-silah-private/registry.json` in the cloud:
+
+```json
+{
+  "stickers": { "001": "S-01" },
+  "sellers": {
+    "S-01": {
+      "whatsapp": "971000000000",
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "status": "open"
+    }
+  }
+}
+```
+
+- `stickers`: sticker number to seller code.
+- `sellers`: seller code to `whatsapp` (digits only, country code first), `token` (32 random characters, the seller page address `/seller/<token>`) and `status` (`open` or `closed`).
+- The placeholder number in any fixture is `971000000000`, which is not a dialable UAE number. `fixtures/registry.example.json` is the only committed file that holds the shape with values, and it holds only the placeholder and a token of 32 `x` characters.
+- The seller's number reaches a visitor's phone only inside the `wa.me` redirect after a tap. It is never in the repository, never in a page's HTML, never in a log.
+
+## 7. What every screen must show
+
+| Situation                                   | Words on screen (English; Arabic beside it on resident-facing screens)                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Bundle is a fixture                         | STAND-IN DATA, NOT A RESULT                                                                                                  |
+| A simulated number                          | the number, then "estimate:" and its one-sentence assumption, no smaller than 14 px                                          |
+| A measured number                           | the number, then "measured" and the date and who measured it, by role                                                        |
+| A machine-translated text                   | "Machine translated, not yet checked by a native speaker"                                                                    |
+| A recording played instead of a live result | "Recorded on <date>. Not live."                                                                                              |
+| Map views                                   | the credit lines from `data/meta.json`                                                                                       |
+| Every product page footer                   | "Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any government body, the festival or the sponsor." |

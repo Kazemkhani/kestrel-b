@@ -1,0 +1,29 @@
+[project]
+name = "silah"
+version = "0.1.0"
+description = "A numbered sticker that lets a festival visitor order again from the seller they met, on the seller's own WhatsApp."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "pydantic",
+    "google-genai",
+    "google-cloud-storage",
+    "google-cloud-texttospeech",
+    "pillow",
+    "qrcode",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "playwright",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
