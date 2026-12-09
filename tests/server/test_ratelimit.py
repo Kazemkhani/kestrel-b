@@ -48,3 +48,11 @@ def test_a_signed_visitor_is_counted_at_most_30_times_a_minute():
     ratelimit.reset()
     counted = [ratelimit.count_tap("000", "0123456789abcdef") for _ in range(40)]
     assert counted.count(True) == ratelimit.VISITOR_LIMIT == 30
+
+
+def test_signed_taps_on_one_sticker_have_a_ceiling_that_fresh_ids_cannot_pass():
+    ratelimit.reset()
+    counted = [ratelimit.count_tap("000", f"{i:016x}") for i in range(ratelimit.SIGNED_STICKER_LIMIT + 100)]
+    assert counted.count(True) == ratelimit.SIGNED_STICKER_LIMIT
+    assert ratelimit.count_tap("000", None) is True  # the unsigned bucket is separate
+    assert ratelimit.count_tap("001", "ffffffffffffffff") is True  # other stickers are separate

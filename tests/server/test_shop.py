@@ -146,9 +146,30 @@ def count_taps(monkeypatch):
     return taps
 
 
+def set_clock(monkeypatch, t):
+    monkeypatch.setattr(visitor, "clock", lambda: t)
+
+
+T0 = 1_800_000_000
+
+
+def test_a_new_cookie_taps_in_the_unsigned_bucket_until_it_is_30_seconds_old(client, monkeypatch):
+    set_clock(monkeypatch, T0)
+    client.get("/s/000")
+    client.get("/o/000?p=dates-1kg")
+    assert ratelimit._unsigned.hits("000") == 1
+    assert ratelimit._signed.size() == 0
+    set_clock(monkeypatch, T0 + visitor.MIN_AGE_SECONDS)
+    client.get("/o/000?p=dates-1kg")
+    assert ratelimit._unsigned.hits("000") == 1
+    assert ratelimit._signed.size() == 1
+
+
 def test_page_renders_with_the_order_text_while_every_limiter_is_exhausted(client, monkeypatch):
     taps = count_taps(monkeypatch)
+    set_clock(monkeypatch, T0)
     client.get("/s/000")  # receives a signed visitor cookie
+    set_clock(monkeypatch, T0 + visitor.MIN_AGE_SECONDS)
     for _ in range(ratelimit.VISITOR_LIMIT):
         assert client.get("/o/000?p=dates-1kg").status_code == 200
     assert len(taps) == ratelimit.VISITOR_LIMIT
@@ -173,8 +194,10 @@ def test_forged_cookies_never_lock_out_a_signed_visitor(monkeypatch):
     for _ in range(ratelimit.UNSIGNED_LIMIT + 20):
         assert forger.get("/o/000?p=dates-1kg").status_code == 200
     assert len(taps) == ratelimit.UNSIGNED_LIMIT
+    set_clock(monkeypatch, T0)
     real = TestClient(app)
     real.get("/s/000")
+    set_clock(monkeypatch, T0 + visitor.MIN_AGE_SECONDS)
     assert real.get("/o/000?p=dates-1kg").status_code == 200
     assert len(taps) == ratelimit.UNSIGNED_LIMIT + 1
     ratelimit.reset()

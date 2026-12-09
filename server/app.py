@@ -155,7 +155,7 @@ def _shop_page(n: str, lang: str | None) -> HTMLResponse:
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
-    vid = visitor.verify(request.cookies.get(visitor.COOKIE))
+    vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
     if n != "000":
         # WP-13 unit 3 switches on the wa.me redirect for real stickers.
         return page(shop.render_notice("sorry", bundle_is_fixture()), 503)

@@ -4,8 +4,10 @@ A limit decides only whether a tap is counted (and, from WP-14, logged as an
 event). It never stops a page: a visitor over a limit still sees the order
 text and the button.
 
-- A visitor with a correctly signed cookie (server/visitor.py) is counted at
-  most VISITOR_LIMIT times a minute.
+- A visitor with a correctly signed cookie at least 30 seconds old
+  (server/visitor.py) is counted at most VISITOR_LIMIT times a minute, and all
+  such taps on one sticker at most SIGNED_STICKER_LIMIT times a minute, so
+  many fresh ids cannot inflate the count without bound.
 - Taps with no cookie or a bad signature share a small bucket per sticker,
   UNSIGNED_LIMIT a minute, kept apart, so they can never use up the quota
   that signed visitors depend on.
@@ -24,6 +26,7 @@ from collections import OrderedDict, deque
 
 VISITOR_LIMIT = 30
 UNSIGNED_LIMIT = 60
+SIGNED_STICKER_LIMIT = 300
 WINDOW_SECONDS = 60.0
 
 
@@ -59,15 +62,17 @@ class Limiter:
 
 _signed = Limiter(VISITOR_LIMIT, max_keys=10_000)
 _unsigned = Limiter(UNSIGNED_LIMIT, max_keys=200)
+_signed_stickers = Limiter(SIGNED_STICKER_LIMIT, max_keys=200)
 
 
 def count_tap(sticker: str, visitor_id: str | None) -> bool:
-    """True if this tap should be counted. visitor_id is a verified id, or None."""
+    """True if this tap should be counted. visitor_id is a verified, aged id, or None."""
     if visitor_id is not None:
-        return _signed.allow(visitor_id)
+        return _signed.allow(visitor_id) and _signed_stickers.allow(sticker)
     return _unsigned.allow(sticker)
 
 
 def reset() -> None:
     _signed.reset()
     _unsigned.reset()
+    _signed_stickers.reset()

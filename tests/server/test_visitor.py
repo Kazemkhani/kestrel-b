@@ -25,10 +25,11 @@ def test_each_issue_is_a_new_id():
 
 
 def test_tampered_or_garbage_values_fail():
-    vid, sig = visitor.issue().split(".")
+    vid, ts, sig = visitor.issue().split(".")
     other = "0" * 16
-    assert visitor.verify(f"{other}.{sig}") is None
-    assert visitor.verify(f"{vid}.{'0' * len(sig)}") is None
+    assert visitor.verify(f"{other}.{ts}.{sig}") is None
+    assert visitor.verify(f"{vid}.{int(ts) - 3600}.{sig}") is None
+    assert visitor.verify(f"{vid}.{ts}.{'0' * len(sig)}") is None
     for bad in (None, "", "abc", "a.b.c", vid, "." * 5, "x" * 5000):
         assert visitor.verify(bad) is None
 
@@ -72,3 +73,17 @@ def test_server_starts_offline_without_a_key_or_online_with_one(monkeypatch):
     visitor.check_startup()
     with TestClient(app) as client:
         assert client.get("/healthz").json() == {"ok": True}
+
+
+def test_a_cookie_counts_as_signed_only_once_it_is_30_seconds_old():
+    t = 1_800_000_000
+    value = visitor.issue(now=t)
+    assert visitor.verify(value, now=t) is not None
+    assert visitor.verify_aged(value, now=t) is None
+    assert visitor.verify_aged(value, now=t + 29) is None
+    assert visitor.verify_aged(value, now=t + visitor.MIN_AGE_SECONDS) == visitor.verify(value, now=t)
+
+
+def test_a_cookie_from_the_future_is_refused():
+    t = 1_800_000_000
+    assert visitor.verify(visitor.issue(now=t + 3600), now=t) is None

@@ -1,7 +1,10 @@
 """The anonymous visitor id, issued by the server.
 
-A cookie holds a random id (16 hex characters) and an HMAC-SHA256 signature
-over it: "<id>.<signature>". The signing key comes from the environment
+A cookie holds a random id (16 hex characters), the time it was issued (Unix
+seconds) and an HMAC-SHA256 signature over both: "<id>.<issued>.<signature>".
+A tap is counted as a signed visitor's only once the cookie is at least
+MIN_AGE_SECONDS old, so a fresh cookie fetched for every request earns
+nothing beyond the unsigned bucket. The signing key comes from the environment
 variable SILAH_VISITOR_KEY (set at deploy time, like PRESENTER_CODE; never in
 a file). It fails closed: without the key the server refuses to start unless
 OFFLINE=1 (a laptop), and while the public DEVELOPMENT_KEY is in use verify()
@@ -19,11 +22,15 @@ import hmac
 import os
 import re
 import secrets
+import time
 
 COOKIE = "silah_v"
 MAX_AGE_SECONDS = 60 * 60 * 24 * 60
 DEVELOPMENT_KEY = "DEVELOPMENT KEY, NOT A SECRET: set SILAH_VISITOR_KEY before any deploy"
-SHAPE = re.compile(r"^([0-9a-f]{16})\.([0-9a-f]{32})$")
+MIN_AGE_SECONDS = 30
+FUTURE_SLACK_SECONDS = 60
+SHAPE = re.compile(r"^([0-9a-f]{16})\.([0-9]{10})\.([0-9a-f]{32})$")
+clock = time.time
 
 
 def using_development_key() -> bool:
@@ -42,21 +49,36 @@ def _key() -> bytes:
     return (os.environ.get("SILAH_VISITOR_KEY") or DEVELOPMENT_KEY).encode("utf-8")
 
 
-def _sign(vid: str) -> str:
-    return hmac.new(_key(), vid.encode("ascii"), hashlib.sha256).hexdigest()[:32]
+def _sign(vid: str, issued: str) -> str:
+    return hmac.new(_key(), f"{vid}.{issued}".encode("ascii"), hashlib.sha256).hexdigest()[:32]
 
 
-def issue() -> str:
+def issue(now: float | None = None) -> str:
     vid = secrets.token_hex(8)
-    return f"{vid}.{_sign(vid)}"
+    issued = str(int(clock() if now is None else now))
+    return f"{vid}.{issued}.{_sign(vid, issued)}"
 
 
-def verify(value: str | None) -> str | None:
-    """The visitor id if the cookie value is well formed and correctly signed, else None."""
-    if using_development_key() or not value or len(value) > 64:
+def verify(value: str | None, now: float | None = None) -> str | None:
+    """The visitor id if the cookie is well formed, correctly signed and not from the future, else None."""
+    if using_development_key() or not value or len(value) > 80:
         return None
     match = SHAPE.match(value)
     if not match:
         return None
-    vid, sig = match.groups()
-    return vid if hmac.compare_digest(sig, _sign(vid)) else None
+    vid, issued, sig = match.groups()
+    if not hmac.compare_digest(sig, _sign(vid, issued)):
+        return None
+    if int(issued) > (clock() if now is None else now) + FUTURE_SLACK_SECONDS:
+        return None
+    return vid
+
+
+def verify_aged(value: str | None, now: float | None = None) -> str | None:
+    """The visitor id only if verify() accepts it and the cookie is at least MIN_AGE_SECONDS old."""
+    now = clock() if now is None else now
+    vid = verify(value, now=now)
+    if vid is None:
+        return None
+    issued = int(value.split(".")[1])
+    return vid if now - issued >= MIN_AGE_SECONDS else None
