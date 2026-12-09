@@ -12,6 +12,9 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 FAST=0
 [ "${1:-}" = "--fast" ] && FAST=1
 
+# A built file is rebuilt from source: start every run without dist/, so the
+# tests read web/ and G5 builds dist/ afresh for G6 and G7.
+rm -rf dist
 LOGS=var/gates
 rm -rf "$LOGS"
 mkdir -p "$LOGS"

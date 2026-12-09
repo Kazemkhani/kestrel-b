@@ -1,0 +1,2 @@
+# One CSS selector per line, checked by scripts/offline_check.py (G7) in dist/silah-offline.html.
+body
