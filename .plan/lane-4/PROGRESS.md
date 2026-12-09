@@ -97,3 +97,14 @@ Open:
 - A coarse network limit belongs at the edge (Cloud Run or a load balancer) once WP-04 deploys.
 - WP-04: set SILAH_VISITOR_KEY or the service will not start (by design).
 Hand-off: 2026-12-09 08:00 TO LANE 1: limits hardened (fail-closed key, aged cookies, sticker ceiling, count before code). WP-04 must set SILAH_VISITOR_KEY.
+
+## WP-13 unit 1, fourth review point (silent suppression), 2026-12-09 08:10 UAE, Claude Code (Opus 5.5) for Lane 4
+Verified (with proof), tests written first and seen failing (5 failed):
+- the shared sticker cap is checked before the visitor quota: with the cap full, a signed visitor's quota stays at 0 hits
+- every tap refused by a limit is recorded per sticker with its reason (sticker_limit, visitor_limit, unsigned_limit); counted taps record nothing
+- contract v1 adds taps_not_counted and taps_not_counted_by_reason to every funnel block (checker, document, stand-in in one commit); screen rule "taps not counted (limit reached): N"
+- `uv run pytest -q` -> 119 passed; `bash scripts/gates.sh` -> ALL GATES PASS
+Open:
+- Issuance limits per network (how many cookies one network can get) belong at the Cloud Run edge once WP-04 deploys; the app keeps no IP address.
+- The not-counted record lives in server memory (ratelimit.not_counted()); WP-14 must write it into data/funnel.json, and WP-16 and WP-18 must show the line on the seller page and the evidence card.
+- No further rate-limit mechanisms in this package, as agreed with the coordinator.
