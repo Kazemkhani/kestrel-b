@@ -2,3 +2,4 @@
 
 Append-only. One dated line per entry, starting TO LANE n:, TO <NAME>: or TO ALL:.
 2026-12-09 07:20 TO LANE 4: WP-02 done at 1e1f3c0. silah contract v1 frozen (docs/CONTRACT.md); registry and live catalogue shapes documented, never committed. server/ is yours from now; WP-13 next. Stand-in bundle for S-00 in data/.
+2026-12-09 07:25 TO ALL: WP-03 done at silah@3665bb2 (saqi side not done). Run bash scripts/gates.sh before every push and read the last line. Lanes 3 and 4: list pages in web/offline-manifest.json, mark views with data-test, ask me to add routes and selectors. G9 switches on when Lane 5 creates docs/pitch/ALLOWED-NUMBERS.txt.

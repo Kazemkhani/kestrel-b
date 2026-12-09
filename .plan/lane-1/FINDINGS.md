@@ -7,3 +7,10 @@ Where a brief and reality disagree, and what was done about it.
 - The phone rule also catches UAE mobile numbers written with spaces or hyphens (`+971 5x xxx xxxx`, `05x-xxx-xxxx`), not only unbroken runs; the brief's rule alone would miss them.
 - `stickers.json` entries are a list of objects with `number`; pack 05 did not fix the shape. Written into docs/CONTRACT.md section 2.2.
 - Push to main is blocked on this machine by a hook that needs Amir's session nonce. The session did not fetch the nonce itself: a refusal applies to the goal (pack 06 section 7, fence 8).
+
+## 2026-12-09 WP-03
+- Unit 2 (G5 to G9) was pulled forward from Friday: this session's instruction asks for `bash scripts/gates.sh` ending ALL GATES PASS, and WP-13's acceptance needs it. Unit 1 alone ends FAST GATES PASS.
+- The guard's phone rule ignores digit runs bounded by letters, so hexadecimal hashes in uv.lock are not read as phone numbers (a test covers it). It also catches UAE mobiles written with spaces or hyphens.
+- The machine has a global core.hooksPath whose pre-commit chains to .git/hooks/pre-commit. install-hooks.sh relies on that chain and checks for it; on a machine without a global hooks folder git runs .git/hooks directly.
+- gates.sh deletes dist/ at the start, so G3's tests never read a stale build and G5 rebuilds it for G6 and G7. A person who runs the local server after the gates gets dist/site/ (server rule: dist/site when present, else web/).
+- smoke.py and offline_check.py use Google Chrome at its macOS path when present (or SILAH_CHROME); no Playwright browser download was needed on this machine.

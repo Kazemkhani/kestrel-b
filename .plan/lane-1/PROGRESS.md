@@ -22,3 +22,23 @@ Open:
 Commits: 9899ca6..1e1f3c0
 Hand-off: 2026-12-09 07:20 TO LANE 4: WP-02 done at 1e1f3c0. silah contract v1 frozen (docs/CONTRACT.md); registry and live catalogue shapes documented, never committed. server/ is yours from now; WP-13 next. Stand-in bundle for S-00 in data/.
 For Amir: push main (blocked by the nonce hook); answer D-05 (licence).
+
+## WP-03 Gates script and guard (silah, units 1 and 2), 2026-12-09 07:25 UAE, Claude Code (Opus 5.5)
+Verified (with proof):
+- guard self-test written first and seen failing (12 errors, no guard yet), then `uv run pytest -q tests/contract/test_guard.py` -> 12 passed
+- `uv run python scripts/guard.py` -> GUARD OK
+- `bash scripts/install-hooks.sh` -> HOOK INSTALLED (the machine's global hooks folder chains to .git/hooks/pre-commit; commit 3665bb2 printed "GUARD OK" from the hook)
+- `uv run pytest -q tests/contract` -> 45 passed in 2.93s
+- `uv run python scripts/build.py` -> BUILD OK 471 (offline build: no pages listed yet in web/offline-manifest.json)
+- `uv run python scripts/claims.py` -> CLAIMS OK
+- `bash scripts/gates.sh --fast; echo "exit $?"` -> FAST GATES PASS, exit 0
+- `bash scripts/gates.sh; echo "exit $?"` -> G9 NUMBERS: NOT YET ON (WP-22 switches it on), ALL GATES PASS, exit 0
+- gate can fail: scratch clone with "salinity map" in web/proof.html -> CLAIMS FAIL: web/proof.html:1: say palm vigour and well reading, exit 1; scratch clone deleted
+Rejected:
+- Setting core.hooksPath in the clone: it would silently stop the machine's global secret scan. The installer writes .git/hooks/pre-commit only and reports HOOK NOT ACTIVE when it would not run.
+Open:
+- saqi side of WP-03 not done in this session (out of scope: silah only).
+- Not pushed (nonce hook).
+Commits: 7fef56d..3665bb2
+Hand-off: 2026-12-09 07:25 TO ALL: WP-03 done at silah@3665bb2 (saqi side not done). Run bash scripts/gates.sh before every push and read the last line. Lanes 3 and 4: list pages in web/offline-manifest.json, mark views with data-test, ask me to add routes and selectors. G9 switches on when Lane 5 creates docs/pitch/ALLOWED-NUMBERS.txt.
+For Amir: push main (blocked by the nonce hook).
