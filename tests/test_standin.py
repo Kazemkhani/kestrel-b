@@ -95,3 +95,11 @@ def test_install_fills_an_empty_data_folder(tmp_path):
     standin.write_bundle(standin.build(), bundle)
     assert standin.install(bundle, data) is True
     assert (data / "sellers" / "S-00.json").is_file()
+
+
+def test_funnel_shows_taps_not_counted_so_suppression_is_never_silent():
+    f = funnel()
+    for block in [f["total"], *f["by_seller"].values()]:
+        assert block["taps_not_counted"]["unit"] == "taps"
+        assert block["taps_not_counted"]["value"] == 0
+        assert "taps_not_counted_by_reason" in block

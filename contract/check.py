@@ -106,6 +106,8 @@ FUNNEL_METRICS = [
     "orders_confirmed",
     "after_24h_taps",
     "after_24h_enquiries_confirmed",
+    "taps_not_counted",
+    "taps_not_counted_by_reason",
 ]
 EVENT_KEYS = {
     "event_id",

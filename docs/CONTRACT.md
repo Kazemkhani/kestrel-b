@@ -69,7 +69,7 @@ Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out he
 
 ### 2.3 `data/funnel.json`
 
-`period` (`from`, `to`), `excluded` (number objects: `team_device_events`, `fixture_events`), `total` and `by_seller` (seller code to the same shape as `total`). The shape of `total`, each a number object: `stickers_placed`, `unique_scans`, `languages_chosen` (language code to a number object), `order_taps`, `enquiries_confirmed`, `orders_confirmed`, `after_24h_taps`, `after_24h_enquiries_confirmed`.
+`period` (`from`, `to`), `excluded` (number objects: `team_device_events`, `fixture_events`), `total` and `by_seller` (seller code to the same shape as `total`). The shape of `total`, each a number object: `stickers_placed`, `unique_scans`, `languages_chosen` (language code to a number object), `order_taps`, `enquiries_confirmed`, `orders_confirmed`, `after_24h_taps`, `after_24h_enquiries_confirmed`, `taps_not_counted` (taps the server did not count because a rate limit was reached), and `taps_not_counted_by_reason` (`sticker_limit`, `visitor_limit` or `unsigned_limit` to a number object). Added at v1 on 9 December 2026 so that suppression by a limit is never silent.
 
 ### 2.4 `data/arcs.json`
 
@@ -149,4 +149,5 @@ No IP address, no user agent string, no precise location, no WhatsApp number of 
 | A machine-translated text                   | "Machine translated, not yet checked by a native speaker"                                                                    |
 | A recording played instead of a live result | "Recorded on <date>. Not live."                                                                                              |
 | Map views                                   | the credit lines from `data/meta.json`                                                                                       |
+| Wherever funnel counts are shown (evidence card, seller page) | "taps not counted (limit reached): N" |
 | Every product page footer                   | "Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any government body, the festival or the sponsor." |

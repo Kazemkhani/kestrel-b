@@ -17,12 +17,16 @@ limiter keeps at most max_keys keys (least recently seen forgotten first) and
 at most `limit` timestamps per key, inside a sliding window. Counts live in
 one process, which is why Silah runs with minimum and maximum instances 1. A
 coarse network limit belongs at the edge (Cloud Run or a load balancer).
+
+Suppression is never silent: every tap not counted because a limit was hit
+is itself counted per sticker with its reason (not_counted()), and the
+funnel shows it as "taps not counted (limit reached): N".
 """
 
 from __future__ import annotations
 
 import time
-from collections import OrderedDict, deque
+from collections import Counter, OrderedDict, deque
 
 VISITOR_LIMIT = 30
 UNSIGNED_LIMIT = 60
@@ -35,7 +39,7 @@ class Limiter:
         self.limit, self.window, self.max_keys, self.clock = limit, window, max_keys, clock
         self._hits: OrderedDict[str, deque] = OrderedDict()
 
-    def allow(self, key: str) -> bool:
+    def _window(self, key: str) -> deque:
         now = self.clock()
         hits = self._hits.get(key)
         if hits is None:
@@ -45,9 +49,17 @@ class Limiter:
             hits.popleft()
         while len(self._hits) > self.max_keys:
             self._hits.popitem(last=False)
+        return hits
+
+    def has_room(self, key: str) -> bool:
+        """True if one more hit fits, without spending it."""
+        return len(self._window(key)) < self.limit
+
+    def allow(self, key: str) -> bool:
+        hits = self._window(key)
         if len(hits) >= self.limit:
             return False
-        hits.append(now)
+        hits.append(self.clock())
         return True
 
     def size(self) -> int:
@@ -65,14 +77,38 @@ _unsigned = Limiter(UNSIGNED_LIMIT, max_keys=200)
 _signed_stickers = Limiter(SIGNED_STICKER_LIMIT, max_keys=200)
 
 
+# sticker -> reason -> taps not counted. Bounded: the server passes only valid
+# sticker numbers (at most 71) and there are three reasons.
+_not_counted: dict[str, Counter] = {}
+
+
+def _refuse(sticker: str, reason: str) -> bool:
+    _not_counted.setdefault(sticker, Counter())[reason] += 1
+    return False
+
+
 def count_tap(sticker: str, visitor_id: str | None) -> bool:
-    """True if this tap should be counted. visitor_id is a verified, aged id, or None."""
-    if visitor_id is not None:
-        return _signed.allow(visitor_id) and _signed_stickers.allow(sticker)
-    return _unsigned.allow(sticker)
+    """True if this tap should be counted. visitor_id is a verified, aged id, or None.
+
+    The shared sticker cap is checked first, so a full cap never spends the
+    visitor's own quota. Every refusal is recorded with its reason."""
+    if visitor_id is None:
+        return _unsigned.allow(sticker) or _refuse(sticker, "unsigned_limit")
+    if not _signed_stickers.has_room(sticker):
+        return _refuse(sticker, "sticker_limit")
+    if not _signed.allow(visitor_id):
+        return _refuse(sticker, "visitor_limit")
+    _signed_stickers.allow(sticker)
+    return True
+
+
+def not_counted() -> dict[str, dict[str, int]]:
+    """Taps not counted because a limit was hit, per sticker and reason (for the funnel, WP-14)."""
+    return {sticker: dict(reasons) for sticker, reasons in sorted(_not_counted.items())}
 
 
 def reset() -> None:
     _signed.reset()
     _unsigned.reset()
     _signed_stickers.reset()
+    _not_counted.clear()

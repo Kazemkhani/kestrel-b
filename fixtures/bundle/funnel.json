@@ -66,6 +66,14 @@
         "unit": "stickers",
         "value": 3
       },
+      "taps_not_counted": {
+        "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+        "kind": "simulated",
+        "source": "funnel.standin: the invented events record no tap refused by a rate limit",
+        "unit": "taps",
+        "value": 0
+      },
+      "taps_not_counted_by_reason": {},
       "unique_scans": {
         "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
         "kind": "simulated",
@@ -162,6 +170,14 @@
       "unit": "stickers",
       "value": 3
     },
+    "taps_not_counted": {
+      "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
+      "kind": "simulated",
+      "source": "funnel.standin: the invented events record no tap refused by a rate limit",
+      "unit": "taps",
+      "value": 0
+    },
+    "taps_not_counted_by_reason": {},
     "unique_scans": {
       "assumption": "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel",
       "kind": "simulated",

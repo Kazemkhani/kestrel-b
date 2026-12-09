@@ -104,6 +104,12 @@ def count_funnel(events: list[dict], placed: dict[str, int], include_fixture: bo
             "orders_confirmed": count(len(r["sold"] & r["taps"]), "orders"),
             "after_24h_taps": count(len(r["after_24h_taps"]), "taps"),
             "after_24h_enquiries_confirmed": count(len(r["after_24h_taps"] & enquiries), "enquiries"),
+            "taps_not_counted": count(
+                0,
+                "taps",
+                "funnel.standin: the invented events record no tap refused by a rate limit",
+            ),
+            "taps_not_counted_by_reason": {},
         }
 
     total_raw: dict = defaultdict(set)

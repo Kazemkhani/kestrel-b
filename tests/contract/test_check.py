@@ -28,6 +28,8 @@ def metrics():
         "orders_confirmed": number(),
         "after_24h_taps": number(),
         "after_24h_enquiries_confirmed": number(),
+        "taps_not_counted": number(),
+        "taps_not_counted_by_reason": {},
     }
 
 
@@ -319,3 +321,10 @@ def test_event_with_extra_personal_key_fails():
     event = copy.deepcopy(GOOD_EVENT)
     event["ip"] = "anything"
     assert check_event(event)
+
+
+def test_funnel_must_show_taps_not_counted(tmp_path):
+    b = good_bundle()
+    del b["funnel.json"]["total"]["taps_not_counted"]
+    errors, _, _ = run(tmp_path, b)
+    assert any("taps_not_counted" in e for e in errors)
