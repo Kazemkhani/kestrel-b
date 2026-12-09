@@ -201,3 +201,19 @@ def test_forged_cookies_never_lock_out_a_signed_visitor(monkeypatch):
     assert real.get("/o/000?p=dates-1kg").status_code == 200
     assert len(taps) == ratelimit.UNSIGNED_LIMIT + 1
     ratelimit.reset()
+
+
+def test_uncounted_taps_never_fill_the_code_store(client, monkeypatch):
+    monkeypatch.setattr(ratelimit, "count_tap", lambda sticker, vid: False)
+    before = order.recent_count()
+    for _ in range(200):
+        r = client.get("/o/000?p=dates-1kg")
+        assert r.status_code == 200
+        assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}", r.text)
+    assert order.recent_count() == before
+
+
+def test_a_counted_tap_stores_its_code(client):
+    before = order.recent_count()
+    client.get("/o/000?p=dates-1kg")
+    assert order.recent_count() == before + 1

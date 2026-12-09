@@ -43,16 +43,20 @@ def _remember(code: str) -> None:
         _recent.popitem(last=False)
 
 
-def make_order_code(seller_code: str, rng=None) -> str:
-    """A new order code for this seller; not among the recent codes unless every draw collided."""
+def make_order_code(seller_code: str, rng=None, store: bool = True) -> str:
+    """A new order code for this seller; not among the recent codes unless every draw collided.
+
+    store=False (a tap that is not counted) makes a code of the same shape but
+    never keeps it, so uncounted traffic cannot fill the store."""
     prefix = seller_code.replace("-", "")
     choose = rng.choice if rng is not None else secrets.choice
     code = ""
-    for _ in range(MAX_TRIES):
+    for _ in range(MAX_TRIES if store else 1):
         code = prefix + "-" + "".join(choose(ALPHABET) for _ in range(SUFFIX_LENGTH))
         if code not in _recent:
             break
-    _remember(code)
+    if store:
+        _remember(code)
     return code
 
 

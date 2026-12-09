@@ -77,3 +77,10 @@ def test_wa_link_encodes_the_message():
 
 def test_tap_hook_does_nothing_until_wp14():
     assert order.on_tap(sticker="000", seller_code="S-00", product_id="dates-1kg", order_code="S00-7K3QMA") is None
+
+
+def test_an_unstored_code_has_the_same_shape_and_is_not_kept():
+    order.clear_recent()
+    code = order.make_order_code("S-00", store=False)
+    assert CODE.match(code)
+    assert order.recent_count() == 0

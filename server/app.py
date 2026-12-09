@@ -163,12 +163,14 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
     product = next((x for x in seller["products"] if x["product_id"] == p), None)
     if product is None:
         return page(shop.render_notice("unknown_product", True), 404)
+    # Count first. Over a limit the tap is shown but not counted (no event), and its
+    # code is never stored. A limit never stops the page.
+    counted = ratelimit.count_tap(n, vid)
     try:
-        code = order.make_order_code(seller["seller_code"])
+        code = order.make_order_code(seller["seller_code"], store=counted)
     except Exception:  # the order text is shown even without a code; never an error page
         code = None
-    # Over a limit the tap is shown but not counted (no event). A limit never stops the page.
-    if ratelimit.count_tap(n, vid):
+    if counted:
         order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
     message = order.message_ar(
         market=seller["market"]["name_ar"],
