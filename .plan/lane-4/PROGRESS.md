@@ -86,3 +86,14 @@ Open:
 Commits: 10fe95e
 Hand-off: 2026-12-09 07:50 TO LANE 1: tap limits fixed at 10fe95e: count-only limits, server-signed visitor cookie. WP-04: set SILAH_VISITOR_KEY in Secret Manager, max instances 1, and a coarse limit at the edge.
 For Amir: at deploy, a SILAH_VISITOR_KEY secret.
+
+## WP-13 unit 1, third security review (three points), 2026-12-09 08:00 UAE, Claude Code (Opus 5.5) for Lane 4
+Verified (with proof), each test written first and seen failing (3 failed, 7 failed, 2 failed):
+- fail closed (c364926): without SILAH_VISITOR_KEY the server refuses to start unless OFFLINE=1 (the repository's offline flag; pack 05 names no SILAH_OFFLINE); with the development key every cookie verifies as unsigned
+- cookie age and ceiling (71de127): cookie = id.issued.signature; a cookie under 30 seconds old taps in the unsigned bucket; counted signed taps capped at 300 a minute per sticker; cookies dated more than 60 s ahead refused
+- count before code (this commit): uncounted taps show a code that is never stored; 200 uncounted taps leave the store size unchanged; a counted tap adds one
+- `uv run pytest -q tests/server tests/web tests/console` -> 55 passed; `bash scripts/gates.sh` -> ALL GATES PASS
+Open:
+- A coarse network limit belongs at the edge (Cloud Run or a load balancer) once WP-04 deploys.
+- WP-04: set SILAH_VISITOR_KEY or the service will not start (by design).
+Hand-off: 2026-12-09 08:00 TO LANE 1: limits hardened (fail-closed key, aged cookies, sticker ceiling, count before code). WP-04 must set SILAH_VISITOR_KEY.
