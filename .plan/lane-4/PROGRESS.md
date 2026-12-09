@@ -64,3 +64,25 @@ Open:
 Commits: a3f85e5..9e219b6
 Hand-off: 2026-12-09 07:45 TO LANE 1: order-code fix at 9e219b6 (6-character codes, bounded store, never fails, tap rate limits). WP-04: set max instances 1.
 For Amir: nothing new beyond the WP-13 line above.
+
+## WP-13 unit 1, second security fix to tap limits, 2026-12-09 07:50 UAE, Claude Code (Opus 5.5) for Lane 4
+Finding (second automated review, relayed by the coordinator): allow_tap() keyed the visitor check on a client-chosen id (or none) and then fell through to one shared per-sticker bucket, so anyone could send taps with no id or fresh ids, empty the sticker's bucket and lock real visitors out with 429.
+Verified (with proof):
+- tests written first and seen failing ("2 errors during collection")
+- a limit never stops a page: with every limiter exhausted, /o/000 answers 200 with the Arabic order text; over-limit taps are shown and not counted (the tap hook, where WP-14 logs events, is not called); the 429 path is removed
+- server-issued visitor id: cookie silah_v = 16 random hex characters, a dot, HMAC-SHA256 signature; key from SILAH_VISITOR_KEY, else a public DEVELOPMENT KEY labelled as such; tampered, foreign-key and garbage values verify to None (tests/server/test_visitor.py)
+- forged cookies never lock out a signed visitor: 80 taps with a forged cookie are all 200 and only 60 are counted; a fresh signed visitor is then still counted
+- bounded: limiters keep at most max_keys keys and at most `limit` timestamps per key in a 60-second window (20,000 visitors -> at most 1,000 kept; 500 taps on one key -> at most 5 kept)
+- `uv run pytest -q tests/server tests/web` -> 43 passed in 4.01s
+- `bash scripts/gates.sh` (at 10fe95e) -> ALL GATES PASS, exit 0
+Rejected:
+- Returning 429 to a visitor over a limit (the first fix): it let an attacker lock real visitors out.
+- Issuing a cookie on /o/: only the shop page issues one, so a client that drops cookies stays in the unsigned bucket.
+Open:
+- A coarse network limit belongs at the edge (Cloud Run or a load balancer) once WP-04 deploys; the app keeps no IP address, so it cannot do this itself.
+- WP-04 must set SILAH_VISITOR_KEY (Secret Manager) and Cloud Run maximum instances 1; with the development key a visitor id could be forged (it would still only affect counting).
+- Anyone can still obtain many signed ids by loading the shop page repeatedly and so inflate tap counts (not lock anyone out). Taps are never the headline number; the headline is enquiries the seller confirms.
+- An over-limit tap still gets an order code that is not logged; a seller's later confirmation of it would not join a tap.
+Commits: 10fe95e
+Hand-off: 2026-12-09 07:50 TO LANE 1: tap limits fixed at 10fe95e: count-only limits, server-signed visitor cookie. WP-04: set SILAH_VISITOR_KEY in Secret Manager, max instances 1, and a coarse limit at the edge.
+For Amir: at deploy, a SILAH_VISITOR_KEY secret.
