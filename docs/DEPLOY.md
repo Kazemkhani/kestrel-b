@@ -65,3 +65,5 @@ gcloud run services update silah-web --min-instances 1 --region me-central1 --pr
 
 | Date | Commit | Who | Result |
 | ---- | ------ | --- | ------ |
+| 2026-12-10 | `fd93d89` | AI session (Lane 1, Amir's go-ahead) | DEPLOY FAILED: served checks (the script's own checks: `/healthz` is reserved by Cloud Run; the cookie check reused a cookie). The service did start and serve |
+| 2026-12-10 | `1b30f56` | AI session (Lane 1, Amir's go-ahead) | `DEPLOYED 1b30f56b18baf43fcc0436255c6fde344985b160 https://silah-web-3vbnfaojgq-ww.a.run.app`; same URL as the first deploy |
