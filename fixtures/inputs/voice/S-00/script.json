@@ -1,0 +1,8 @@
+{
+  "fixture": true,
+  "note": "STAND-IN: an invented seller's voice note, written by an AI session and spoken by a machine voice. No person, stall, product or price here is real. The luqaimat have no price on purpose: the pipeline must leave that price null. The Arabic is a draft for a native speaker to check.",
+  "text_ar": "السلام عليكم، هذا كشك تجريبي. عندنا تمر خلاص من مزرعة العائلة، العلبة كيلو بخمسة وثلاثين درهم. وعندنا دبس تمر، القارورة بعشرين درهم. واللقيمات نسويها على الطلب، والسعر نتفق عليه. الاستلام من الكشك، والتوصيل داخل أبوظبي بالاتفاق.",
+  "gloss_en": "Peace be upon you, this is a stand-in stall. We have Khalas dates from the family farm, the one-kilo box for thirty-five dirhams. And we have date syrup, the bottle for twenty dirhams. And the luqaimat we make to order, and the price we agree. Collection from the stall, and delivery inside Abu Dhabi by arrangement.",
+  "voice": "Matilda (ElevenLabs premade voice)",
+  "model": "eleven_v4"
+}

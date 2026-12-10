@@ -77,7 +77,8 @@ def test_every_count_is_labelled_simulated():
 def test_prices_are_labelled_as_invented():
     seller = standin.build()["sellers/S-00.json"]
     for product in seller["products"]:
-        assert product["price"]["source"].startswith("STAND-IN: invented, not stated by any seller")
+        assert product["price"]["source"].startswith("STAND-IN:")
+        assert product["price"]["kind"] == "simulated"
         assert product["price"]["unit"] == "AED"
 
 

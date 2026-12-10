@@ -7,6 +7,10 @@ two runs give byte-identical files (gate G4). With --install the bundle is
 also copied into data/, but only if data/meta.json is absent or says
 "fixture": true; a real bundle is never overwritten.
 
+The stand-in seller S-00 is the catalogue entry that voice to shop made from an
+invented voice note (fixtures/inputs/voice/S-00/catalogue.json, approved with
+python -m onboard approve); this module only adds its stickers.
+
 The funnel counts come from count_funnel(), a plain function over the
 invented events. WP-14 replaces it with the real funnel builder; until then
 every count is a number object of kind "simulated", labelled as stand-in.
@@ -29,8 +33,6 @@ DATA = ROOT / "data"
 
 EVENTS_SOURCE = "counted by funnel.standin from the invented events in fixtures/inputs/events.json"
 STANDIN_ASSUMPTION = "stand-in: invented events, not a result; WP-14 replaces this count with the real funnel"
-PRICE_SOURCE = "STAND-IN: invented, not stated by any seller"
-PRICE_ASSUMPTION = "an invented price for the stand-in seller S-00, so the page can be built before any real seller is onboarded"
 AFTER_HOURS = 24
 ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
@@ -204,7 +206,7 @@ def morning(events: list[dict], seller: str, date: str) -> dict:
 def build() -> dict[str, dict]:
     """Return the bundle as {relative path: JSON object}."""
     run = load("run.json")
-    seller_in = load("seller-S-00.json")
+    seller_in = load("voice/S-00/catalogue.json")
     bindings = load("stickers.json")["bindings"]
     events = load("events.json")["events"]
     code = seller_in["seller_code"]
@@ -226,47 +228,10 @@ def build() -> dict[str, dict]:
     for b in bindings:
         placed[b["seller_code"]] += 1
 
-    products = []
-    for p in seller_in["products"]:
-        products.append(
-            {
-                "product_id": p["product_id"],
-                "names": p["names"],
-                "unit_label": p["unit_label"],
-                "photo": p["photo"],
-                "price": {
-                    "value": float(p["price_aed"]),
-                    "unit": "AED",
-                    "kind": "simulated",
-                    "source": PRICE_SOURCE,
-                    "assumption": PRICE_ASSUMPTION,
-                },
-            }
-        )
-    seller = {
-        key: seller_in[key]
-        for key in (
-            "seller_code",
-            "stall_name",
-            "market",
-            "stall_kind",
-            "intro_ar",
-            "intro_en",
-            "delivery",
-            "consent_tier",
-            "voice_playable",
-            "voice_note",
-            "status",
-        )
-    }
-    seller.update(
-        {
-            "products": products,
-            "machine_translated_languages": [],
-            "arabic_checked_by_role": None,
-            "stickers": sorted(b["number"] for b in bindings if b["seller_code"] == code),
-        }
-    )
+    # S-00 is the entry voice to shop made from the invented voice note and approved
+    # (python -m onboard approve, fixtures/inputs/voice/S-00/); only its stickers are added here.
+    seller = dict(seller_in)
+    seller["stickers"] = sorted(b["number"] for b in bindings if b["seller_code"] == code)
 
     funnel = count_funnel(events, dict(placed))
     funnel["period"] = run["period"]

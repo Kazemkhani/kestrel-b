@@ -1,0 +1,176 @@
+{
+  "arabic_checked_by_role": null,
+  "consent_tier": null,
+  "delivery": {
+    "ar": "الاستلام من الكشك، والتوصيل داخل أبو ظبي بالاتفاق",
+    "en": "Pickup from the stall, and delivery within Abu Dhabi by agreement",
+    "hi": "स्टॉल से पिकअप, और अबू धाबी के भीतर आपसी सहमति से डिलीवरी",
+    "ml": "സ്റ്റാളിൽ നിന്നുള്ള പിക്കപ്പ്, ധാരണ പ്രകാരം അബുദാബിക്കുള്ളിൽ ഡെലിവറി",
+    "ru": "Самовывоз из киоска и доставка по Абу-Даби по договоренности",
+    "ur": "سٹال سے وصولی، اور ابوظہبی کے اندر باہمی اتفاق سے ترسیل",
+    "zh": "摊位自提，阿布扎比市内配送商议决定"
+  },
+  "description": {
+    "ar": "كشك يبيع تمر خلاص من مزرعة العائلة ودبس تمر ولقيمات تحضر على الطلب.",
+    "en": "A stall selling Khalas dates from the family farm, date syrup, and luqaimat prepared upon request.",
+    "hi": "पारिवारिक खेत के खलास खजूर, खजूर का शीरा, और ऑर्डर पर तैयार होने वाले लुकैमात बेचने वाला एक स्टॉल।",
+    "ml": "കുടുംബ ഫാമിൽ നിന്നുള്ള ഖലാസ് ഈത്തപ്പഴം, ഈത്തപ്പഴ സിറപ്പ്, ആവശ്യാനുസരണം തയ്യാറാക്കുന്ന ലുഖൈമാത്ത് എന്നിവ വിൽക്കുന്ന സ്റ്റാൾ.",
+    "ru": "Киоск, где продаются финики халас с семейной фермы, финиковый сироп и лукаймат, приготовленный на заказ.",
+    "ur": "خاندانی فارم کی خلاص کھجوریں، کھجور کا شیرہ اور آرڈر پر تیار کیے جانے والے لقیمات بیچنے والا اسٹال۔",
+    "zh": "出售来自家庭农场的哈拉斯椰枣、椰枣糖浆以及按单现做的鲁盖玛特的摊位。"
+  },
+  "intro": {
+    "ar": "كشك يبيع تمر خلاص من مزرعة العائلة ودبس تمر ولقيمات تحضر على الطلب.",
+    "en": "A stall selling Khalas dates from the family farm, date syrup, and luqaimat prepared upon request.",
+    "hi": "पारिवारिक खेत के खलास खजूर, खजूर का शीरा, और ऑर्डर पर तैयार होने वाले लुकैमात बेचने वाला एक स्टॉल।",
+    "ml": "കുടുംബ ഫാമിൽ നിന്നുള്ള ഖലാസ് ഈത്തപ്പഴം, ഈത്തപ്പഴ സിറപ്പ്, ആവശ്യാനുസരണം തയ്യാറാക്കുന്ന ലുഖൈമാത്ത് എന്നിവ വിൽക്കുന്ന സ്റ്റാൾ.",
+    "ru": "Киоск, где продаются финики халас с семейной фермы, финиковый сироп и лукаймат, приготовленный на заказ.",
+    "ur": "خاندانی فارم کی خلاص کھجوریں، کھجور کا شیرہ اور آرڈر پر تیار کیے جانے والے لقیمات بیچنے والا اسٹال۔",
+    "zh": "出售来自家庭农场的哈拉斯椰枣、椰枣糖浆以及按单现做的鲁盖玛特的摊位。"
+  },
+  "intro_ar": "كشك يبيع تمر خلاص من مزرعة العائلة ودبس تمر ولقيمات تحضر على الطلب.",
+  "intro_en": "A stall selling Khalas dates from the family farm, date syrup, and luqaimat prepared upon request.",
+  "languages": [
+    "ar",
+    "en",
+    "hi",
+    "ur",
+    "ml",
+    "ru",
+    "zh"
+  ],
+  "machine_translated_languages": [
+    "en",
+    "hi",
+    "ur",
+    "ml",
+    "ru",
+    "zh"
+  ],
+  "made_by": {
+    "approved_at": "2026-12-10T07:00:00+04:00",
+    "made_on": "2026-12-10",
+    "read_back_sha256": "0725e3332f9a1414d2d791238bd84d708ef64e8e98efe088d1d2b3969604abb7",
+    "speech_to_text": "scribe_v3",
+    "text_model": "gemini-3.8-flash"
+  },
+  "market": {
+    "name_ar": "سوق تجريبي",
+    "name_en": "Stand-in market",
+    "town": "None: invented for the stand-in"
+  },
+  "products": [
+    {
+      "names": {
+        "ar": "تمر خلاص",
+        "en": "Khalas dates",
+        "hi": "खलास खजूर",
+        "ml": "ഖലാസ് ഈത്തപ്പഴം",
+        "ru": "Финики халас",
+        "ur": "خلاص کھجور",
+        "zh": "哈拉斯椰枣"
+      },
+      "photo": "shop/standin/S-00/p1.jpg",
+      "price": {
+        "assumption": "an invented price for the stand-in seller, so voice to shop can be shown before any real seller is onboarded",
+        "kind": "simulated",
+        "source": "STAND-IN: said in an invented voice note made with a machine voice and read from its transcript by code; not stated by any seller",
+        "unit": "AED",
+        "value": 35.0
+      },
+      "product_id": "khalas-dates",
+      "quotes": {
+        "name": "تمر خلاص",
+        "price": "بـ 35 درهم",
+        "unit": "العلبة كيلو"
+      },
+      "unit_label": {
+        "ar": "العلبة كيلو",
+        "en": "Kilogram box",
+        "hi": "डिब्बा किलो",
+        "ml": "ബോക്സ് കിലോ",
+        "ru": "Коробка килограмм",
+        "ur": "ڈبہ کلو",
+        "zh": "盒装公斤"
+      }
+    },
+    {
+      "names": {
+        "ar": "دبس تمر",
+        "en": "Date syrup",
+        "hi": "खजूर का शीरा",
+        "ml": "ഈത്തപ്പഴ സിറപ്പ്",
+        "ru": "Финиковый сироп",
+        "ur": "کھجور کا شیرہ",
+        "zh": "椰枣糖浆"
+      },
+      "photo": "shop/standin/S-00/p2.jpg",
+      "price": {
+        "assumption": "an invented price for the stand-in seller, so voice to shop can be shown before any real seller is onboarded",
+        "kind": "simulated",
+        "source": "STAND-IN: said in an invented voice note made with a machine voice and read from its transcript by code; not stated by any seller",
+        "unit": "AED",
+        "value": 20.0
+      },
+      "product_id": "date-syrup",
+      "quotes": {
+        "name": "دبس تمر",
+        "price": "بـ 20 درهم",
+        "unit": "القارورة"
+      },
+      "unit_label": {
+        "ar": "القارورة",
+        "en": "Bottle",
+        "hi": "बोतल",
+        "ml": "കുപ്പി",
+        "ru": "Бутылка",
+        "ur": "بوتل",
+        "zh": "瓶"
+      }
+    },
+    {
+      "names": {
+        "ar": "اللقيمات",
+        "en": "Luqaimat",
+        "hi": "लुकैमात",
+        "ml": "ലുഖൈമാത്ത്",
+        "ru": "Лукаймат",
+        "ur": "لقیمات",
+        "zh": "鲁盖玛特"
+      },
+      "photo": "shop/standin/S-00/p3.jpg",
+      "price": {
+        "assumption": "an invented price for the stand-in seller, so voice to shop can be shown before any real seller is onboarded",
+        "kind": "simulated",
+        "source": "STAND-IN: said in an invented voice note made with a machine voice and read from its transcript by code; not stated by any seller",
+        "unit": "AED",
+        "value": null,
+        "why_missing": "the seller did not say a price in her voice note: ask her"
+      },
+      "product_id": "luqaimat",
+      "quotes": {
+        "name": "اللقيمات",
+        "price": null,
+        "unit": null
+      },
+      "unit_label": {},
+      "unit_why_missing": "the seller did not say a unit in her voice note"
+    }
+  ],
+  "seller_code": "S-00",
+  "stall_kind": "dates",
+  "stall_name": {
+    "ar": "الكشك S-00، سوق تجريبي",
+    "en": "Stall S-00, Experimental Market",
+    "hi": "स्टॉल S-00, प्रायोगिक बाज़ार",
+    "ml": "സ്റ്റാൾ S-00, പരീക്ഷണാത്മക വിപണി",
+    "ru": "Киоск S-00, экспериментальный рынок",
+    "ur": "سٹال S-00، آزمائشی مارکیٹ",
+    "zh": "摊位 S-00，实验市场"
+  },
+  "status": "open",
+  "stickers": [],
+  "transcript_ar": "السلام عليكم. هذا كشك تجريبي. عندنا تمر خلاص من مزرعة العائلة. العلبة كيلو بـ 35 درهم. وعندنا دبس تمر، القارورة بـ 20 درهم. واللقيمات نسويها على الطلب، والسعر نتفق عليه. الاستلام من الكشك، والتوصيل داخل أبو ظبي بالاتفاق.",
+  "voice_note": "shop/standin/S-00/voice.mp3",
+  "voice_playable": true
+}
