@@ -1,0 +1,21 @@
+# What the Docker build context holds for the Silah image.
+# An allow-list: everything is left out except what the Dockerfile copies.
+# private/, var/, .env files, .git and .venv never leave the laptop.
+/*
+!/Dockerfile
+!/.dockerignore
+!/pyproject.toml
+!/uv.lock
+!/server/
+!/contract/
+!/funnel/
+!/web/
+!/data/
+!/fixtures/
+!/dist/
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+**/private/
+**/var/
