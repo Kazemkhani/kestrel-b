@@ -1,6 +1,8 @@
 # shipping/: shipping test prices at /ship-quote
 
-A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks a buyer city and a parcel weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town".
+A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks where the parcel goes (a UAE city, or a main city in Saudi Arabia, Oman, Qatar, Bahrain or Kuwait) and a weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town". English at `/ship-quote`, Arabic (a whole right-to-left page) at `/ship-quote?lang=ar`.
+
+The page wears the Silah brand (`docs/DESIGN.md`): the title on a Sand Light field stitched like the felt sticker, a plain form with weight chips, and the prices on the same parcel tag the home page's step 6 shows. The shop links to it from "How she delivers", starting from her town when it is one of the four.
 
 Silah does not book, carry or take payment for parcels. These prices come from each carrier's **test system** (sandbox), not from a live account, so they are for comparing only. Lane 4 (Silah builder).
 
@@ -10,6 +12,7 @@ Silah does not book, carry or take payment for parcels. These prices come from e
 OFFLINE=1 uv run uvicorn server.app:app --port 8080
 # open http://localhost:8080/ship-quote
 # or  http://localhost:8080/ship-quote?town=ghayathi&city=dubai&kg=2
+# or  http://localhost:8080/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar
 uv run pytest -q tests/shipping
 ```
 
@@ -37,12 +40,12 @@ How keys are kept out of sight:
 
 | File | Does |
 | ---- | ---- |
-| `places.py` | The four seller towns, nine buyer cities, the 1 to 5 kg limit; checks the form values |
+| `places.py` | The four seller towns, 18 destinations in six countries, the 1 to 5 kg limit; checks the form values |
 | `carriers/aramex.py`, `dhl.py`, `fedex.py`, `ups.py` | One adapter each: `ask()` sends the sandbox request, `parse()` reads the answer into a Quote |
 | `quote.py` | Asks every carrier at once (`asyncio.gather`), 5 seconds each including the OAuth token, caches the answers |
 | `cache.py` | Prices and "not available" are kept 15 minutes (at most 2,048 answers, oldest dropped first). Timeouts and errors are not kept |
-| `examples.py`, `fixtures/` | Example answers, one `ok.json` and one `not_available.json` per carrier, read by the same `parse()` |
-| `page.py` | The HTML: a plain GET form, one row per carrier, no JavaScript, no request to another address |
+| `examples.py`, `fixtures/` | Example answers per carrier: `ok.json` (inside the UAE), `ok_abroad.json` (to a neighbouring country) and `not_available.json`, read by the same `parse()` |
+| `page.py` | The HTML in English or Arabic: a plain GET form, the parcel tag, the About panel; no JavaScript, no request to another address. Its styles are the "What delivery costs" block in `web/shop/shop.css` |
 | `record.py` | Records a real sandbox answer into `fixtures/`, keys and account fields replaced with `REDACTED` |
 
 Choices made in the adapters:
@@ -51,6 +54,12 @@ Choices made in the adapters:
 - DHL asks for box sizes. Every request uses one 30 x 20 x 15 cm box.
 - "Not available" is read from what the carrier says: Aramex and DHL messages about the service area, DHL HTTP 404 or an empty product list, FedEx codes containing NOSERVICE, UPS error 111210. Anything else that is not a price is "Could not get a test price". A FedEx outage (SERVICE.UNAVAILABLE.ERROR) is an error, not "not available".
 - The planned pickup day is the next weekday (UAE weekend: Saturday and Sunday).
+- FedEx writes the UAE dirham as `DHS`; a total in `DHS` or `AED` is read as dirhams.
+
+To a neighbouring country:
+- Aramex: ProductGroup EXP, ProductType PPX (priority parcel express). DHL: `isCustomsDeclarable=true`. FedEx: one commodity line. UPS: the destination country only.
+- Aramex and FedEx are told the parcel holds "dates and date products" worth 100 AED for customs (`CUSTOMS_VALUE_AED`, `CONTENTS` in `places.py`). Both are assumptions, stated in the page's About panel.
+- Prices do not include duties or taxes, and the page says so. Food sent abroad must meet the destination country's customs and food rules; the page says that too.
 
 ## The fixtures are examples, not recordings
 
@@ -71,5 +80,6 @@ Then run `bash scripts/gates.sh` (G1 checks the new file for keys and phone-shap
 
 - No live sandbox call has been made yet: each carrier needs a developer account and keys.
 - The endpoint shapes follow each carrier's published documentation; the first live call per carrier should be checked against the adapter's tests.
-- The Arabic on the page is a machine translation, not yet checked by a native speaker.
-- For Lane 1: add `/ship-quote` and `/ship-quote?town=ghayathi&city=dubai&kg=2` to `scripts/routes.txt` (G6), and the variable names above to `.env.example`.
+- The Arabic on the page, and the "What delivery costs" link in the shop's seven languages, are machine translations, not yet checked by native speakers.
+- Whether each carrier's sandbox quotes a Gulf destination with these request shapes is untested until there are keys.
+- For Lane 1: add the carrier variable names above to `.env.example`, and `/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar` to `scripts/routes.txt` (G6).

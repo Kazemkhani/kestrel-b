@@ -183,9 +183,11 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
 
 
 @app.get("/ship-quote", response_class=HTMLResponse)
-async def ship_quote(town: str | None = None, city: str | None = None, kg: str | None = None) -> HTMLResponse:
-    """Shipping test prices from four carriers' sandboxes (see shipping/README.md)."""
-    html, status = await shipping.respond(town, city, kg, bundle_is_fixture())
+async def ship_quote(
+    town: str | None = None, city: str | None = None, kg: str | None = None, lang: str | None = None
+) -> HTMLResponse:
+    """Shipping test prices from four carriers' sandboxes, English or Arabic (see shipping/README.md)."""
+    html, status = await shipping.respond(town, city, kg, bundle_is_fixture(), lang)
     return page(html, status)
 
 

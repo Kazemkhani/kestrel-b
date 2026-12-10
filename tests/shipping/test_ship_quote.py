@@ -68,7 +68,7 @@ def test_an_http_timeout_from_the_network_is_a_timeout():
 
 def test_a_timeout_shows_a_plain_line_on_the_page():
     html = page.render(parcel=PARCEL, quotes=[Quote("UPS", TIMEOUT, SANDBOX)], standin=False)
-    assert "No answer within 5 seconds" in html and 'data-status="timeout"' in html
+    assert "no answer within 5 seconds" in html and 'data-status="timeout"' in html
 
 
 def test_a_timeout_is_not_cached_so_the_next_visitor_asks_again():
