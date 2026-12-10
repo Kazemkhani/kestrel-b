@@ -328,3 +328,73 @@ def test_funnel_must_show_taps_not_counted(tmp_path):
     del b["funnel.json"]["total"]["taps_not_counted"]
     errors, _, _ = run(tmp_path, b)
     assert any("taps_not_counted" in e for e in errors)
+
+
+# Voice-made entries (added at v1 on 10 December 2026): every price must be read
+# by code from the seller's words, and those words must be in the transcript.
+
+
+def voice_made(bundle):
+    seller = bundle["sellers/S-00.json"]
+    seller["transcript_ar"] = "عندنا تمر، العلبة كيلو بخمسة وثلاثين درهم. واللقيمات السعر نتفق عليه."
+    seller["made_by"] = {"speech_to_text": "scribe_v3", "text_model": "gemini-3.8-flash"}
+    seller["languages"] = ["ar", "en", "hi", "ur", "ml", "ru", "zh"]
+    product = seller["products"][0]
+    product["price"] = number(35.0, "AED", kind="measured")
+    product["quotes"] = {"name": "تمر", "unit": "العلبة كيلو", "price": "بخمسة وثلاثين درهم"}
+    missing = copy.deepcopy(product)
+    missing["product_id"] = "luqaimat"
+    missing["quotes"] = {"name": "اللقيمات", "unit": None, "price": None}
+    missing["price"] = {
+        "value": None,
+        "unit": "AED",
+        "kind": "measured",
+        "source": "voice note",
+        "why_missing": "the seller did not say a price",
+    }
+    seller["products"].append(missing)
+    return bundle
+
+
+def test_voice_made_entry_with_traceable_prices_passes(tmp_path):
+    errors, _, _ = run(tmp_path, voice_made(good_bundle()))
+    assert errors == []
+
+
+def test_voice_made_price_not_read_from_its_quote_fails(tmp_path):
+    b = voice_made(good_bundle())
+    b["sellers/S-00.json"]["products"][0]["price"]["value"] = 40.0
+    errors, _, _ = run(tmp_path, b)
+    assert any("not the number in the seller's words" in e for e in errors)
+
+
+def test_voice_made_price_quote_not_in_transcript_fails(tmp_path):
+    b = voice_made(good_bundle())
+    b["sellers/S-00.json"]["products"][0]["quotes"]["price"] = "بأربعين درهم"
+    b["sellers/S-00.json"]["products"][0]["price"]["value"] = 40.0
+    errors, _, _ = run(tmp_path, b)
+    assert any("not in the transcript" in e for e in errors)
+
+
+def test_voice_made_price_without_a_quote_must_be_null(tmp_path):
+    b = voice_made(good_bundle())
+    b["sellers/S-00.json"]["products"][1]["price"] = number(15.0, "AED", kind="measured")
+    errors, _, _ = run(tmp_path, b)
+    assert any("no price words" in e for e in errors)
+
+
+def test_new_languages_are_known(tmp_path):
+    b = good_bundle()
+    b["meta.json"]["languages"] = ["ar", "en", "hi", "ur", "ml", "ru", "zh"]
+    errors, _, _ = run(tmp_path, b)
+    assert errors == []
+    b["meta.json"]["languages"] = ["xx"]
+    errors, _, _ = run(tmp_path, b)
+    assert any("unknown language" in e for e in errors)
+
+
+def test_voice_playable_needs_a_voice_note(tmp_path):
+    b = good_bundle()
+    b["sellers/S-00.json"]["voice_playable"] = True
+    errors, _, _ = run(tmp_path, b)
+    assert any("voice_note" in e for e in errors)

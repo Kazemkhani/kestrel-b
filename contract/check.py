@@ -17,12 +17,19 @@ import re
 import sys
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:  # run as a script: make the onboard package importable
+    sys.path.insert(0, str(ROOT))
+
+from onboard import numbers  # noqa: E402  the one rule that turns the seller's words into a price
+
 CONTRACT_VERSION = "1"
 PRODUCT = "silah"
 PLACEHOLDER_NUMBER = "971000000000"
 
 KINDS = {"measured", "simulated"}
-LANGUAGES = {"ar", "en", "hi", "ur", "ml", "tl"}
+# Visitor languages. ru and zh added at v1 on 10 December 2026 (Amir); tl stays known.
+LANGUAGES = {"ar", "en", "hi", "ur", "ml", "ru", "zh", "tl"}
 EMIRATES = {
     "al_dhafra",
     "abu_dhabi",
@@ -238,9 +245,50 @@ def check_seller(data: dict, rel: str) -> list[str]:
         price = product.get("price")
         if isinstance(price, dict) and price.get("unit") != "AED":
             errors.append(f"{where}/price: unit must be AED")
+    if data.get("voice_playable") is True and not _nonempty(data.get("voice_note")):
+        errors.append(f"{rel}: voice_playable is true but voice_note has no path")
+    for lang in data.get("languages") or []:
+        if lang not in LANGUAGES:
+            errors.append(f"{rel}: unknown language {lang!r}")
+    if "made_by" in data:  # a voice-made entry: every price traceable to the transcript
+        errors += check_voice_made(data, rel, products)
     for sticker in data.get("stickers") or []:
         if sticker not in PRINTED and sticker not in REHEARSAL:
             errors.append(f"{rel}: sticker {sticker!r} is not a printed or rehearsal number")
+    return errors
+
+
+def check_voice_made(data: dict, rel: str, products: list) -> list[str]:
+    """Docs/CONTRACT.md section 2.1.1: the price is the number code reads from the
+    seller's words (quotes.price), and those words are in transcript_ar."""
+    errors = []
+    transcript = data.get("transcript_ar")
+    if not _nonempty(transcript):
+        errors.append(f"{rel}: a voice-made entry needs transcript_ar")
+        return errors
+    for i, product in enumerate(products):
+        where = f"{rel}/products/{i}"
+        quotes = product.get("quotes")
+        if not isinstance(quotes, dict):
+            errors.append(f"{where}: a voice-made product needs quotes (name, unit, price)")
+            continue
+        if not numbers.in_transcript(quotes.get("name"), transcript):
+            errors.append(f"{where}: the name quote is not in the transcript")
+        if quotes.get("unit") is not None and not numbers.in_transcript(quotes["unit"], transcript):
+            errors.append(f"{where}: the unit quote is not in the transcript")
+        price = product.get("price") if isinstance(product.get("price"), dict) else {}
+        value = price.get("value")
+        quote = quotes.get("price")
+        if quote is None:
+            if value is not None:
+                errors.append(f"{where}: price has a value but the seller said no price words")
+            continue
+        if not numbers.in_transcript(quote, transcript):
+            errors.append(f"{where}: the price quote is not in the transcript")
+            continue
+        read, _why = numbers.price_value(quote)
+        if value is not None and value != read:
+            errors.append(f"{where}: price {value} is not the number in the seller's words ({read})")
     return errors
 
 

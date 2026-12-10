@@ -35,7 +35,7 @@ Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out he
 
 | File                                           | Holds                                                                                                                                                                                                                                     | Written by                            |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `data/meta.json`                               | `contract_version` ("1"), `fixture`, `product` ("silah"), `built_at`, `commit`, `period` (`from`, `to`), `sources` (a list: `id`, `publisher`, `product`, `fetched`, `terms`, `credit_line`), `languages` (the visitor languages offered) | funnel (Lane 4)                       |
+| `data/meta.json`                               | `contract_version` ("1"), `fixture`, `product` ("silah"), `built_at`, `commit`, `period` (`from`, `to`), `sources` (a list: `id`, `publisher`, `product`, `fetched`, `terms`, `credit_line`), `languages` (the visitor languages offered: `ar`, `en`, `hi`, `ur`, `ml`, `ru`, `zh` since 10 December 2026; `tl` stays a known code) | funnel (Lane 4)                       |
 | `data/sellers/<seller_code>.json`              | see section 2.1                                                                                                                                                                                                                           | onboard (Lane 4), checked by a person |
 | `data/stickers.json`                           | see section 2.2                                                                                                                                                                                                                           | onboard                               |
 | `data/funnel.json`                             | see section 2.3                                                                                                                                                                                                                           | funnel                                |
@@ -63,6 +63,25 @@ Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out he
 | `stickers`                     | the sticker numbers bound to her, as strings (`"001"`)                                                                                                                                                                                  |
 | `status`                       | `open` or `closed`. Added at v1: a closed seller's stickers show "This seller's page is closed", never another seller                                                                                                                   |
 
+#### 2.1.1 Voice-made entries (keys added at v1 on 10 December 2026)
+
+An entry made by voice to shop (`onboard/`, one Arabic voice note and up to six photos) carries these extra keys. A screen that does not know them ignores them; the checker checks them whenever `made_by` is present.
+
+| Key | Holds |
+| --- | ----- |
+| `made_by` | `speech_to_text` and `text_model` (the model ids, as in `docs/MODELS.md`), `made_at`, `approved_at`, `read_back_sha256` (the draft that was read back and approved) |
+| `transcript_ar` | the machine transcript of her voice note, with any phone-shaped number removed. Her words, not checked by a person until `arabic_checked_by_role` is set |
+| `arabic_checked_by_role` | `null` until a native Arabic speaker checks the transcript and the Arabic names |
+| `languages` | the languages this entry offers: `ar` and every language with a translation |
+| `description` | language code to a short description worded by the language model from her transcript. It may not hold a number her transcript does not hold |
+| `intro` | language code to her words (`intro.ar` equals `intro_ar`; the others are machine translations) |
+| product `quotes` | `name`, `unit` and `price`: her exact words, copied from the transcript (`unit` or `price` is `null` when she did not say one) |
+| product `unit_why_missing` | a sentence, present when she said no unit; `unit_label` is then `{}` |
+
+**The traceability rule.** The language model only points at her words. Code (`onboard/numbers.py`) checks that each quote is in `transcript_ar` and reads the price from `quotes.price`; the model never writes a price value. A product whose `quotes.price` is `null` has `price.value` `null` with a `why_missing` sentence, never an invented number. The checker fails a voice-made entry whose price value is not the number in its quote, or whose quote is not in the transcript. Translations of a name, unit, description or her words are discarded if they hold a digit-written number the Arabic source does not hold. Every translation is listed in `machine_translated_languages` and shown with "Machine translated, not yet checked by a native speaker".
+
+**Nothing is published without approval.** A draft lives only in `var/onboard/<seller_code>/` (gitignored). It reaches the live catalogue (section 3) only through `onboard approve --approve --sha <read_back_sha256>`, after the read-back in Arabic.
+
 ### 2.2 `data/stickers.json`
 
 `stickers`: a list with exactly one entry for every number `001` to `060`, and optionally `090` to `099`. Each entry: `number` (string), `seller_code` (or `null`), `bound_at` (time, or `null`), `placement` (`stall`, `box` or `spare`). Stickers `090` to `099` are printed separately for rehearsals and the hall demo and may be bound only to seller codes `S-90` to `S-99`; seller codes `S-90` to `S-99` may be bound only to them. Sticker `000` is never in this file (see section 4).
@@ -77,7 +96,7 @@ Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out he
 
 ## 3. Live catalogue during the field days
 
-A seller onboarded at a stall must go live without a redeploy. The server therefore reads each seller's catalogue from `gs://<project>-silah-private/catalogue/<seller_code>.json` (cached for 60 seconds), the same shape as `data/sellers/<seller_code>.json`, falling back to `data/sellers/` in the image and offline. Each evening Lane 4 exports the public fields (never the number or the token) into `data/sellers/` with `funnel/export.py` and commits them, so the repository always holds what visitors saw.
+A seller onboarded at a stall must go live without a redeploy. The server therefore reads each seller's catalogue from `gs://<project>-silah-private/catalogue/<seller_code>.json` (cached for 60 seconds), the same shape as `data/sellers/<seller_code>.json`, falling back to `data/sellers/` in the image and offline. On a laptop (`OFFLINE=1`) the live catalogue is `private/catalogue/<seller_code>.json` (gitignored), and her voice note and photos are `private/media/<seller_code>/` (in the cloud `media/<seller_code>/` in the same bucket), served at `/m/<seller_code>/<file>` only while her entry is open and names that file. Only `onboard approve` writes there (section 2.1.1). Each evening Lane 4 exports the public fields (never the number or the token) into `data/sellers/` with `funnel/export.py` and commits them, so the repository always holds what visitors saw.
 
 The seller's morning line, live, is written to `gs://<project>-silah-private/morning/<seller_code>/<date>.json` (and its audio) so the seller page shows it without a redeploy; it is exported with the catalogue each evening into `data/morning/`.
 
@@ -97,7 +116,7 @@ One JSON object per event, written by the server to `gs://<project>-silah-events
   "sticker": "014",
   "seller_code": "S-02",
   "product_id": "khalas-1kg or null",
-  "lang": "ar | en | hi | ur | ml | tl or null",
+  "lang": "ar | en | hi | ur | ml | ru | zh | tl or null",
   "emirate": "al_dhafra | abu_dhabi | dubai | sharjah | ajman | uaq | rak | fujairah | outside_uae | null",
   "visitor": "random id issued by the server in a signed cookie, kept in the visitor's own browser; null if absent or wrongly signed",
   "order_code": "S02-7K3QMA on a tap or confirm, else null",
