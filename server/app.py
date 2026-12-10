@@ -2,7 +2,7 @@
 
 Routes: GET /healthz; /version.json (a local placeholder until the deploy
 writes dist/site/version.json); /s/<n>, the one-page shop for sticker n;
-/o/<n>?p=<product>, the tap; /ship-quote, shipping test prices. Sticker 000 is the stand-in seller S-00 and its
+/o/<n>?p=<product>, the tap; /ship-quote, shipping test prices; / and /sellers, the story pages. Sticker 000 is the stand-in seller S-00 and its
 tap shows the demo-order page, never WhatsApp. Static files come from
 dist/site/ when it exists, else web/. WP-14 adds the event logger.
 Run with: OFFLINE=1 uv run uvicorn server.app:app --port 8080
@@ -21,7 +21,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import shipping
-from server import catalogue, order, ratelimit, registry, shop, visitor
+from server import catalogue, home, order, ratelimit, registry, shop, visitor
+from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_SITE = ROOT / "dist" / "site"
@@ -52,6 +53,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Silah", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app.add_middleware(Delivery)  # gzip for text, a day's cache for fonts and pictures (server/delivery.py)
 
 
 @app.get("/healthz")
@@ -60,10 +62,16 @@ def healthz() -> dict:
 
 
 @app.get("/", response_class=HTMLResponse)
-def home() -> HTMLResponse:
-    """The home page (web/shop/home.html): what Silah is, for visitors and sellers, with the stand-in band
-    while the bundle is a fixture."""
-    return HTMLResponse(shop.render_home(bundle_is_fixture()))
+def home_page(lang: str | None = None) -> HTMLResponse:
+    """The story (web/shop/home.html): the tie, the pain, the product shown, where the AI is, why it matters, and
+    one call to action. English or Arabic (?lang=ar), with the stand-in band while the bundle is a fixture."""
+    return HTMLResponse(home.render_home(bundle_is_fixture(), lang))
+
+
+@app.get("/sellers", response_class=HTMLResponse)
+def sellers_page(lang: str | None = None) -> HTMLResponse:
+    """For sellers (web/shop/sellers.html): three steps, the terms, and the demo shop. English or Arabic."""
+    return HTMLResponse(home.render_sellers(bundle_is_fixture(), lang))
 
 
 STICKERS = {f"{n:03d}" for n in range(0, 61)} | {f"{n:03d}" for n in range(90, 100)}

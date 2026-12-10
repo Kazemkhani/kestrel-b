@@ -45,5 +45,8 @@
   "listen_intro": "This page is read aloud by a machine voice.",
   "photo_note": "Product picture",
   "still_caption": "A still from our clay film, not this seller's stall.",
-  "order_still_caption": "The box and its green sticker: a still from our clay film."
+  "order_still_caption": "The box and its green sticker: a still from our clay film.",
+  "about_title": "About this prototype",
+  "about_link": "About",
+  "thread_to": "To the seller"
 }

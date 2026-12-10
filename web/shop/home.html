@@ -1,155 +1,404 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="{{lang}}" dir="{{dir}}">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
-      name="description"
-      content="Silah: order again from the stall you met, on WhatsApp, in Arabic."
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+    <meta name="description" content="{{description}}" />
     <meta name="theme-color" content="#f7f3ec" />
     <link rel="icon" href="data:," />
-    <title>Silah, صِلة</title>
-    <link rel="stylesheet" href="/shop/shop.css" />
+    <title>{{title}}</title>
+    <link
+      rel="preload"
+      href="/shop/fonts/rubik-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    {{styles}}
+    <script src="/shop/vendor/motion-14.14.0.js" defer></script>
+    <script src="/shop/story.js" defer></script>
   </head>
-  <body class="home">
-    {{band}}
-    <main class="wide" data-test="home">
-      <header class="top">{{mark}}</header>
-
-      <section class="hero">
-        <div class="hero-words">
-          <h1>Order again from the stall you met.</h1>
-          <p class="h1-ar" lang="ar" dir="rtl">
-            اطلب مرة ثانية من البسطة التي عرفتها.
-          </p>
-          <p class="lede">
-            A small numbered sticker goes home on every box. Scan it, choose,
-            and an order in Arabic opens in WhatsApp, addressed to the seller.
-          </p>
-          <p class="lede" lang="ar" dir="rtl">
-            ملصق صغير مرقّم يذهب إلى البيت مع كل علبة. امسحه واختر، فتُفتح في
-            واتساب رسالة طلب بالعربية موجّهة إلى البائعة.
-          </p>
-          <p class="cta">
-            <a class="button" href="/s/000" data-test="home-shop"
-              ><span>See the demo shop</span
-              ><span lang="ar" dir="rtl">شاهد المتجر التجريبي</span></a
-            >
-          </p>
-          <p class="connects-line">
-            <span
-              >Silah connects you with the seller. It does not sell, deliver or
-              take payment.</span
-            ><span lang="ar" dir="rtl"
-              >صِلة تصلك بالبائعة. لا تبيع ولا توصّل ولا تأخذ أي مال.</span
-            >
-          </p>
+  <body class="story">
+    {{band}} {{header}}
+    <main data-test="home">
+      <section class="ch hero" data-test="ch-hero" aria-labelledby="hero-h">
+        {{hero_mark}}
+        <h1 id="hero-h" class="display hero-h">{{hero_h1}}</h1>
+        <p class="hero-sub">{{hero_sub}}</p>
+        <div class="ctas" data-hero-cta>
+          <a class="button" href="/s/000?lang={{lang}}" data-test="home-shop"
+            >{{cta}}</a
+          >
+          <a
+            class="quiet-link"
+            href="/sellers?lang={{lang}}"
+            data-test="home-sellers"
+            >{{cta_sellers}}</a
+          >
         </div>
-        <figure class="still hero-still">
+        <a class="cue" href="#pain"
+          ><span>{{cue}}</span
+          ><svg viewBox="0 0 12 22" aria-hidden="true" focusable="false">
+            <path
+              d="M6 1v18M1.5 14.5 6 19l4.5-4.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+        ></a>
+      </section>
+
+      <section class="ch night pain" id="pain" data-test="ch-pain" data-pin>
+        <div class="stage">
+          <div class="panel" data-beat="0">
+            <figure class="pic">
+              <img
+                src="/shop/art/festival-night-640.webp"
+                srcset="
+                  /shop/art/festival-night-640.webp   640w,
+                  /shop/art/festival-night-1200.webp 1200w
+                "
+                sizes="(min-width: 900px) 560px, calc(100vw - 32px)"
+                width="1200"
+                height="900"
+                alt="{{alt_festival}}"
+                decoding="async"
+                loading="lazy"
+              />
+            </figure>
+            <div class="words">
+              <p class="kicker">{{pain_kicker}}</p>
+              <p class="big-number" data-test="visitors">
+                <bdi data-count="700000">{{pain_number}}</bdi>
+              </p>
+              <p class="line">{{pain_count}}</p>
+              <a
+                class="source-link"
+                href="{{src_visitors}}"
+                rel="noopener"
+                target="_blank"
+                >{{pain_source}}</a
+              >
+            </div>
+          </div>
+          <div class="panel" data-beat="1">
+            <figure class="pic car" role="img" aria-label="{{alt_car}}">
+              <span class="car-frames" data-frames="8"></span>
+            </figure>
+            <div class="words"><p class="line display">{{pain_drive}}</p></div>
+          </div>
+          <div class="panel" data-beat="2">
+            <figure class="pic quiet">
+              <img
+                src="/shop/art/umm-hamad-stall-640.webp"
+                srcset="
+                  /shop/art/umm-hamad-stall-640.webp   640w,
+                  /shop/art/umm-hamad-stall-1200.webp 1200w
+                "
+                sizes="(min-width: 900px) 560px, calc(100vw - 32px)"
+                width="1200"
+                height="900"
+                alt="{{alt_stall}}"
+                decoding="async"
+                loading="lazy"
+              />
+            </figure>
+            <div class="words">
+              <p class="line display">{{pain_end}}</p>
+              <p class="line-sub">{{pain_loss}}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="how" id="how" data-test="ch-how" aria-labelledby="how-k">
+        <p class="kicker how-kicker" id="how-k">{{how_kicker}}</p>
+
+        <article class="step" data-step="voice">
+          <div class="step-words rv">
+            <h2 class="display">{{step_voice}}</h2>
+            <p>{{step_voice_sub}}</p>
+          </div>
+          <div class="step-visual rv">
+            <div class="device">
+              <div class="screen chat-screen">
+                <div class="chat-top">
+                  <span class="chat-dot" aria-hidden="true"></span
+                  ><span>Silah</span>
+                </div>
+                <div class="voice-note" data-test="voice-demo">
+                  <button
+                    type="button"
+                    class="play"
+                    data-audio="/shop/standin/S-00/voice.mp3"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path class="i-play" d="M6 4.2v11.6L15.5 10z" />
+                      <path
+                        class="i-pause"
+                        d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"
+                      /></svg
+                    ><span class="sr">{{voice_play}}</span>
+                  </button>
+                  <svg
+                    class="wave"
+                    viewBox="0 0 120 28"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    {{wave}}
+                  </svg>
+                  <span class="voice-time">0:20</span>
+                </div>
+                <p class="voice-words" lang="ar" dir="rtl">{{voice_quote}}</p>
+                <p class="voice-label">{{voice_label}}</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="step" data-step="shop">
+          <div class="step-words rv">
+            <h2 class="display">{{step_shop}}</h2>
+            <p>{{step_shop_sub}}</p>
+          </div>
+          <div class="step-visual rv">
+            <div class="device">
+              <div class="screen shop-screen" data-langs>{{mini_shops}}</div>
+            </div>
+            <p class="lang-ticker">{{lang_ticker}}</p>
+          </div>
+        </article>
+
+        <article class="step" data-step="sticker">
+          <div class="step-words rv">
+            <h2 class="display">{{step_sticker}}</h2>
+            <p>{{step_sticker_sub}}</p>
+          </div>
+          <div class="step-visual rv">
+            <div class="box-lid">
+              <img
+                class="sticker"
+                src="/shop/art/sticker-360.webp"
+                width="360"
+                height="360"
+                alt="{{alt_sticker}}"
+                decoding="async"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </article>
+
+        <article class="step" data-step="scan">
+          <div class="step-words rv">
+            <h2 class="display">{{step_scan}}</h2>
+            <p>{{step_scan_sub}}</p>
+          </div>
+          <div class="step-visual rv">
+            <figure class="pic scan">
+              <img
+                src="/shop/art/sara-scan-640.webp"
+                srcset="
+                  /shop/art/sara-scan-640.webp   640w,
+                  /shop/art/sara-scan-1200.webp 1200w
+                "
+                sizes="(min-width: 900px) 520px, calc(100vw - 32px)"
+                width="1200"
+                height="900"
+                alt="{{alt_scan}}"
+                decoding="async"
+                loading="lazy"
+              /><span class="scan-line" aria-hidden="true"></span>
+            </figure>
+          </div>
+        </article>
+
+        <article class="step" data-step="order">
+          <div class="step-words rv">
+            <h2 class="display">{{step_order}}</h2>
+            <p>{{step_order_sub}}</p>
+          </div>
+          <div class="step-visual rv">
+            <div class="device">
+              <div class="screen chat-screen">
+                <div class="chat-top">
+                  <span class="chat-dot" aria-hidden="true"></span
+                  ><span>{{order_to}}</span>
+                </div>
+                <div
+                  class="bubble out"
+                  lang="ar"
+                  dir="rtl"
+                  data-test="order-demo"
+                >
+                  {{order_ar}}<span class="ticks" aria-hidden="true"
+                    ><svg viewBox="0 0 18 10">
+                      <path
+                        d="M1 5.5 4 8.5 10 1.5M7.5 8.5l6-7"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      /></svg
+                  ></span>
+                </div>
+                <p class="gloss-small" lang="en" dir="ltr">
+                  <span>{{order_gloss_label}}</span> {{order_en}}
+                </p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="step" data-step="ship">
+          <div class="step-words rv">
+            <h2 class="display">{{step_ship}}</h2>
+            <p>{{step_ship_sub}}</p>
+          </div>
+          <div class="step-visual rv">
+            <div class="ship-card" data-test="ship-demo">
+              <p class="ship-route">{{ship_route}}</p>
+              <ul class="ship-rows">
+                {{ship_rows}}
+              </ul>
+              <a
+                class="quiet-link"
+                href="/ship-quote?town=liwa&amp;city=dubai&amp;kg=2"
+                data-test="home-ship"
+                >{{ship_link}}</a
+              >
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section
+        class="ch night ai"
+        id="ai"
+        data-test="ch-ai"
+        aria-labelledby="ai-k"
+      >
+        <p class="kicker" id="ai-k">{{ai_kicker}}</p>
+        <div class="ai-block rv">
+          <h2 class="display">{{ai_voice}}</h2>
+          <div class="ai-flow" aria-hidden="true">
+            <span class="ai-in"
+              ><svg viewBox="0 0 120 28" focusable="false">{{wave}}</svg
+              ><span>{{ai_voice_in}}</span></span
+            >
+            <span class="ai-arrow"><span>{{ai_chip}}</span></span>
+            <span class="ai-out"
+              >{{lang_chips}}<span class="ai-out-label"
+                >{{ai_voice_out}}</span
+              ></span
+            >
+          </div>
+          <p class="ai-sub">{{ai_voice_sub}}</p>
+        </div>
+        <div class="ai-block rv">
+          <h2 class="display">{{ai_price}}</h2>
+          <div class="ai-check" data-test="ai-check">
+            <p class="heard">
+              <span class="tag-small">{{ai_heard}}</span
+              ><span class="said" lang="ar" dir="rtl"
+                >«العلبة كيلو <mark>بخمسة وثلاثين درهم</mark>»</span
+              >{{ai_heard_gloss}}
+            </p>
+            <p class="read">
+              <span class="tag-small">{{ai_read}}</span
+              ><span class="read-item">{{ai_read_item}}</span
+              ><span class="read-price"
+                ><bdi>35 AED</bdi
+                ><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path
+                    d="M4 10.5 8.2 14.5 16 5.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  /></svg
+              ></span>
+            </p>
+          </div>
+          <p class="ai-sub">{{ai_price_sub}}</p>
+        </div>
+        <p class="ai-nowhere rv">{{ai_nowhere}}</p>
+      </section>
+
+      <section
+        class="ch matters"
+        id="why"
+        data-test="ch-why"
+        aria-labelledby="why-h"
+      >
+        <p class="kicker">{{why_kicker}}</p>
+        <h2 class="display rv" id="why-h">{{why_h}}</h2>
+        <ol class="season rv" data-test="season">
+          {{events}}
+        </ol>
+        <p class="why-sub rv">{{why_sub}}</p>
+        {{why_goals}}
+        <p class="why-quote rv">
+          <a href="{{src_dalma}}" rel="noopener" target="_blank"
+            >{{why_dalma}}</a
+          >
+        </p>
+      </section>
+
+      <section
+        class="ch end"
+        id="start"
+        data-test="ch-end"
+        aria-labelledby="end-h"
+      >
+        <figure class="pic end-pic rv">
           <img
-            src="/shop/art/umm-hamad-stall-640.webp"
+            src="/shop/art/lantern-thread-640.webp"
             srcset="
-              /shop/art/umm-hamad-stall-640.webp   640w,
-              /shop/art/umm-hamad-stall-1200.webp 1200w
+              /shop/art/lantern-thread-640.webp   640w,
+              /shop/art/lantern-thread-1200.webp 1200w
             "
-            sizes="(min-width: 900px) 520px, calc(100vw - 32px)"
+            sizes="(min-width: 900px) 640px, calc(100vw - 32px)"
             width="1200"
             height="900"
-            alt="A clay seller in a black abaya holds out a small box of dates at her lantern-lit stall at night."
+            alt="{{alt_thread}}"
             decoding="async"
+            loading="lazy"
           />
-          <figcaption>
-            <span
-              >Umm Hamad at her stall: a still from our clay film, not a real
-              seller.</span
-            ><span lang="ar" dir="rtl"
-              >أم حمد عند بسطتها: لقطة من فيلمنا بالصلصال، وليست بائعة
-              حقيقية.</span
-            >
-          </figcaption>
         </figure>
-      </section>
-
-      <section class="pairs" aria-label="For visitors">
-        <div>
-          <h2>For visitors</h2>
-          <ol class="steps">
-            <li>Scan the sticker on your box, or at the stall.</li>
-            <li>Choose what you want. Every price says where it comes from.</li>
-            <li>
-              Press Order on WhatsApp. The message is written for you, in
-              Arabic, to the seller. You agree payment and delivery with her.
-            </li>
-          </ol>
-        </div>
-        <div lang="ar" dir="rtl">
-          <h2>للزوار</h2>
-          <ol class="steps">
-            <li>امسح الملصق على علبتك، أو في البسطة.</li>
-            <li>اختر ما تريد. كل سعر يقول من أين جاء.</li>
-            <li>
-              اضغط «اطلب عبر واتساب». الرسالة مكتوبة لك بالعربية إلى البائعة،
-              وتتفق معها على الدفع والتوصيل.
-            </li>
-          </ol>
+        <h2 class="display end-h" id="end-h">{{end_h}}</h2>
+        <p class="end-sub">{{end_sub}}</p>
+        <div class="ctas" data-end-cta>
+          <a
+            class="button big"
+            href="/s/000?lang={{lang}}"
+            data-test="home-shop-end"
+            >{{cta}}</a
+          >
+          <a class="quiet-link" href="/sellers?lang={{lang}}"
+            >{{cta_sellers}}</a
+          >
         </div>
       </section>
 
-      <section class="pairs" aria-label="For sellers">
-        <div>
-          <h2>For sellers</h2>
-          <ol class="steps">
-            <li>
-              <b>You send one voice note.</b> Say what you sell, your prices and
-              how you deliver, and add two product photos. We make your one-page
-              shop in Arabic, English and other languages. You check every
-              product and price before anything is shown.
-            </li>
-            <li>
-              <b>You put the stickers on.</b> One for your stall and one for
-              each box you sell. The sticker goes home with your customer.
-            </li>
-            <li>
-              <b>Your customer orders on WhatsApp.</b> Each morning we send you
-              one short Arabic message on who asked.
-            </li>
-          </ol>
-          <p class="small">
-            Free. No commission. We never take, hold or pass on money. Stop at
-            any time with one word on WhatsApp.
-          </p>
-        </div>
-        <div lang="ar" dir="rtl">
-          <h2>للبائعات</h2>
-          <ol class="steps">
-            <li>
-              <b>ترسلين رسالة صوتية واحدة.</b> قولي ما تبيعين وأسعارك وكيف
-              توصلين، وأرسلي صورتين لمنتجاتك. نعمل لك صفحة واحدة بالعربية
-              والإنجليزية ولغات أخرى، وتراجعين كل منتج وسعر قبل أن يظهر أي شيء.
-            </li>
-            <li>
-              <b>تضعين الملصقات.</b> واحداً لبسطتك وواحداً لكل علبة تبيعينها. يذهب
-              الملصق مع زبونك إلى بيته.
-            </li>
-            <li>
-              <b>زبونك يطلب عبر واتساب.</b> وكل صباح نرسل لك رسالة عربية قصيرة
-              عمّن سأل.
-            </li>
-          </ol>
-          <p class="small">
-            مجاناً. لا عمولة. لا نأخذ أي مال ولا نحفظه ولا ننقله. توقّفي في أي وقت
-            بكلمة واحدة على واتساب.
-          </p>
-        </div>
-      </section>
-      <p class="small mt-line">
-        <span lang="en" dir="ltr"
-          >The Arabic on this page is machine translated, not yet checked by a
-          native speaker.</span
-        >
-      </p>
+      {{about}}
     </main>
+    <div class="dock" data-dock aria-hidden="true">
+      <a class="button" href="/s/000?lang={{lang}}" tabindex="-1">{{cta}}</a>
+    </div>
     {{footer}}
   </body>
 </html>

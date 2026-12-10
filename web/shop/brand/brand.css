@@ -1,0 +1,88 @@
+/* Silah brand: THE ONE PLACE TO SWAP THE BRAND.
+   Silah has no final brand yet. Until it does, it wears the Team Visionary family (the Saqi brand kit's
+   palette and rules) with its own mark: two clay dates tied by a thread, beside صِلة and SILAH.
+   When the real brand arrives, change three things, all in this folder:
+     1. mark.svg   the drawn mark (dates, thread, knot, words). The server inlines it on every page.
+     2. --accent   below: the one accent (the order button, the chosen product, the current language).
+     3. the display face below (its @font-face and --font-display), if the brand brings its own.
+   Nothing else names a colour or a face directly; shop.css reads these tokens. docs/DESIGN.md says why. */
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/shop/fonts/rubik-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/shop/fonts/rubik-arabic.woff2") format("woff2");
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74,
+    U+FE76-FEFC;
+}
+
+:root {
+  /* Palette: the Team Visionary family (Saqi brand kit, GUIDELINES.md). */
+  --paper: #f7f3ec; /* every background */
+  --raised: #fcfaf6; /* surfaces that hold things: the product list, the order message */
+  --palm: #193f38; /* Deep Palm: text and lettering, 10.5:1 on Paper; also the night chapters */
+  --frond: #486e4e; /* Frond Green */
+  --sand: #ca824b; /* Liwa Sand: the dates and shapes, never text (2.8:1) */
+  --sand-ink: #9c5e2e; /* sand that carries words (4.7:1 on Paper) */
+  --sand-light: #e2ad7c; /* the dates' highlight */
+  --night-ink: #f7f3ec; /* text on Deep Palm */
+
+  /* THE accent: one per screen. Swap here. */
+  --accent: var(--frond);
+  --accent-press: #3d5f43;
+  --on-accent: var(--paper);
+
+  --soft: rgba(
+    25,
+    63,
+    56,
+    0.74
+  ); /* Deep Palm, quieter: captions and notes (7.0:1) */
+  --line: rgba(25, 63, 56, 0.12); /* Deep Palm hairline */
+  --tint: rgba(202, 130, 75, 0.12); /* Liwa Sand, a wash */
+  --night-soft: rgba(247, 243, 236, 0.78);
+  --night-line: rgba(247, 243, 236, 0.16);
+  --shadow: 0 12px 32px -16px rgba(25, 63, 56, 0.28);
+  --shadow-lift: 0 22px 48px -22px rgba(25, 63, 56, 0.45);
+
+  /* Type: the display face carries the drawn mark's warmth in headlines; Noto stays quiet for reading. */
+  --font-display:
+    "Rubik", "Noto Sans", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-body:
+    "Noto Sans", "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  --font-body-ar: "Noto Sans Arabic", "Noto Sans", system-ui, sans-serif;
+
+  /* Motion tokens. The brand's rhythm is "on twos": 12 frames a second, held poses, stepped.
+     Key moments (the mark, the car, a sticker landing) step on --frame; everything else is a short calm ease. */
+  --frame: 83.333ms; /* one held pose at 12 fps */
+  --t-tap: 120ms; /* touch feedback */
+  --t-quick: 240ms; /* a control changing state */
+  --t-calm: 480ms; /* a screen's content arriving */
+  --t-arrive: 2400ms; /* the mark's whole arrival, as in the brand kit */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.6, 0, 0.3, 1);
+  --rise: 18px; /* how far content rises as it arrives */
+  --press: 0.97; /* how far a pressed control sinks */
+
+  /* Shape. */
+  --r-control: 12px;
+  --r-surface: 16px;
+  --r-picture: 20px;
+  --r-device: 34px;
+}

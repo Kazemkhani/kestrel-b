@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{lang}}" dir="{{dir}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="description" content="{{sellers_sub}}" />
+    <meta name="theme-color" content="#f7f3ec" />
+    <link rel="icon" href="data:," />
+    <title>{{sellers_title}}</title>
+    {{styles}}
+    <script src="/shop/vendor/motion-14.14.0.js" defer></script>
+    <script src="/shop/story.js" defer></script>
+  </head>
+  <body class="story sellers">
+    {{band}} {{header}}
+    <main class="page sellers-page" data-test="sellers">
+      <section class="sellers-hero">
+        <figure class="pic">
+          <img
+            src="/shop/art/umm-hamad-home-640.webp"
+            srcset="
+              /shop/art/umm-hamad-home-640.webp   640w,
+              /shop/art/umm-hamad-home-1200.webp 1200w
+            "
+            sizes="(min-width: 700px) 600px, calc(100vw - 32px)"
+            width="1200"
+            height="900"
+            alt="{{alt_home}}"
+            decoding="async"
+          />
+        </figure>
+        <h1 class="display">{{sellers_h1}}</h1>
+        <p class="hero-sub">{{sellers_sub}}</p>
+      </section>
+      <ol class="seller-steps" data-test="seller-steps">
+        {{steps}}
+      </ol>
+      <ul class="terms" data-test="seller-terms">
+        {{terms}}
+      </ul>
+      <div class="ctas">
+        <a class="button" href="/s/000?lang={{lang}}" data-test="sellers-shop"
+          >{{cta}}</a
+        >
+        <a class="quiet-link" href="/?lang={{lang}}">{{sellers_back}}</a>
+      </div>
+      {{about}}
+    </main>
+    {{footer}}
+  </body>
+</html>
