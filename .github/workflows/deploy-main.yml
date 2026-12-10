@@ -1,7 +1,7 @@
 # Every push to main deploys silah to Cloud Run through scripts/deploy.sh: the same gates,
 # build, deploy and served-page checks as a deploy from a laptop. A red gate means no deploy.
 # Google trusts this workflow keylessly (Workload Identity Federation): only pushes to main
-# in Kazemkhani/saqi and Kazemkhani/silah can sign in, as gh-deployer. No key is stored.
+# in this repository and its sister (matched by GitHub repository ID, so renames are safe) can sign in, as gh-deployer. No key is stored.
 name: Deploy main
 
 on:
