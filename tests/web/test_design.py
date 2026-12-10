@@ -31,6 +31,10 @@ SIZES = {"phone": (390, 844), "desk": (1440, 900)}
 BUDGET = 600 * 1024
 PAGES = {
     "home": ("/", "Silah connects you with the seller"),
+    "home-ar": ("/?lang=ar", "صِلة تصلك بالبائعة"),
+    "sellers": ("/sellers", "Your stall, on every box."),
+    "sellers-ar": ("/sellers?lang=ar", "بسطتك، على كل علبة."),
+    "ship": ("/ship-quote?town=liwa&city=dubai&kg=2", "Silah does not book, carry or take payment for parcels."),
     "shop-en": ("/s/000?lang=en", "Where this price comes from"),
     "shop-ar": ("/s/000?lang=ar", "Machine translated, not yet checked by a native speaker"),
     "order-en": ("/o/000?p=khalas-dates&lang=en", "STAND-IN DATA, NOT A RESULT"),
@@ -40,7 +44,7 @@ PAGES = {
 # text and height change by design: its layout rules are checked, its picture is not compared.
 VARIES = {"order-en", "order-ar"}
 # Controls a thumb has to hit. Links inside running text are exempt, as in any document.
-CONTROLS = "button, .langs a, .back, .button, .pick"
+CONTROLS = "button, .langs a, .back, .button, .pick, .bar-link, .quiet-link"
 
 
 def free_port() -> int:
@@ -145,6 +149,34 @@ def test_page_meets_the_design_rules(base, browser, name, size):
     ctx.close()
     problem = None if name in VARIES else compare(shot, f"{name}-{size}.png")
     assert problem is None, problem
+
+
+def test_the_story_plays_with_motion_and_keeps_the_demo_shop_in_reach(base, browser):
+    """With motion on, a phone: the mark ties itself, the pain beats change as you scroll, the car moves frame
+    by frame, the thumb's button appears after the first screen and the page never scrolls sideways."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="en-GB")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(base + "/", wait_until="networkidle")
+    assert page.evaluate("document.documentElement.classList.contains('motion')")
+    page.wait_for_timeout(2600)
+    assert page.locator("[data-dock]").get_attribute("class") == "dock"
+    top = page.evaluate("document.querySelector('.pain').getBoundingClientRect().top + scrollY")
+    run = page.evaluate("document.querySelector('.pain').offsetHeight - innerHeight")
+    seen = []
+    for f in (0.1, 0.5, 0.9):
+        page.evaluate(f"window.scrollTo(0, {top + f * run})")
+        page.wait_for_timeout(500)
+        seen.append(page.evaluate("[...document.querySelectorAll('.pain .panel')].findIndex(p => p.classList.contains('on'))"))
+    assert seen == [0, 1, 2]
+    page.evaluate(f"window.scrollTo(0, {top + 0.5 * run})")
+    page.wait_for_timeout(300)
+    assert page.evaluate("getComputedStyle(document.querySelector('.car-frames')).getPropertyValue('--car')") != ""
+    assert "show" in page.locator("[data-dock]").get_attribute("class")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert errors == []
+    ctx.close()
 
 
 def test_the_order_button_stays_in_reach_while_the_products_are_in_view(base, browser):

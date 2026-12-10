@@ -18,6 +18,8 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
+from server import brand
+
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = ROOT / "web" / "shop"
 LANGS = ("ar", "en", "hi", "ur", "ml", "ru", "zh")
@@ -29,26 +31,9 @@ def esc(text: str) -> str:
 SLOT = re.compile(r"\{\{(\w+)\}\}")
 BAND_EN = "STAND-IN DATA, NOT A RESULT"
 
-# The Silah mark: two clay dates leaning together, tied at their tips by one
-# thread with a small knot, beside صِلة and SILAH. Drawn from the sticker's code
-# (field-kit STICKER/sticker_v2.py, mark()); flat fills, no gradient.
-_DATE = (
-    '<ellipse rx="1.85" ry="2.85" fill="#CA824B"/>'
-    '<path d="M-1.85 0.2 A1.85 2.85 0 0 0 1.85 0.2 A1.85 1.4 0 0 1 -1.85 0.2Z" fill="#9C5E2E" opacity="0.28"/>'
-    '<ellipse cx="-0.6" cy="-1.2" rx="0.5" ry="0.95" fill="#E2AD7C"/>'
-)
-MARK = (
-    '<div class="mark" role="img" aria-label="Silah صِلة" data-test="mark">'
-    '<svg class="mark-dates" viewBox="0.5 -0.5 10 7.9" aria-hidden="true" focusable="false">'
-    f'<g transform="translate(3 4.2) rotate(24)">{_DATE}</g>'
-    f'<g transform="translate(8 4.2) rotate(-24)">{_DATE}</g>'
-    '<path d="M4.16 1.6 Q 5.5 -0.6 6.84 1.6" fill="none" stroke="#9C5E2E" stroke-width="0.42" stroke-linecap="round"/>'
-    '<circle cx="5.5" cy="0.5" r="0.55" fill="#9C5E2E"/>'
-    "</svg>"
-    '<span class="mark-words" aria-hidden="true"><span class="mark-ar" lang="ar" dir="rtl">صِلة</span>'
-    '<span class="mark-en" lang="en" dir="ltr">SILAH</span></span>'
-    "</div>"
-)
+# The mark, the header and the "About this prototype" panel come from server/brand.py, which reads the one
+# swappable brand folder (web/shop/brand/). MARK stays here as the header mark for older callers.
+MARK = brand.mark()
 
 
 @lru_cache(maxsize=None)
@@ -261,6 +246,17 @@ def product_html(product: dict, lang: str, checked: bool) -> str:
     )
 
 
+def about_link(lang: str) -> str:
+    return f'<a class="bar-link" href="#about">{esc(strings(lang)["about_link"])}</a>'
+
+
+def shop_about(lang: str, standin: bool, seller: dict | None, extra: list[str] | None = None) -> str:
+    """The page's honesty notes, gathered in one calm panel (always in the page, never folded away)."""
+    s = strings(lang)
+    lines = notes(lang, standin, seller).split("\n") + (extra or []) + [f'<p class="connects">{esc(s["connects"])}</p>']
+    return brand.about(s["about_title"], lines, lang, s["dir"])
+
+
 def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
     s = strings(lang)
     standin = sticker == "000"
@@ -276,10 +272,10 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "lang": lang,
             "dir": s["dir"],
             "title": esc(f"{s['title']}: {pick(seller.get('stall_name'), lang)}"),
+            "styles": brand.styles(s["dir"]),
             "band": band(fixture),
-            "mark": MARK,
+            "header": brand.header(f"/?lang={'ar' if lang in ('ar', 'ur') else 'en'}", about_link(lang)),
             "lang_links": lang_links(f"/s/{sticker}", lang),
-            "notes": notes(lang, standin, seller),
             "stall_name": esc(pick(seller.get("stall_name"), lang)),
             "market": esc(market.get("name_ar") if lang in ("ar", "ur") else market.get("name_en", "")),
             "listen": listen_html(seller, lang) if standin else "",
@@ -294,8 +290,8 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "delivery_heading": esc(s["delivery_heading"]),
             "delivery": esc(s["quote_open"] + pick(seller.get("delivery"), lang) + s["quote_close"]),
             "her_words_mark": esc(s["her_words_mark"]),
-            "connects": esc(s["connects"]),
             "still_caption": esc(s["still_caption"]),
+            "about": shop_about(lang, standin, seller),
             "footer": footer(lang),
         },
     )
@@ -320,35 +316,32 @@ def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, o
             "lang": lang,
             "dir": s["dir"],
             "title": esc(s["title"]),
+            "styles": brand.styles(s["dir"]),
             "band": band(True),
-            "mark": MARK,
-            "notes": notes(lang, True),
+            "header": brand.header(f"/?lang={'ar' if lang in ('ar', 'ur') else 'en'}", about_link(lang)),
             "demo_heading": esc(s["demo_heading"]),
             "demo_heading_en": heading_en,
+            "thread_to": esc(s["thread_to"]),
             "message_ar": message_html,
             "demo_gloss": esc(s["demo_gloss"]),
             "gloss_en": esc(gloss_en),
             "code_line": code_line,
-            "demo_note": esc(s["demo_note"]),
             "back_href": f"/s/{sticker}?lang={lang}",
             "back": esc(s["back"]),
             "order_still_caption": esc(s["order_still_caption"]),
+            "about": shop_about(lang, True, None, [f'<p class="note">{esc(s["demo_note"])}</p>']),
             "footer": footer(),
         },
     )
-
-
-def render_home(fixture: bool) -> str:
-    """The small home page at /: what Silah is, for visitors and for sellers, in English and Arabic."""
-    return fill(template("home.html"), {"band": band(fixture), "mark": MARK, "footer": footer()})
 
 
 def render_notice(key: str, fixture: bool) -> str:
     return fill(
         template("notice.html"),
         {
+            "styles": brand.STYLES,
             "band": band(fixture),
-            "mark": MARK,
+            "header": brand.header(),
             "text_en": esc(strings("en")[key]),
             "text_ar": esc(strings("ar")[key]),
             "footer": footer(),

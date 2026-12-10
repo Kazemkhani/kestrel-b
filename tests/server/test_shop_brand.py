@@ -77,13 +77,16 @@ def test_the_language_switch_marks_only_the_current_language(client):
 
 
 def test_fonts_come_from_this_site_with_their_licence():
-    css = (ROOT / "web" / "shop" / "shop.css").read_text(encoding="utf-8")
-    urls = re.findall(r"url\(([^)]*)\)", css)
-    assert urls, "the shop names its fonts"
-    for url in urls:
-        path = url.strip("\"'")
-        assert path.startswith("/shop/fonts/"), path
-        assert (ROOT / "web" / path.lstrip("/")).is_file(), path
-    assert "googleapis" not in css and "@import" not in css
-    for licence in ("OFL-noto-sans.txt", "OFL-noto-sans-arabic.txt"):
+    """Fonts and pictures named in the styles (shop.css and the brand tokens) are files on this site; every
+    font has its licence beside it; nothing is imported from another address."""
+    for name in ("shop/shop.css", "shop/brand/brand.css"):
+        css = (ROOT / "web" / name).read_text(encoding="utf-8")
+        urls = re.findall(r"url\(([^)]*)\)", css)
+        assert urls, f"{name} names its files"
+        for url in urls:
+            path = url.strip("\"'")
+            assert path.startswith(("/shop/fonts/", "/shop/art/")), path
+            assert (ROOT / "web" / path.lstrip("/")).is_file(), path
+        assert "googleapis" not in css and "@import" not in css
+    for licence in ("OFL-noto-sans.txt", "OFL-noto-sans-arabic.txt", "OFL-rubik.txt"):
         assert "SIL Open Font License" in (ROOT / "web" / "shop" / "fonts" / licence).read_text(encoding="utf-8")

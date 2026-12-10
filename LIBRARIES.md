@@ -21,15 +21,26 @@ The shipping test prices at `/ship-quote` list their own in `shipping/LIBRARIES.
 
 Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with Chromium for the browser gates).
 
+## Browser code (in `web/shop/vendor/`, with its licence beside it)
+
+| Library | Version | Licence | What Silah uses it for |
+| ------- | ------- | ------- | ---------------------- |
+| Motion (npm `motion`, motion.dev) | 14.14.0 | MIT (`LICENSE-motion.md`) | The home page's scroll-played beats and arriving content (`scroll`, `inView`, `animate`), on the browser's own scroll timeline where it has one. The library's own code, bundled to those three functions with esbuild 0.25.0 (MIT, a build tool, not shipped); the recipe is in `web/shop/vendor/README.md`. Every page works without it. |
+
+Not used, on purpose: GSAP (its licence is not an open-source licence, and Motion does what the story needs at a third of the weight) and Lenis (smooth-scroll libraries fight the phone's own scrolling on Android).
+
+Check tools, not shipped: Lighthouse (Apache-2.0, through `npx lighthouse`) for the mobile performance and accessibility scores; ffmpeg (LGPL) to turn the scroll-through recording into MP4; fontTools and uharfbuzz (MIT) once, to shape the mark's words into paths.
+
 ## Fonts (in `web/shop/fonts/`, each with its licence file)
 
 | Font                                                    | Licence                                                | Use                          |
 | ------------------------------------------------------- | ------------------------------------------------------ | ---------------------------- |
 | Noto Sans (Latin and Cyrillic subsets, variable weight) | SIL Open Font License 1.1 (`OFL-noto-sans.txt`)        | Every Latin and Russian line |
 | Noto Sans Arabic (variable weight)                      | SIL Open Font License 1.1 (`OFL-noto-sans-arabic.txt`) | Every Arabic and Urdu line   |
+| Rubik (Latin and Arabic subsets, variable weight)       | SIL Open Font License 1.1 (`OFL-rubik.txt`)            | Headlines, the big numbers, buttons, prices (the display face; why in `docs/DESIGN.md`) |
 
 Hindi, Malayalam and Chinese are drawn by the phone's own font.
 
 ## Pictures (in `web/shop/art/`, the team's own)
 
-Stills from Team Visionary's own claymation film for Silah (December 2026), cropped and saved as WebP at 640 and 1200 pixels wide for the design pass: Umm Hamad at her stall (home page), the stall and its lantern thread (shop page), the box with its green sticker (order page). Each is captioned on the page as a still from our clay film, never as a real seller. The Silah mark is drawn in code (`server/shop.py`) from the sticker (`field-kit/STICKER/sticker_v2.py`).
+Stills from Team Visionary's own claymation film for Silah (December 2026), cropped and saved as WebP at 640 and 1200 pixels wide: the festival at night, Umm Hamad at her stall, Sara scanning at home, Umm Hamad at home, the lantern thread, the stall and its thread, the box with its green sticker; eight frames of the car leaving, from the film's own take, as one strip; and the sticker itself, rendered from `field-kit/STICKER/sticker_v2.py`. Each is described as a still from our clay film, never as a real person. The Silah mark is `web/shop/brand/mark.svg`, drawn from the sticker's code, its words shaped from Noto Sans Arabic and Noto Sans into paths.

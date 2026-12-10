@@ -2,7 +2,8 @@
 
 Works without JavaScript and makes no request to another address. Every
 price says "test price". Arabic sits beside English; it is a machine
-translation, labelled as such.
+translation, labelled as such. It wears the Silah brand (the shared header,
+styles and "About this prototype" panel from server/brand.py).
 """
 
 from __future__ import annotations
@@ -22,28 +23,7 @@ TEST_PRICE_AR = "سعر تجريبي"
 NOT_HERE_EN = "not available from this town"
 NOT_HERE_AR = "غير متاح من هذه البلدة"
 
-CSS = """
-*{box-sizing:border-box}
-body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f7f3ea;color:#1f3a2e}
-.band{margin:0;padding:12px 16px;font-weight:700;font-size:16px;background:#e9dcc0;color:#3b2f17}
-main{max-width:640px;margin:0 auto;padding:16px}
-h1{font-size:24px;margin:8px 0 4px}
-.ar{direction:rtl;text-align:right}
-.lead{margin:4px 0 16px}
-form{display:grid;gap:12px;background:#fff;border:1px solid #d8cfbb;border-radius:12px;padding:16px}
-label{display:grid;gap:4px;font-weight:600}
-select,input{font:inherit;padding:10px;border:1px solid #b9ad93;border-radius:8px;background:#fff;width:100%}
-button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:8px;background:#1f3a2e;color:#fff}
-.error{background:#fbe3dc;color:#6b1d0b;padding:12px;border-radius:8px}
-ul.quotes{list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}
-ul.quotes li{background:#fff;border:1px solid #d8cfbb;border-radius:12px;padding:12px 16px}
-.carrier{font-weight:700}
-.price{font-size:20px;font-weight:700}
-.tag{display:inline-block;font-size:14px;font-weight:600;background:#e9dcc0;color:#3b2f17;border-radius:6px;padding:0 6px;margin-left:6px}
-.muted{font-size:14px;color:#4d5b52}
-.foot{font-size:14px;color:#4d5b52;border-top:1px solid #d8cfbb;margin-top:24px;padding-top:12px}
-"""
-
+# The page wears the Silah brand: its styles are shop.css (".ship") and brand/brand.css, through server/brand.py.
 
 def esc(text: object) -> str:
     return html.escape(str(text), quote=True)
@@ -119,9 +99,9 @@ def results(parcel: Parcel, quotes: list[Quote]) -> str:
     city_en, city_ar = BUYER_CITIES[parcel.city]
     rows = "".join(quote_row(q) for q in quotes)
     return (
-        '<section data-test="results">'
+        '<section class="results" data-test="results">'
         f"<h2>{esc(town_en)} to {esc(city_en)}, {parcel.kg:g} kg</h2>"
-        f'<p class="ar" lang="ar">{esc(town_ar)} إلى {esc(city_ar)}، {parcel.kg:g} كغ</p>'
+        f'<p class="ar" lang="ar" dir="rtl">{esc(town_ar)} إلى {esc(city_ar)}، {parcel.kg:g} كغ</p>'
         f'<ul class="quotes">{rows}</ul>'
         "</section>"
     )
@@ -137,19 +117,29 @@ def render(
     error: str | None = None,
     standin: bool = True,
 ) -> str:
+    from server import brand  # the shared look; imported here so shipping/ stays usable on its own
+
     band = f'<p class="band" data-test="band" role="status">{BAND}</p>' if standin else ""
     problem = f'<p class="error" role="alert" data-test="input-error">{esc(error)}</p>' if error else ""
     found = results(parcel, quotes) if parcel is not None and quotes is not None else ""
+    about = brand.about(
+        "About this prototype",
+        [
+            "<p>Silah does not book, carry or take payment for parcels. These are test prices, not offers.</p>",
+            '<p lang="en">Arabic on this page: machine translated, not yet checked by a native speaker.</p>',
+        ],
+    )
     return (
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
-        '<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">'
-        f"<title>Shipping test prices | Silah</title><style>{CSS}</style></head><body>"
-        f"{band}<main>"
-        '<h1>Shipping test prices</h1><p class="ar" lang="ar">أسعار شحن تجريبية</p>'
-        '<p class="lead">Compare what four carriers\' test systems quote for one parcel inside the UAE. '
-        "Silah does not book, carry or take payment for parcels. These are test prices, not offers.</p>"
-        f"{problem}{form(town, city, kg)}{found}"
-        '<p class="muted" lang="en">Arabic on this page: machine translated, not yet checked by a native speaker.</p>'
-        f'<footer class="foot"><p>{esc(FOOTER_EN)}</p><p class="ar" lang="ar">{esc(FOOTER_AR)}</p></footer>'
-        "</main></body></html>"
+        '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
+        '<meta name="theme-color" content="#f7f3ec"><link rel="icon" href="data:,">'
+        f"<title>Shipping test prices | Silah</title>{brand.STYLES}</head><body>"
+        f"{band}{brand.header('/?lang=en')}"
+        '<main class="page ship" data-test="ship">'
+        '<h1>Shipping test prices</h1><p class="h1-ar ar" lang="ar" dir="rtl">أسعار شحن تجريبية</p>'
+        "<p class=\"lead\">Compare what four carriers' test systems quote for one parcel inside the UAE.</p>"
+        f"{problem}{form(town, city, kg)}{found}{about}"
+        "</main>"
+        f'<footer class="foot"><p>{esc(FOOTER_EN)}</p><p class="ar" lang="ar" dir="rtl">{esc(FOOTER_AR)}</p></footer>'
+        "</body></html>"
     )
