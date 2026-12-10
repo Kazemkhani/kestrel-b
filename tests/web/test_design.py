@@ -36,6 +36,9 @@ PAGES = {
     "order-en": ("/o/000?p=khalas-dates&lang=en", "STAND-IN DATA, NOT A RESULT"),
     "order-ar": ("/o/000?p=khalas-dates&lang=ar", "STAND-IN DATA, NOT A RESULT"),
 }
+# The order page makes a fresh order code on every tap, or none once a visitor is over the tap limit, so its
+# text and height change by design: its layout rules are checked, its picture is not compared.
+VARIES = {"order-en", "order-ar"}
 # Controls a thumb has to hit. Links inside running text are exempt, as in any document.
 CONTROLS = "button, .langs a, .back, .button, .pick"
 
@@ -140,7 +143,7 @@ def test_page_meets_the_design_rules(base, browser, name, size):
     shot = SHOTS / f"{name}-{size}.png"
     page.screenshot(path=str(shot), full_page=True)
     ctx.close()
-    problem = compare(shot, f"{name}-{size}.png")
+    problem = None if name in VARIES else compare(shot, f"{name}-{size}.png")
     assert problem is None, problem
 
 
