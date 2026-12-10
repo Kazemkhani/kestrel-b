@@ -140,9 +140,9 @@ def test_text_is_gzipped_and_media_is_not(client):
     r = client.get("/", headers={"accept-encoding": "gzip"})
     assert r.headers["content-encoding"] == "gzip"
     files = web_files()
-    for path in ("/shop/vendor/motion-14.14.0.js", "/shop/shop.css", "/shop/story.js"):
+    for path in ("/shop/vendor/gsap-3.15.1.js", "/shop/vendor/rough-notation-0.5.1.js", "/shop/shop.css", "/shop/story.js", "/shop/art.js"):
         assert files.get(path, headers={"accept-encoding": "gzip"}).headers.get("content-encoding") == "gzip", path
-    for path in ("/shop/fonts/rubik-latin.woff2", "/shop/art/car-leaving-8.webp", "/shop/standin/S-00/voice.mp3"):
+    for path in ("/shop/fonts/rubik-latin.woff2", "/shop/art/car-leaving-8.webp", "/shop/photo/hbz-portrait-360.avif", "/shop/standin/S-00/voice.mp3"):
         r = files.get(path, headers={"accept-encoding": "gzip"})
         assert r.status_code == 200 and "content-encoding" not in r.headers, path
 
@@ -151,16 +151,24 @@ def test_fonts_and_pictures_are_cached_pages_keep_their_own_rule(client):
     files = web_files()
     assert files.get("/shop/fonts/rubik-arabic.woff2").headers["cache-control"] == "public, max-age=86400"
     assert files.get("/shop/art/festival-night-640.webp").headers["cache-control"] == "public, max-age=86400"
+    assert files.get("/shop/photo/hbz-portrait-720.webp").headers["cache-control"] == "public, max-age=86400"
     assert files.get("/shop/shop.css").headers["cache-control"] == "public, max-age=300"
     assert client.get("/s/000").headers["cache-control"] == "no-store"
 
 
-def test_the_vendored_library_has_its_licence_and_recipe():
+def test_the_vendored_libraries_have_their_licences_and_recipe():
+    """GSAP (ScrollTrigger, SplitText, DrawSVG) and Rough Notation, self-hosted, unmodified, each with its licence."""
     vendor = ROOT / "web" / "shop" / "vendor"
-    assert "MIT License" in (vendor / "LICENSE-motion.md").read_text(encoding="utf-8")
+    assert "https://gsap.com/standard-license" in (vendor / "LICENSE-gsap.md").read_text(encoding="utf-8")
+    assert "MIT License" in (vendor / "LICENSE-rough-notation.md").read_text(encoding="utf-8")
     readme = (vendor / "README.md").read_text(encoding="utf-8")
-    assert "motion@14.14.0" in readme and "esbuild" in readme
-    assert (vendor / "motion-14.14.0.js").read_text(encoding="utf-8").startswith("var Motion=")
+    assert "gsap@3.15.1" in readme and "rough-notation@0.5.1" in readme
+    bundle = (vendor / "gsap-3.15.1.js").read_text(encoding="utf-8")
+    for part in ("GSAP 3.15.1", "ScrollTrigger 3.15.1", "SplitText 3.15.1", "DrawSVGPlugin 3.15.1"):
+        assert part in bundle, part
+    assert bundle.count("Subject to the terms at https://gsap.com/standard-license.") == 4
+    assert (vendor / "rough-notation-0.5.1.js").read_text(encoding="utf-8").startswith("var RoughNotation=")
+    assert not list(vendor.glob("motion-*")), "one animation library, not two"
 
 
 def test_the_brand_can_be_swapped_in_one_folder():
@@ -180,32 +188,79 @@ BRIEF_QUOTE = (
     "discover all that Al Dhafra has to offer. In doing so, they will support tourism and economic activity, "
     "strengthen local businesses, and create new business and employment opportunities for the people of the region."
 )
+# The official Arabic, as the Abu Dhabi Media Office and WAM published it on 27 November 2026.
+OFFICIAL_AR = (
+    "ونتطلع إلى أن تسهم المحطتان في تعريف المزيد من الزوار بما تزخر به المنطقة من إرث تاريخي وثقافي ومقومات طبيعية "
+    "وسياحية فريدة، بما يسهم في تنشيط السياحة ودعم المشاريع المحلية وخلق فرص عمل جديدة لأبناء المنطقة."
+)
+
+
+def leader_section(text: str) -> str:
+    return re.search(r'<section class="field teal leader"[^>]*data-test="leader"[^>]*>(.*?)</section>', text, re.S).group(1)
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_leaders_words_are_a_text_card_verbatim_credited_and_sourced(client, lang):
-    """STORY-BRIEF.md: a quote card, text only; never a photograph or a drawn or animated likeness."""
-    r = client.get(f"/?lang={lang}")
-    card = re.search(r'<figure class="quote-card[^"]*" data-test="leader">(.*?)</figure>', r.text, re.S).group(1)
-    assert BRIEF_QUOTE.replace("'", "&#x27;") in card or BRIEF_QUOTE in card
-    assert "<img" not in card and "<svg" not in card
-    assert 'href="https://www.wam.ae/en/article/c3gt6ne-hamdan-bin-zayed-inaugurates-etihad-rail%E2%80%99s-liwa"' in card
-    assert "27" in card and "2026" in card
-    if lang == "ar":
-        assert "ترجمة عمل من فريق Visionary" in card  # our translation, labelled, never passed off as his Arabic
+def test_the_leaders_words_are_verbatim_credited_and_sourced(client, lang):
+    """The words are cut only at the start (an ellipsis), never altered: English from WAM, Arabic the official
+    Arabic release. The key phrase is the one the hand-drawn mark underlines."""
+    from html import unescape
+
+    section = leader_section(client.get(f"/?lang={lang}").text)
+    quote = unescape(re.sub(r"<[^>]+>", "", re.search(r"<blockquote.*?</blockquote>", section, re.S).group(0)))
+    words = quote.strip().removeprefix("“…").removesuffix("”")
+    assert words in (OFFICIAL_AR if lang == "ar" else BRIEF_QUOTE)
+    assert len(words) > 120  # the meaning is kept, not a fragment
+    emph = "ودعم المشاريع المحلية" if lang == "ar" else "strengthen local businesses"
+    assert f'<em class="key-phrase" data-mark>{emph}</em>' in section
+    source = home.words()["sources"]["leader_ar" if lang == "ar" else "leader"]
+    assert f'href="{source}"' in section and f'cite="{source}"' in section
+    assert "27" in section and "2026" in section
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_three_programmes_are_served_never_joined(client, lang):
+def test_the_leaders_photo_is_the_official_portrait_whole_credited_never_beside_the_product(client, lang):
+    """Amir authorised WAM's official portrait on 10 Dec 2026. It is shown whole (resized only), credited, its
+    source in the drawer, with no words, mark or product over it or beside it as if he endorsed Silah."""
+    section = leader_section(client.get(f"/?lang={lang}").text)
+    assert section.count("<img") == 1 and "/shop/photo/hbz-portrait-" in section
+    assert 'width="720" height="1129"' in section  # the whole frame's own proportions: nothing cropped
+    assert ("الصورة: وام" if lang == "ar" else "Photo: WAM") in section
+    assert f'href="{home.words()["sources"]["photo"]}"' in section
+    for never in ("mark-svg", "m-date", "/s/000", "button", "sticker"):
+        assert never not in section, never
+    assert ("لا تتبناه أي جهة حكومية" if lang == "ar" else "not endorsed by any government body") in section
+    for size in ("360", "720"):
+        for ext in ("webp", "avif"):
+            assert (ROOT / "web" / "shop" / "photo" / f"hbz-portrait-{size}.{ext}").stat().st_size < 80_000
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_the_three_programmes_are_stamps_served_never_joined(client, lang):
     r = client.get(f"/?lang={lang}")
-    block = re.search(r'data-test="goals">(.*?)</div>', r.text, re.S).group(1)
-    assert block.count("<li>") == 3
+    block = re.search(r'data-test="goals"[^>]*>(.*?)</section>', r.text, re.S).group(1)
+    assert block.count('<li class="stamp') == 3
     sources = home.words()["sources"]
     for key in ("maan", "families", "tourism"):
         assert sources[key] in block
-    assert "“train and qualify 1,000 entrepreneurs from Emirati families over a period of five years”" in block
+    for g in home.words()["goals"]:
+        assert g["stamp"] in g["goal"]  # the words on a stamp are the programme's own, verbatim
+        assert f"“{g['stamp']}”" in block.replace("&#x27;", "'")
+    assert "“1,000 entrepreneurs from Emirati families”" in block
     for never in ("part of the", "endorsed", "delivering", "in partnership"):
         assert never not in block.lower().replace("not part of these programmes", "")
+
+
+@pytest.mark.parametrize("path", ["/", "/?lang=ar"])
+def test_no_banned_generic_pattern_comes_back(client, path):
+    """docs/DESIGN-DOCTRINE.md section 7: no small uppercase eyebrow labels, no boxed quote with a "Source:" line,
+    no "Goal:" / "How Silah serves it:" run-in labels, no underlined Source link per card. Sources are numbered
+    marks beside what they support and one drawer at the foot."""
+    text = client.get(path).text
+    for never in ('class="kicker', "quote-card", "q-kicker", "g-label", "why-goals", "source-link", ">Source<", ">المصدر<"):
+        assert never not in text, never
+    assert text.count('data-test="sources"') == 1
+    css = (ROOT / "web" / "shop" / "shop.css").read_text(encoding="utf-8")
+    assert "quote-card" not in css and "border-inline-start: 4px" not in css
 
 
 def test_the_pain_lines_carry_their_sources(client):

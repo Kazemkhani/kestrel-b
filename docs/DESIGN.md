@@ -32,7 +32,8 @@ Everything brand-specific is in `web/shop/brand/`:
 | `--accent` (Frond Green) | #486E4E | The one accent: the call to action, the chosen product, the current language     |
 | `--sand`                 | #CA824B | The dates and shapes; never text                                                 |
 | `--sand-ink`             | #9C5E2E | Sand that carries words: the band, kickers, the mark's words                     |
-| `--sand-light`           | #E2AD7C | Lantern light on the night chapters: the big number, the AI chip                 |
+| `--sand-light`           | #E2AD7C | Lantern light on the night chapters: the big number, the AI chip; a field (Deep Palm text) |
+| `--teal` (Saqi Teal)     | #146D69 | A field: the leader's chapter, the scan step (Paper text, 5.6:1)                 |
 
 ## Type: the display face is Rubik
 
@@ -74,7 +75,7 @@ What moves, and what it means:
 
 With reduced motion nothing moves: the pinned beats become three plain screens, every picture shows its final state, and page transitions are off. The pages read fully without JavaScript; a motion switch in the head hides arriving content only while the story script can reveal it, and gives up after three seconds if it never arrives.
 
-The library is Motion 14.14.0 (MIT), used for scroll progress and in-view work (`web/shop/vendor/README.md`). Lenis was not used: smooth-scroll libraries fight the phone's own scrolling on Android.
+The libraries are GSAP 3.15.1 with ScrollTrigger, SplitText and DrawSVG (GreenSock's no-charge licence) and Rough Notation 0.5.1 (MIT), self-hosted (`web/shop/vendor/README.md`). Motion was removed on 10 Dec 2026 so there is one animation library. Lenis was not used: smooth-scroll libraries fight the phone's own scrolling on Android.
 
 ## The story (home, `/`)
 
@@ -108,3 +109,28 @@ Under 600 KB a page on first load, including every picture below the fold (the d
 ## Checks
 
 `tests/web/test_design.py` opens every page at 390 x 844 and 1440 x 900 (home and sellers in both languages, the shop in both, the order page, shipping), checks no sideways scroll, tap targets of 44 px, picture sizes and alt text, page weight and the honesty lines, saves screenshots to `var/screens/design/`, and on macOS compares them with `tests/web/screens/`. A second test plays the story with motion on and checks the beats, the car frames and the dock. `tests/server/test_home_story.py` checks the words, links, sources, the panel, the swap folder and the delivery rules.
+
+## Art direction (10 December 2026): banned generic layout, and what replaced it
+
+Amir saw the "Why it matters" chapter (a cream quote card with a left border, an uppercase label and a "Source: WAM" line, then three "Goal:" / "How Silah serves it:" cards) and banned the pattern for good (`docs/DESIGN-DOCTRINE.md` section 7). Every page was audited; `tests/server/test_home_story.py::test_no_banned_generic_pattern_comes_back` keeps it out.
+
+**Fields.** Every chapter is a full-bleed field from the whole palette (`.field` with `paper`, `sand`, `sandlight`, `frond`, `teal`, `sandink`; the night chapters stay Deep Palm). Each field sets its own ink so text meets contrast: Deep Palm on Paper, Sand and Sand Light; Paper on Frond, Teal, Sand Ink and Deep Palm. Liwa Sand carries large text only (3.8:1).
+
+| Home chapter | Field | What it shows |
+| --- | --- | --- |
+| The tie | Paper | The mark tying itself |
+| The pain | Deep Palm | 700,000+ as large as the phone allows; the car; the quiet stall |
+| How Silah works | Liwa Sand title, then Paper, Sand Light, Frond, Teal, Paper, Sand Ink | Each step its own field with its number drawn large in outline; the shipping prices as a parcel tag on its string |
+| Where the AI is | Deep Palm | Her spoken price circled by hand (Rough Notation), the price the shop shows underlined |
+| His words | Saqi Teal | WAM's official portrait (whole, credited), his name and office, then the words revealed one by one as you scroll (SplitText), the key phrase in Sand Light and underlined by hand once it has arrived. English verbatim from WAM; Arabic the official Arabic release, verbatim. Cut only at the start |
+| Three public goals | Paper | Three perforated stamps (Sand Light, Frond, Teal), each with a drawn picture, a few of the programme's own words, its name and one line on how Silah helps; the "not part of these programmes" line under them |
+| The season | Frond | The thread and five dates dropping onto it |
+| The call | Sand Light | The lantern thread under an arch, "The tie goes home." |
+
+**The tie.** One thread with a knot is drawn across the top of every chapter (DrawSVG, scrubbed by the scroll, in 12 held steps), so the chapters read as one piece tied together.
+
+**Sources.** A number carries a small numbered seed beside it that opens its source; the same sources are numbered in one Sources drawer (`<details>`) at the foot, under the About notes. No "Source:" lines in the page.
+
+**Other pages.** The sellers page's steps are three numbered fields and its terms are said large on Deep Palm; the shop's stall name sits on a Sand Light field stitched along its foot like the felt sticker, and its products are a plain list (the chosen one washed in Sand Light, no coloured edge bar); the shipping prices sit large on a Sand Light field. The About band is a full-width band at the foot, never a card.
+
+**The sticker.** `field-kit/STICKER/sticker_v3.py` draws it from `mark.svg`: a Frond Green felt disc as in our film, a stitched ring, the code on a Paper window with the thread from the knot tied round it, the line in Rubik, the number on a Sand Light tab. Every QR is decoded after rendering and must give back its exact URL.

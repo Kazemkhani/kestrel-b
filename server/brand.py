@@ -1,7 +1,7 @@
 """The Silah brand as the pages use it: the mark, the shared header and the "About this prototype" panel.
 
 The mark is drawn once, in web/shop/brand/mark.svg (two clay dates tied at their tips by one thread with a
-small knot, beside صِلة and SILAH, traced from the sticker's own code in field-kit STICKER/sticker_v2.py, the
+small knot, beside صِلة and SILAH, traced from the sticker's own code in field-kit STICKER/sticker_v2.py (sticker_v3.py now draws the sticker from this file), the
 words shaped from Noto Sans Arabic 700 and Noto Sans 600 into paths, so they are never retyped). The colour
 tokens and the display face live beside it in web/shop/brand/brand.css. Swapping the brand means replacing
 that folder; nothing here names a colour.
@@ -62,11 +62,12 @@ def header(home_href: str = "/", extra: str = "") -> str:
     return f'<header class="bar" data-test="bar">{mark(home_href)}<div class="bar-end">{extra}</div></header>'
 
 
-def about(heading: str, lines: list[str], lang: str = "en", direction: str = "ltr") -> str:
-    """One small, calm panel that gathers the honesty notes, instead of paragraphs across the page.
-    `lines` are ready HTML (each already escaped by the caller)."""
+def about(heading: str, lines: list[str], lang: str = "en", direction: str = "ltr", drawer: str = "") -> str:
+    """One small, calm band at the foot of the page that gathers the honesty notes, instead of paragraphs across
+    it; `drawer` (ready HTML) is the page's one Sources drawer, if it has one. `lines` are ready HTML (each
+    already escaped by the caller). Never a card: a full-width band in the page's own paper (docs/DESIGN.md)."""
     items = "".join(f"<li>{line}</li>" for line in lines if line)
     return (
-        f'<section class="about" id="about" data-test="about" lang="{lang}" dir="{direction}">'
-        f'<h2 class="about-title">{escape(heading, quote=False)}</h2><ul>{items}</ul></section>'
+        f'<section class="about" id="about" data-test="about" lang="{lang}" dir="{direction}"><div class="about-in">'
+        f'<h2 class="about-title">{escape(heading, quote=False)}</h2><ul>{items}</ul>{drawer}</div></section>'
     )

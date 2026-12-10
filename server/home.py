@@ -37,12 +37,12 @@ SELLER_ICONS = (
     'fill="#F0E3D2"/><path d="M10 36l-2 6 8-6z" fill="#F0E3D2"/><g fill="#486E4E"><rect x="11" y="18" width="3" '
     'height="6" rx="1.5"/><rect x="17" y="14" width="3" height="14" rx="1.5"/><rect x="23" y="11" width="3" '
     'height="20" rx="1.5"/><rect x="29" y="15" width="3" height="12" rx="1.5"/></g></svg>',
-    # the sticker on a box
-    '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><rect x="3" y="12" width="38" height="26" rx="4" '
-    'fill="#F0E3D2"/><circle cx="22" cy="25" r="9.5" fill="#FCFAF6" stroke="#486E4E" stroke-width="2"/>'
-    '<ellipse cx="19.5" cy="26" rx="2.2" ry="3.3" fill="#CA824B" transform="rotate(20 19.5 26)"/><ellipse cx="24.5" '
-    'cy="26" rx="2.2" ry="3.3" fill="#CA824B" transform="rotate(-20 24.5 26)"/><path d="M20.4 22.6q1.6-2 3.2 0" '
-    'fill="none" stroke="#9C5E2E" stroke-width=".9" stroke-linecap="round"/></svg>',
+    # the sticker on a box: the green felt disc, its paper code window tied round by the thread
+    '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><rect x="3" y="14" width="38" height="25" rx="3" '
+    'fill="#F0E3D2"/><circle cx="22" cy="21" r="13" fill="#486E4E"/><rect x="17" y="18" width="10" height="10" rx="1.6" '
+    'fill="#F7F3EC"/><path d="M16 17.4h12v11.8H16z" fill="none" stroke="#E2AD7C" stroke-width="1" stroke-linejoin="round"/>'
+    '<ellipse cx="20" cy="13.6" rx="1.5" ry="2.2" fill="#CA824B" transform="rotate(20 20 13.6)"/><ellipse cx="24" '
+    'cy="13.6" rx="1.5" ry="2.2" fill="#CA824B" transform="rotate(-20 24 13.6)"/></svg>',
     # the morning line
     '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><path d="M8 30a14 14 0 0 1 28 0z" fill="#E2AD7C"/>'
     '<path d="M4 31h36" stroke="#193F38" stroke-width="2" stroke-linecap="round"/><g stroke="#CA824B" '
@@ -127,68 +127,122 @@ def ship_rows(w: dict) -> str:
     return "".join(rows)
 
 
+# The tie: one thread, drawn across the top of each chapter and knotted in the middle, so the chapters read as one
+# piece tied together (art.js draws it as the chapter arrives; without it, it is simply there). It is wider than
+# any phone: the middle, with the knot, is what a phone shows.
+TIE = (
+    '<svg class="tie" viewBox="0 0 1440 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
+    '<path class="tie-line" d="M-20 38C120 18 250 54 390 34S600 14 672 34C690 39 704 44 714 38C726 31 724 16 '
+    '712 15C700 14 694 28 704 37C716 47 740 44 760 36C850 16 980 52 1110 32S1330 18 1460 36"/>'
+    '<circle class="tie-knot" cx="711" cy="28" r="5.5"/></svg>'
+)
+
+# The three programmes as stamps: a drawn picture each, in the palette (flat clay, no gradients).
+STAMP_ICONS = {
+    # a home with a date on the doorstep: productive families
+    "maan": '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M10 30 32 12l22 18v22a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="currentColor" opacity=".22"/><path d="M10 30 32 12l22 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 55V40h12v15" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><g transform="translate(46 47) rotate(18)"><ellipse rx="4.4" ry="6.6" fill="#CA824B"/><ellipse cx="-1.4" cy="-2.6" rx="1.2" ry="2.2" fill="#E2AD7C"/></g></svg>',
+    # a palm, for the farm and food entrepreneurs
+    "families": '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M31 58c1-14 2-24 1-34" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M32 22C26 12 16 12 9 17"/><path d="M32 22c-2-8-8-13-16-14"/><path d="M32 22c6-10 16-10 23-5"/><path d="M32 22c2-8 8-13 16-14"/><path d="M32 22c-8-2-15 2-19 9"/><path d="M32 22c8-2 15 2 19 9"/></g><g fill="#CA824B"><ellipse cx="28" cy="27" rx="2.6" ry="3.6"/><ellipse cx="34" cy="28" rx="2.6" ry="3.6"/><ellipse cx="31" cy="31" rx="2.6" ry="3.6"/></g></svg>',
+    # the sun over the dunes, for the visitors
+    "tourism": '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="38" cy="26" r="9" fill="#E2AD7C"/><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M38 8v5M53 13l-3.5 3.5M58 27h-5M23 13l3.5 3.5"/></g><path d="M4 48c10-10 22-12 32-4 8-7 17-8 24-2v14H4z" fill="currentColor" opacity=".22"/><path d="M4 48c10-10 22-12 32-4 8-7 17-8 24-2" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+}
+
+
+def footnotes(w: dict) -> dict[str, int]:
+    """Each source's number in the Sources drawer, so a number on the page points to its line there."""
+    return {key: i + 1 for i, (key, _) in enumerate(w["sources_lines"])}
+
+
+def fn(key: str, w: dict, sources: dict, label: str = "") -> str:
+    """A number's source, beside it: a small numbered mark that opens the source itself (never an underlined
+    "Source" link). The same source is line n of the Sources drawer at the foot of the page."""
+    n = footnotes(w)[key]
+    text = label or dict(w["sources_lines"])[key]
+    return (
+        f'<a class="fn" href="{attr(sources[key])}" rel="noopener" target="_blank" '
+        f'aria-label="{attr(w["fn_label"] + " " + str(n) + ": " + text)}"><span aria-hidden="true">{n}</span></a>'
+    )
+
+
 def events(w: dict, sources: dict) -> str:
     out = []
     for when, what, key in w["events"]:
         out.append(
-            f"<li>{DATE_SVG}<span><span class=\"when\">{esc(when)}</span>"
-            f'<a class="what" href="{attr(sources[key])}" rel="noopener" target="_blank">{esc(what)}</a></span></li>'
+            f'<li>{DATE_SVG}<span class="when">{esc(when)}</span><span class="what">{esc(what)}'
+            f"{fn(key, w, sources)}</span></li>"
         )
     return "".join(out)
 
 
-def leader_card(lang: str, all_words: dict) -> str:
-    """The leader's words on a plain card: text only, credited, with its source. Never a photograph and never an
-    illustrated or animated likeness (tatweer/story/STORY-BRIEF.md section 6). The English is verbatim from the
-    WAM release; on the Arabic page our working translation comes first, labelled as ours, then the original."""
-    leader, sources, w = all_words["leader"], all_words["sources"], all_words[lang]
-    original = f'<blockquote class="q-text" lang="en" dir="ltr">“{esc(leader["quote"])}”</blockquote>'
-    if lang == "ar":
-        body = (
-            f'<blockquote class="q-text" lang="ar" dir="rtl">{esc(leader["translation_ar"])}</blockquote>'
-            f'<p class="q-note">{esc(leader["translation_note_ar"])}</p>'
-            + original.replace('class="q-text"', 'class="q-text q-original"', 1)
-        )
-        who, when, source = leader["who_ar"], leader["occasion_ar"], leader["source_ar"]
-    else:
-        body = original
-        who, when, source = leader["who_en"], leader["occasion_en"], leader["source_en"]
+def leader(lang: str, all_words: dict) -> str:
+    """Al Dhafra's leader, in his own words, as a typographic moment: WAM's official portrait (whole, never
+    altered, generated or animated beyond a fade, and never with words or the product over it), his name and
+    office as WAM gives them, then the words, the key phrase marked by hand (art.js). English: verbatim from the
+    WAM release. Arabic: the official Arabic text, verbatim from the Abu Dhabi Media Office release. Both are cut
+    only at the start (an ellipsis), never altered."""
+    L, w, sources = all_words["leader"], all_words[lang], all_words["sources"]
+    lead, key, emph = L["lead_" + lang], L["key_" + lang], L["emph_" + lang]
+    assert emph in key
+    before, after = key.split(emph, 1)
+    source_key = "leader_ar" if lang == "ar" else "leader"
+    quote = (
+        f'<blockquote class="leader-q" cite="{attr(sources[source_key])}" data-split>'
+        f'<p><span class="lead-in">“…{esc(lead)}</span> <span class="key">{esc(before)}'
+        f'<em class="key-phrase" data-mark>{esc(emph)}</em>{esc(after)}”</span></p></blockquote>'
+    )
+    photo = (
+        '<figure class="portrait rv rv-still"><picture>'
+        '<source type="image/avif" srcset="/shop/photo/hbz-portrait-360.avif 360w, /shop/photo/hbz-portrait-720.avif 720w" '
+        'sizes="(min-width: 900px) 340px, 42vw">'
+        '<img src="/shop/photo/hbz-portrait-360.webp" srcset="/shop/photo/hbz-portrait-360.webp 360w, '
+        '/shop/photo/hbz-portrait-720.webp 720w" sizes="(min-width: 900px) 340px, 42vw" width="720" height="1129" '
+        f'alt="{attr(L["alt_" + lang])}" loading="lazy" decoding="async"></picture>'
+        f'<figcaption class="credit">{esc(L["credit_" + lang])}{fn("photo", w, sources)}</figcaption></figure>'
+    )
+    who = (
+        f'<p class="leader-who"><span class="name">{esc(L["name_" + lang])}</span>'
+        f'<span class="role">{esc(L["role_" + lang])}</span><span class="when">{esc(L["occasion_" + lang])}</span></p>'
+    )
     return (
-        f'<figure class="quote-card rv" data-test="leader"><p class="q-kicker">{esc(w["leader_kicker"])}</p>{body}'
-        f'<figcaption><span class="q-who">{esc(who)}</span><span class="q-when">{esc(when)}</span>'
-        f'<a href="{attr(sources["leader"])}" rel="noopener" target="_blank">{esc(source)}</a></figcaption></figure>'
+        f'<section class="field teal leader" id="words" data-test="leader" aria-label="{attr(L["name_" + lang])}">{TIE}'
+        f'<div class="leader-in"><div class="leader-id">{photo}{who}</div>{quote}'
+        f'<p class="leader-note">{esc(L["note_" + lang])}{fn(source_key, w, sources)}</p></div></section>'
     )
 
 
-def goals(lang: str, all_words: dict) -> str:
-    """The three programmes Silah serves, each goal copied verbatim from its source, with the brief's guardrail:
-    Silah serves a goal, it is never part of, endorsed by or delivering a programme."""
+def stamps(lang: str, all_words: dict) -> str:
+    """The three programmes Silah serves, as three stamps: a drawn picture, the programme's own words (verbatim,
+    a few of them), its name, and one short line on how Silah helps. Sources go to the drawer. The guardrail from
+    the story brief stays: Silah serves a goal; it is never part of, endorsed by or delivering a programme."""
     w, sources = all_words[lang], all_words["sources"]
-    cards = []
-    for g in all_words["goals"]:
-        cards.append(
-            f'<li><b lang="en" dir="ltr">{esc(g["name"])}</b><span class="g-owner">{esc(g["owner_" + lang])}</span>'
-            f'<span class="g-goal"><span class="g-label">{esc(w["goal_label"])}</span> '
-            f'<span lang="en" dir="ltr">{esc(g["goal"])}</span></span>'
-            f'<span class="g-serve"><span class="g-label">{esc(w["serve_label"])}</span> {esc(g["serve_" + lang])}</span>'
-            f'<a href="{attr(sources[g["key"]])}" rel="noopener" target="_blank">{esc(w["source_word"])}</a></li>'
+    items = []
+    for i, g in enumerate(all_words["goals"]):
+        items.append(
+            f'<li class="stamp s{i + 1}"><div class="stamp-in">{STAMP_ICONS[g["key"]]}'
+            f'<p class="stamp-words" lang="en" dir="ltr">“{esc(g["stamp"])}”</p>'
+            f'<p class="stamp-name" lang="en" dir="ltr">{esc(g["stamp_name"])}{fn(g["key"], w, sources)}</p>'
+            f'<p class="stamp-line">{esc(g["line_" + lang])}</p></div></li>'
         )
     return (
-        f'<div class="goals rv" data-test="goals"><h3 class="display goals-h">{esc(w["goals_h"])}</h3>'
-        f'<ul class="why-goals">{"".join(cards)}</ul><p class="goals-rule">{esc(w["goals_rule"])}</p></div>'
+        f'<section class="field paper goals" data-test="goals" aria-labelledby="goals-h">{TIE}<div class="goals-in">'
+        f'<h2 class="display goals-h" id="goals-h">{esc(w["goals_h"])}</h2>'
+        f'<ul class="stamps rv rv-still">{"".join(items)}</ul><p class="goals-rule">{esc(w["goals_rule"])}</p></div></section>'
     )
 
 
 def about(w: dict, sources: dict, lang: str) -> str:
+    """The honesty notes, small and calm, and every source of the page together in one drawer, numbered as the
+    small marks beside the numbers."""
     lines = [f"<p>{esc(line)}</p>" for line in w["about"]]
     links = "".join(
         f'<li><a href="{attr(sources[key])}" rel="noopener" target="_blank">{esc(text)}</a></li>'
         for key, text in w["sources_lines"]
     )
-    lines.append(
-        f'<div class="sources"><p class="sources-title">{esc(w["sources_title"])}</p><ul>{links}</ul></div>'
+    drawer = (
+        f'<details class="sources" id="sources" data-test="sources"><summary>{esc(w["sources_drawer"])}'
+        f' <span class="count">{len(w["sources_lines"])}</span></summary><ol>{links}</ol></details>'
     )
-    return brand.about(w["about_title"], lines, lang, "rtl" if lang == "ar" else "ltr")
+    return brand.about(w["about_title"], lines, lang, "rtl" if lang == "ar" else "ltr", drawer)
 
 
 def render_home(fixture: bool, lang: str | None = None) -> str:
@@ -231,12 +285,13 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "ship_rows": ship_rows(w),
         "ai_heard_gloss": f'<span class="heard-gloss" lang="en" dir="ltr">{esc(gloss_heard)}</span>' if gloss_heard else "",
         "events": events(w, sources),
-        "leader": leader_card(lang, all_words),
-        "why_goals": goals(lang, all_words),
-        "src_hotels": attr(sources["hotels"]),
-        "src_keep": attr(sources["keep"]),
-        "src_visitors": attr(sources["visitors"]),
-        "src_dalma": attr(sources["dalma"]),
+        "leader": leader(lang, all_words),
+        "goals": stamps(lang, all_words),
+        "tie": TIE,
+        "fn_visitors": fn("visitors", w, sources),
+        "fn_hotels": fn("hotels", w, sources),
+        "fn_keep": fn("keep", w, sources),
+        "fn_dalma": fn("dalma", w, sources),
         "about": about(w, sources, lang),
         "footer": shop.footer(),
     }

@@ -11,8 +11,10 @@
     <link rel="icon" href="data:," />
     <title>{{title}}</title>
     {{styles}}
-    <script src="/shop/vendor/motion-14.14.0.js" defer></script>
+    <script src="/shop/vendor/gsap-3.15.1.js" defer></script>
+    <script src="/shop/vendor/rough-notation-0.5.1.js" defer></script>
     <script src="/shop/story.js" defer></script>
+    <script src="/shop/art.js" defer></script>
   </head>
   <body class="story">
     {{band}} {{header}}
@@ -47,6 +49,7 @@
       </section>
 
       <section class="ch night pain" id="pain" data-test="ch-pain" data-pin>
+        {{tie}}
         <div class="stage">
           <div class="panel" data-beat="0">
             <figure class="pic">
@@ -65,18 +68,10 @@
               />
             </figure>
             <div class="words">
-              <p class="kicker">{{pain_kicker}}</p>
               <p class="big-number" data-test="visitors">
                 <bdi data-count="700000">{{pain_number}}</bdi>
               </p>
-              <p class="line">{{pain_count}}</p>
-              <a
-                class="source-link"
-                href="{{src_visitors}}"
-                rel="noopener"
-                target="_blank"
-                >{{pain_source}}</a
-              >
+              <p class="line">{{pain_count}}{{fn_visitors}}</p>
             </div>
           </div>
           <div class="panel" data-beat="1">
@@ -85,8 +80,7 @@
             </figure>
             <div class="words">
               <p class="line display">{{pain_drive}}</p>
-              <p class="line-sub" data-test="hotels">{{pain_hotels}}</p>
-              <a class="source-link" href="{{src_hotels}}" rel="noopener" target="_blank">{{pain_hotels_source}}</a>
+              <p class="line-sub" data-test="hotels">{{pain_hotels}}{{fn_hotels}}</p>
             </div>
           </div>
           <div class="panel" data-beat="2">
@@ -108,18 +102,22 @@
             <div class="words">
               <p class="line display">{{pain_end}}</p>
               <p class="line-sub">{{pain_loss}}</p>
-              <p class="line-sub keep" data-test="keep">{{pain_keep}}</p>
-              <a class="source-link" href="{{src_keep}}" rel="noopener" target="_blank">{{pain_keep_source}}</a>
+              <p class="line-sub keep" data-test="keep">{{pain_keep}}{{fn_keep}}</p>
             </div>
           </div>
         </div>
       </section>
 
       <section class="how" id="how" data-test="ch-how" aria-labelledby="how-k">
-        <p class="kicker how-kicker" id="how-k">{{how_kicker}}</p>
+        <header class="field sand how-head">
+          {{tie}}
+          <h2 class="display how-title" id="how-k">{{how_kicker}}</h2>
+          <svg class="how-arrow" viewBox="0 0 40 90" aria-hidden="true" focusable="false"><path d="M20 4c-9 18 9 30 0 48s-2 26 0 30M8 70l12 14 12-14" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </header>
 
-        <article class="step" data-step="voice">
+        <article class="step field paper" data-step="voice">
           <div class="step-words rv">
+            <span class="step-n" aria-hidden="true">1</span>
             <h2 class="display">{{step_voice}}</h2>
             <p>{{step_voice_sub}}</p>
           </div>
@@ -166,8 +164,9 @@
           </div>
         </article>
 
-        <article class="step" data-step="shop">
+        <article class="step field sandlight" data-step="shop">
           <div class="step-words rv">
+            <span class="step-n" aria-hidden="true">2</span>
             <h2 class="display">{{step_shop}}</h2>
             <p>{{step_shop_sub}}</p>
           </div>
@@ -179,8 +178,9 @@
           </div>
         </article>
 
-        <article class="step" data-step="sticker">
+        <article class="step field frond" data-step="sticker">
           <div class="step-words rv">
+            <span class="step-n" aria-hidden="true">3</span>
             <h2 class="display">{{step_sticker}}</h2>
             <p>{{step_sticker_sub}}</p>
           </div>
@@ -199,8 +199,9 @@
           </div>
         </article>
 
-        <article class="step" data-step="scan">
+        <article class="step field teal" data-step="scan">
           <div class="step-words rv">
+            <span class="step-n" aria-hidden="true">4</span>
             <h2 class="display">{{step_scan}}</h2>
             <p>{{step_scan_sub}}</p>
           </div>
@@ -223,8 +224,9 @@
           </div>
         </article>
 
-        <article class="step" data-step="order">
+        <article class="step field paper" data-step="order">
           <div class="step-words rv">
+            <span class="step-n" aria-hidden="true">5</span>
             <h2 class="display">{{step_order}}</h2>
             <p>{{step_order_sub}}</p>
           </div>
@@ -261,12 +263,14 @@
           </div>
         </article>
 
-        <article class="step" data-step="ship">
+        <article class="step field sandink" data-step="ship">
           <div class="step-words rv">
+            <span class="step-n" aria-hidden="true">6</span>
             <h2 class="display">{{step_ship}}</h2>
             <p>{{step_ship_sub}}</p>
           </div>
           <div class="step-visual rv">
+            <svg class="ship-tag-string" viewBox="0 0 120 70" aria-hidden="true" focusable="false"><path d="M60 66C57 40 34 28 18 4M60 66c5-24 28-38 46-62" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
             <div class="ship-card" data-test="ship-demo">
               <p class="ship-route">{{ship_route}}</p>
               <ul class="ship-rows">
@@ -289,7 +293,8 @@
         data-test="ch-ai"
         aria-labelledby="ai-k"
       >
-        <p class="kicker" id="ai-k">{{ai_kicker}}</p>
+        {{tie}}
+        <p class="display chapter-title" id="ai-k">{{ai_kicker}}</p>
         <div class="ai-block rv">
           <h2 class="display">{{ai_voice}}</h2>
           <div class="ai-flow" aria-hidden="true">
@@ -312,7 +317,7 @@
             <p class="heard">
               <span class="tag-small">{{ai_heard}}</span
               ><span class="said" lang="ar" dir="rtl"
-                >«العلبة كيلو <mark>بخمسة وثلاثين درهم</mark>»</span
+                >«العلبة كيلو <mark data-mark>بخمسة وثلاثين درهم</mark>»</span
               >{{ai_heard_gloss}}
             </p>
             <p class="read">
@@ -337,33 +342,29 @@
         <p class="ai-nowhere rv">{{ai_nowhere}}</p>
       </section>
 
-      <section
-        class="ch matters"
-        id="why"
-        data-test="ch-why"
-        aria-labelledby="why-h"
-      >
-        <p class="kicker">{{why_kicker}}</p>
+      <div class="ch why-ch" id="why" data-test="ch-why">
         {{leader}}
-        {{why_goals}}
-        <h2 class="display rv" id="why-h">{{why_h}}</h2>
-        <ol class="season rv" data-test="season">
-          {{events}}
-        </ol>
-        <p class="why-sub rv">{{why_sub}}</p>
-        <p class="why-quote rv">
-          <a href="{{src_dalma}}" rel="noopener" target="_blank"
-            >{{why_dalma}}</a
-          >
-        </p>
-      </section>
+        {{goals}}
+        <section class="field frond season-band" aria-labelledby="why-h">
+          {{tie}}
+          <div class="season-in">
+            <h2 class="display rv" id="why-h">{{why_h}}</h2>
+            <ol class="season rv" data-test="season">
+              {{events}}
+            </ol>
+            <p class="why-sub rv">{{why_sub}}</p>
+            <p class="dalma rv">{{why_dalma}}{{fn_dalma}}</p>
+          </div>
+        </section>
+      </div>
 
       <section
-        class="ch end"
+        class="ch end field sandlight"
         id="start"
         data-test="ch-end"
         aria-labelledby="end-h"
       >
+        {{tie}}
         <figure class="pic end-pic rv">
           <img
             src="/shop/art/lantern-thread-640.webp"

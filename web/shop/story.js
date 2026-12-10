@@ -1,12 +1,13 @@
 // Silah story (the home page and the sellers page): scroll-driven beats, arriving content, the seven-language
-// shop, the stand-in voice note and the thumb's button. Motion (web/shop/vendor, MIT) does the scroll and the
-// in-view work, on the browser's own scroll timeline where it has one; without it, plain observers do the same.
+// shop, the stand-in voice note and the thumb's button. GSAP's ScrollTrigger (web/shop/vendor) plays the pinned
+// beats from the scroll; in-view work uses the browser's own IntersectionObserver. Without GSAP, a plain scroll
+// listener does the same. The art direction (the thread, the leader's words, the stamps) is in art.js.
 // With reduced motion nothing moves: every beat is shown still, in order (shop.css). The page reads fully
 // without this file.
 (function () {
   "use strict";
   var root = document.documentElement;
-  var M = window.Motion || null;
+  var ST = window.ScrollTrigger || null;
   var moving = root.classList.contains("motion");
   var FRAME = 1000 / 12; // the brand's rhythm: on twos, 12 frames a second
 
@@ -19,19 +20,6 @@
   // Call fn(true) when el comes into view and fn(false) when it leaves.
   function watch(el, fn, amount) {
     if (!el) return;
-    if (M && M.inView) {
-      M.inView(
-        el,
-        function () {
-          fn(true);
-          return function () {
-            fn(false);
-          };
-        },
-        { amount: amount || 0.25 },
-      );
-      return;
-    }
     if (!("IntersectionObserver" in window)) {
       fn(true);
       return;
@@ -48,8 +36,16 @@
 
   // Progress (0 to 1) of a tall section scrolling past a pinned screen.
   function progress(section, fn) {
-    if (M && M.scroll) {
-      M.scroll(fn, { target: section, offset: ["start start", "end end"] });
+    if (ST) {
+      ST.create({
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: function (self) {
+          fn(self.progress);
+        },
+      });
+      fn(0);
       return;
     }
     function tick() {

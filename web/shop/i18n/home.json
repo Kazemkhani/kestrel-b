@@ -1,5 +1,5 @@
 {
-  "note": "Words for the home page (/) and the sellers page (/sellers), in English and Arabic. The Arabic is machine translated and says so on the page. Every number here carries its source in `sources`, shown in the About this prototype panel and beside the number. The pain lines, the leader's quote and the three programmes come from tatweer/story/STORY-BRIEF.md (10 Dec 2026): the quote and every goal are copied verbatim with their sources; the leader appears only as words on a card, never as a picture.",
+  "note": "Words for the home page (/) and the sellers page (/sellers), in English and Arabic. The Arabic is machine translated and says so on the page. Every number here carries its source in `sources`, shown in the About this prototype panel and beside the number. The pain lines, the leader's quote and the three programmes come from tatweer/story/STORY-BRIEF.md (10 Dec 2026): the quote and every goal are copied verbatim with their sources; the leader's words are set as a typographic moment, with WAM's official portrait, which Amir Kazemkhani authorised on 10 Dec 2026 (used whole, never altered, generated or animated).",
   "voice_quote_ar": "عندنا تمر خلاص من مزرعة العائلة، العلبة كيلو بخمسة وثلاثين درهم.",
   "voice_quote_source": "fixtures/inputs/voice/S-00/script.json (the stand-in voice note's own words; tests/server/test_home_story.py checks it)",
   "sources": {
@@ -14,7 +14,9 @@
     "leader": "https://www.wam.ae/en/article/c3gt6ne-hamdan-bin-zayed-inaugurates-etihad-rail%E2%80%99s-liwa",
     "maan": "https://www.mediaoffice.abudhabi/en/community/authority-of-social-contribution-maan-launches-my-family-innovates-programme-to-empower-productive-families-in-abu-dhabi/",
     "families": "https://www.moce.gov.ae/en/w/ministry-of-community-empowerment-ministry-of-economy-and-tourism-begin-training-1-000-families-under-phase-one-of-the-entrepreneurs-from-emirati-families-programme",
-    "tourism": "https://www.mediaoffice.abudhabi/en/tourism/department-of-culture-and-tourism-abu-dhabi-to-deliver-tourism-strategy-2030-to-ensure-emirates-sustainable-growth-as-global-tourism-destination/"
+    "tourism": "https://www.mediaoffice.abudhabi/en/tourism/department-of-culture-and-tourism-abu-dhabi-to-deliver-tourism-strategy-2030-to-ensure-emirates-sustainable-growth-as-global-tourism-destination/",
+    "leader_ar": "https://www.mediaoffice.abudhabi/ar/transport/hamdan-bin-zayed-in-the-presence-of-theyab-bin-mohamed-bin-zayed-inaugurates-etihad-rails-liwa-and-madinat-zayed-stations-in-al-dhafra-region/",
+    "photo": "https://www.wam.ae/en/article/c3j6xbi-hamdan-bin-zayed-eid-etihad-renews-responsibility"
   },
   "en": {
     "title": "Silah, صِلة: order again from the stall you met",
@@ -26,7 +28,6 @@
     "cta": "See the demo shop",
     "cta_sellers": "For sellers",
     "cue": "The story",
-    "pain_kicker": "Liwa, Al Dhafra",
     "pain_number": "700,000+",
     "pain_count": "visits in 23 days at the Liwa festival last season.",
     "pain_source": "Source: Abu Dhabi Media Office",
@@ -45,7 +46,7 @@
     "step_shop_sub": "Each visitor reads it in their own language. She approves every word first.",
     "step_sticker": "A numbered sticker goes home on every box.",
     "step_sticker_sub": "No app. Nothing to download. Just a code.",
-    "alt_sticker": "The Silah sticker: the tied-dates mark, a code, and the line Order again from home.",
+    "alt_sticker": "The Silah sticker: a round green disc with the tied-dates mark, a code on a paper window tied round by the thread, and the line Order again from home.",
     "step_scan": "At home, one scan opens her shop.",
     "step_scan_sub": "A week later, the box is empty. The way back is on the lid.",
     "alt_scan": "Sara, a clay visitor, sits at her kitchen table at night and scans the green sticker on an empty box.",
@@ -70,7 +71,6 @@
     "ai_read": "The shop shows",
     "ai_read_item": "Khalas dates, kilogram box",
     "ai_nowhere": "Nowhere else. Silah connects you with the seller. It does not sell, deliver or take payment.",
-    "why_kicker": "Why it matters",
     "why_h": "Five festivals a year in Al Dhafra. Five chances to meet her customers.",
     "why_sub": "Silah keeps each one, so her customers find her again from one season to the next.",
     "why_dalma": "The Dalma festival sets out to “support productive families and artisans”.",
@@ -140,7 +140,7 @@
       ],
       [
         "hotels",
-        "147,900 hotel guests in Al Dhafra in 2025: WAM, 6 April 2026"
+        "147,900 hotel guests in Al Dhafra in 2025: WAM, 6 April 2026 (that most visitors go home the same night is our reading of the two numbers)"
       ],
       [
         "keep",
@@ -149,6 +149,14 @@
       [
         "leader",
         "Sheikh Hamdan bin Zayed's words, 27 November 2026: WAM"
+      ],
+      [
+        "leader_ar",
+        "His words in Arabic, as published, 27 November 2026: Abu Dhabi Media Office"
+      ],
+      [
+        "photo",
+        "Official portrait of Sheikh Hamdan bin Zayed: WAM, 1 December 2026"
       ],
       [
         "maan",
@@ -194,12 +202,10 @@
     "pain_hotels_source": "Source: WAM, 6 April 2026 (the second sentence is our reading of the two numbers)",
     "pain_keep": "Winning a new customer costs five to 25 times more than keeping one.",
     "pain_keep_source": "Source: Harvard Business Review, 29 October 2014",
-    "leader_kicker": "In the words of Al Dhafra's leader",
-    "goals_h": "Three programmes Silah serves",
+    "goals_h": "Three public goals Silah serves.",
     "goals_rule": "Silah is a student prototype. It serves these goals; it is not part of these programmes.",
-    "goal_label": "Goal:",
-    "serve_label": "How Silah serves it:",
-    "source_word": "Source"
+    "sources_drawer": "Sources",
+    "fn_label": "Source"
   },
   "ar": {
     "title": "صِلة: اطلب مرة ثانية من البسطة التي عرفتها",
@@ -211,7 +217,6 @@
     "cta": "شاهد المتجر التجريبي",
     "cta_sellers": "للبائعات",
     "cue": "القصة",
-    "pain_kicker": "ليوا، منطقة الظفرة",
     "pain_number": "700,000+",
     "pain_count": "زيارة خلال 23 يوماً لمهرجان ليوا في الموسم الماضي.",
     "pain_source": "المصدر: المكتب الإعلامي لأبوظبي",
@@ -230,7 +235,7 @@
     "step_shop_sub": "يقرؤه كل زائر بلغته. وهي توافق على كل كلمة أولاً.",
     "step_sticker": "ملصق مرقّم يذهب إلى البيت مع كل علبة.",
     "step_sticker_sub": "بلا تطبيق. لا شيء للتنزيل. رمز فقط.",
-    "alt_sticker": "ملصق صِلة: شعار التمرتين المربوطتين، ورمز، وعبارة اطلب مرة ثانية من بيتك.",
+    "alt_sticker": "ملصق صِلة: قرص أخضر مستدير عليه شعار التمرتين المربوطتين، ورمز على نافذة ورقية يلتف حولها الخيط، وعبارة اطلب مرة ثانية من بيتك.",
     "step_scan": "في البيت، مسحة واحدة تفتح متجرها.",
     "step_scan_sub": "بعد أسبوع تفرغ العلبة. وطريق العودة على غطائها.",
     "alt_scan": "سارة، زائرة من الصلصال، تجلس إلى طاولة مطبخها ليلاً وتمسح الملصق الأخضر على علبة فارغة.",
@@ -255,7 +260,6 @@
     "ai_read": "ويعرض المتجر",
     "ai_read_item": "تمر خلاص، العلبة كيلو",
     "ai_nowhere": "ولا مكان آخر. صِلة تصلك بالبائعة. لا تبيع ولا توصّل ولا تأخذ أي مال.",
-    "why_kicker": "لماذا يهم ذلك",
     "why_h": "خمسة مهرجانات في السنة في الظفرة. خمس فرص لتلتقي بزبائنها.",
     "why_sub": "صِلة تحفظ كل واحدة منها، فيجدها زبائنها من موسم إلى موسم.",
     "why_dalma": "يهدف مهرجان دلما إلى «دعم الأسر المنتجة والحرفيين».",
@@ -325,7 +329,7 @@
       ],
       [
         "hotels",
-        "147,900 نزيل في فنادق الظفرة عام 2025: وام، 6 أبريل 2026"
+        "147,900 نزيل في فنادق الظفرة عام 2025: وام، 6 أبريل 2026 (أن معظم الزوار يعودون في الليلة نفسها هو قراءتنا للرقمين)"
       ],
       [
         "keep",
@@ -334,6 +338,14 @@
       [
         "leader",
         "كلمات سمو الشيخ حمدان بن زايد، 27 نوفمبر 2026: وام"
+      ],
+      [
+        "leader_ar",
+        "كلمات سموه بالعربية، 27 نوفمبر 2026: المكتب الإعلامي لحكومة أبوظبي"
+      ],
+      [
+        "photo",
+        "الصورة الرسمية لسمو الشيخ حمدان بن زايد: وام، 1 ديسمبر 2026"
       ],
       [
         "maan",
@@ -379,23 +391,33 @@
     "pain_hotels_source": "المصدر: وام، 6 أبريل 2026 (الجملة الثانية قراءتنا للرقمين)",
     "pain_keep": "كسب زبون جديد يكلّف من خمسة إلى 25 ضعف الاحتفاظ بزبون قائم.",
     "pain_keep_source": "المصدر: هارفارد بزنس ريفيو، 29 أكتوبر 2014",
-    "leader_kicker": "بكلمات قائد الظفرة",
-    "goals_h": "ثلاثة برامج تخدمها صِلة",
+    "goals_h": "ثلاثة أهداف عامة تخدمها صِلة.",
     "goals_rule": "صِلة نموذج طلابي. إنها تخدم هذه الأهداف، وليست جزءاً من هذه البرامج.",
-    "goal_label": "الهدف:",
-    "serve_label": "كيف تخدمه صِلة:",
-    "source_word": "المصدر"
+    "sources_drawer": "المصادر",
+    "fn_label": "المصدر"
   },
   "leader": {
     "quote": "We look forward to the stations making the region's destinations more accessible and enabling more visitors to discover all that Al Dhafra has to offer. In doing so, they will support tourism and economic activity, strengthen local businesses, and create new business and employment opportunities for the people of the region.",
-    "who_en": "H.H. Sheikh Hamdan bin Zayed Al Nahyan, Ruler's Representative in Al Dhafra Region",
-    "occasion_en": "inaugurating Etihad Rail's Liwa and Madinat Zayed stations, 27 November 2026",
-    "source_en": "Source: WAM",
-    "who_ar": "سمو الشيخ حمدان بن زايد آل نهيان، ممثل الحاكم في منطقة الظفرة",
+    "quote_ar": "المحطتان الجديدتان تعززان ارتباط منطقة الظفرة بمختلف مدن ومناطق الدولة، وتوفران لسكانها وزوارها خيارات أوسع للتنقل. ونتطلع إلى أن تسهم المحطتان في تعريف المزيد من الزوار بما تزخر به المنطقة من إرث تاريخي وثقافي ومقومات طبيعية وسياحية فريدة، بما يسهم في تنشيط السياحة ودعم المشاريع المحلية وخلق فرص عمل جديدة لأبناء المنطقة.",
+    "lead_en": "enabling more visitors to discover all that Al Dhafra has to offer. In doing so, they will support tourism and economic activity,",
+    "key_en": "strengthen local businesses, and create new business and employment opportunities for the people of the region.",
+    "emph_en": "strengthen local businesses",
+    "lead_ar": "ونتطلع إلى أن تسهم المحطتان في تعريف المزيد من الزوار بما تزخر به المنطقة من إرث تاريخي وثقافي ومقومات طبيعية وسياحية فريدة، بما يسهم في",
+    "key_ar": "تنشيط السياحة ودعم المشاريع المحلية وخلق فرص عمل جديدة لأبناء المنطقة.",
+    "emph_ar": "ودعم المشاريع المحلية",
+    "name_en": "H.H. Sheikh Hamdan bin Zayed Al Nahyan",
+    "role_en": "Ruler's Representative in Al Dhafra Region",
+    "name_ar": "سمو الشيخ حمدان بن زايد آل نهيان",
+    "role_ar": "ممثل الحاكم في منطقة الظفرة",
+    "occasion_en": "Opening Etihad Rail's Liwa and Madinat Zayed stations, 27 November 2026",
     "occasion_ar": "خلال افتتاح محطتي قطارات الاتحاد في ليوا ومدينة زايد، 27 نوفمبر 2026",
-    "source_ar": "المصدر: وكالة أنباء الإمارات (وام)",
-    "translation_ar": "«نتطلع إلى أن تجعل المحطات وجهات المنطقة أسهل وصولاً، وأن تمكّن مزيداً من الزوار من اكتشاف كل ما تقدمه الظفرة. وبذلك ستدعم السياحة والنشاط الاقتصادي، وتعزز الأعمال المحلية، وتخلق فرص عمل وأعمال جديدة لأبناء المنطقة.»",
-    "translation_note_ar": "ترجمة عمل من فريق Visionary، وليست النص العربي الرسمي، الذي لم نحصل عليه بعد. الاقتباس الأصلي بالإنجليزية أعلاه."
+    "note_en": "His words as WAM published them. Silah is a student prototype, not endorsed by any government body.",
+    "note_ar": "كلمات سموه كما نُشرت رسمياً بالعربية. صِلة نموذج طلابي، لا تتبناه أي جهة حكومية.",
+    "credit_en": "Photo: WAM, official portrait",
+    "credit_ar": "الصورة: وام، صورة رسمية",
+    "alt_en": "Official portrait of H.H. Sheikh Hamdan bin Zayed Al Nahyan, Ruler's Representative in Al Dhafra Region, beside the UAE flag.",
+    "alt_ar": "الصورة الرسمية لسمو الشيخ حمدان بن زايد آل نهيان، ممثل الحاكم في منطقة الظفرة، بجانب علم الإمارات.",
+    "photo_note": "WAM's official portrait, published 1 December 2026 with the caption naming him (not a photo of the 27 November event). Used whole: resized only, never cropped, filtered, retouched, generated or animated beyond a fade. Authorised for this site by Amir Kazemkhani, 10 Dec 2026; source in story/images/SOURCES.md."
   },
   "goals": [
     {
@@ -405,7 +427,11 @@
       "owner_ar": "هيئة المساهمات المجتمعية (معاً)، 7 أكتوبر 2026",
       "goal": "grow home-based businesses into “more competitive, sustainable and market-ready businesses”, with skills in “branding, digital marketing, AI tools, and market readiness”",
       "serve_en": "A seller with no training gets what the programme teaches, a branded shop and digital marketing, from one voice note: a tool for its trainees, not a replacement for the programme.",
-      "serve_ar": "بائعة بلا تدريب تحصل على ما يعلّمه البرنامج، متجر بهوية وتسويق رقمي، من رسالة صوتية واحدة: أداة لمتدرباته، لا بديل عن البرنامج."
+      "serve_ar": "بائعة بلا تدريب تحصل على ما يعلّمه البرنامج، متجر بهوية وتسويق رقمي، من رسالة صوتية واحدة: أداة لمتدرباته، لا بديل عن البرنامج.",
+      "stamp_name": "“My Family Innovates”, Ma'an",
+      "stamp": "branding, digital marketing, AI tools",
+      "line_en": "A branded shop from one voice note: a tool for its trainees.",
+      "line_ar": "متجر بهوية من رسالة صوتية واحدة: أداة لمتدرباته."
     },
     {
       "key": "families",
@@ -414,7 +440,11 @@
       "owner_ar": "وزارة تمكين المجتمع ووزارة الاقتصاد والسياحة",
       "goal": "“train and qualify 1,000 entrepreneurs from Emirati families over a period of five years”; sectors include “agriculture and agrotech, food industries”",
       "serve_en": "Silah gives these food and farm entrepreneurs a customer list that outlasts each event.",
-      "serve_ar": "صِلة تمنح رواد الأعمال هؤلاء في الغذاء والزراعة قائمة زبائن تبقى بعد كل فعالية."
+      "serve_ar": "صِلة تمنح رواد الأعمال هؤلاء في الغذاء والزراعة قائمة زبائن تبقى بعد كل فعالية.",
+      "stamp_name": "“Entrepreneurs from Emirati Families”",
+      "stamp": "1,000 entrepreneurs from Emirati families",
+      "line_en": "A customer list that outlasts each event.",
+      "line_ar": "قائمة زبائن تبقى بعد كل فعالية."
     },
     {
       "key": "tourism",
@@ -423,7 +453,11 @@
       "owner_ar": "دائرة الثقافة والسياحة في أبوظبي، 4 أبريل 2024",
       "goal": "“39.3 million by 2030” visitors; tourism GDP to “AED90 billion annually by 2030”",
       "serve_en": "Silah turns one festival sale into repeat custom for an Al Dhafra household, the local end of the visitor-spend goal.",
-      "serve_ar": "صِلة تحوّل بيعة واحدة في المهرجان إلى طلبات متكررة لأسرة في الظفرة، الطرف المحلي من هدف إنفاق الزوار."
+      "serve_ar": "صِلة تحوّل بيعة واحدة في المهرجان إلى طلبات متكررة لأسرة في الظفرة، الطرف المحلي من هدف إنفاق الزوار.",
+      "stamp_name": "Tourism Strategy 2030, DCT Abu Dhabi",
+      "stamp": "39.3 million by 2030",
+      "line_en": "A festival visitor can order again from home.",
+      "line_ar": "زائر المهرجان يستطيع أن يطلب مرة ثانية من بيته."
     }
   ]
 }
