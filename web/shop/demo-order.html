@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f3ec">
 <link rel="icon" href="data:,">
 <title>{{title}}</title>
 <link rel="stylesheet" href="/shop/shop.css">
@@ -18,11 +19,17 @@
 <h1 class="demo-heading">{{demo_heading}}</h1>
 {{demo_heading_en}}
 <div class="message" lang="ar" dir="rtl" data-test="order-text">{{message_ar}}</div>
+<div class="gloss-block">
 <p class="small">{{demo_gloss}}</p>
 <p class="gloss" lang="en" dir="ltr">{{gloss_en}}</p>
-<p data-test="order-code">{{code_line}}</p>
+</div>
+<p class="code-line" data-test="order-code">{{code_line}}</p>
 <p class="note">{{demo_note}}</p>
 <p><a class="back" href="{{back_href}}">{{back}}</a></p>
+<figure class="still">
+<img src="/shop/art/box-sticker-640.webp" srcset="/shop/art/box-sticker-640.webp 640w, /shop/art/box-sticker-1200.webp 1200w" sizes="(min-width: 600px) 560px, calc(100vw - 32px)" width="1200" height="754" alt="" loading="lazy" decoding="async">
+<figcaption>{{order_still_caption}}</figcaption>
+</figure>
 </main>
 {{footer}}
 </body>

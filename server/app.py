@@ -61,24 +61,9 @@ def healthz() -> dict:
 
 @app.get("/", response_class=HTMLResponse)
 def home() -> HTMLResponse:
-    index = static_root() / "index.html"
-    if index.is_file():
-        return HTMLResponse(index.read_text(encoding="utf-8"))
-    band = (
-        '<p data-test="band" style="margin:0;padding:12px;font:700 18px sans-serif;'
-        'background:#fde68a;color:#111">STAND-IN DATA, NOT A RESULT</p>'
-        if bundle_is_fixture()
-        else ""
-    )
-    return HTMLResponse(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>Silah</title></head><body style=\"margin:0;font:16px sans-serif\">"
-        f"{band}<main data-test=\"home\" style=\"padding:16px\"><h1>Silah</h1>"
-        "<p>Silah connects. It does not sell, deliver or take payment.</p>"
-        "<p>Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any "
-        "government body, the festival or the sponsor.</p></main></body></html>"
-    )
+    """The home page (web/shop/home.html): what Silah is, for visitors and sellers, with the stand-in band
+    while the bundle is a fixture."""
+    return HTMLResponse(shop.render_home(bundle_is_fixture()))
 
 
 STICKERS = {f"{n:03d}" for n in range(0, 61)} | {f"{n:03d}" for n in range(90, 100)}
