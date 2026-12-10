@@ -1,0 +1,59 @@
+# Every push to main deploys silah to Cloud Run through scripts/deploy.sh: the same gates,
+# build, deploy and served-page checks as a deploy from a laptop. A red gate means no deploy.
+# Google trusts this workflow keylessly (Workload Identity Federation): only pushes to main
+# in Kazemkhani/saqi and Kazemkhani/silah can sign in, as gh-deployer. No key is stored.
+name: Deploy main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: repo # the sign-in step writes a credentials file in the workspace root, outside the repo, so it is never uploaded
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          working-directory: repo
+
+      - name: Browser and fonts for the gates
+        working-directory: repo
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-core fonts-noto-ui-core
+          uv run --quiet playwright install --with-deps chromium
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/662223463310/locations/global/workloadIdentityPools/github/providers/github
+          service_account: gh-deployer@tatweer-visionary-7595.iam.gserviceaccount.com
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy
+        working-directory: repo
+        run: bash scripts/deploy.sh
+
+      - name: Deploy logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-logs
+          path: repo/var/deploy/
+          retention-days: 7
