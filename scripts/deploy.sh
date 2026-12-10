@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.." || exit 1
 PROJECT=tatweer-visionary-7595
 REGION=me-central1
 SERVICE=silah-web
-FROZEN_URL=""   # set after the first deploy; a deploy whose URL differs fails
+FROZEN_URL="https://silah-web-3vbnfaojgq-ww.a.run.app" # first deployed 10 Dec 2026; a deploy whose URL differs fails
 REPO=tatweer
 RUN_SA="silah-run@${PROJECT}.iam.gserviceaccount.com"
 BUILD_SA="projects/${PROJECT}/serviceAccounts/cloud-build@${PROJECT}.iam.gserviceaccount.com"
@@ -124,7 +124,7 @@ URL=$(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$RE
 if [ -n "$FROZEN_URL" ] && [ "$URL" != "$FROZEN_URL" ]; then fail "service URL changed: $URL is not the frozen $FROZEN_URL"; fi
 echo "   $URL"
 
-step "9 what is served (health, version, every built file, key pages, headers, browser)"
+step "9 what is served (version, every built file, key pages, headers, browser)"
 uv run --quiet python - "$URL" "$COMMIT" "$PROJECT" >"$LOG/served.log" 2>&1 <<'PY' || { sed 's/^/   /' "$LOG/served.log"; fail "served checks (see $LOG/served.log)"; }
 import hashlib, os, sys
 from pathlib import Path
@@ -141,9 +141,8 @@ def get(path):
     return c.get(url + path)
 
 
-r = get("/healthz")
-if r.status_code != 200 or r.json() != {"ok": True}:
-    problems.append(f"/healthz {r.status_code} {r.text[:80]}")
+# Cloud Run reserves paths ending in "z": /healthz is answered by Google's front end
+# with its own 404 and never reaches the app. /version.json is the health check here.
 r = get("/version.json")
 if r.status_code != 200 or r.json().get("commit") != commit:
     problems.append(f"/version.json says {r.text[:120]}")
@@ -174,7 +173,7 @@ for path, want, marker in pages:
     if not ok:
         problems.append(f"{path}: {r.status_code}, wanted {want} with {marker!r}")
 
-r = get("/s/000")
+r = httpx.get(url + "/s/000", timeout=30)  # a fresh visitor, with no cookie yet
 names = {k.lower() for k in r.headers}
 for bad in ("x-powered-by",):
     if bad in names:
