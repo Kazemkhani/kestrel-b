@@ -1,0 +1,75 @@
+# shipping/: shipping test prices at /ship-quote
+
+A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks a buyer city and a parcel weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town".
+
+Silah does not book, carry or take payment for parcels. These prices come from each carrier's **test system** (sandbox), not from a live account, so they are for comparing only. Lane 4 (Silah builder).
+
+## Run it
+
+```
+OFFLINE=1 uv run uvicorn server.app:app --port 8080
+# open http://localhost:8080/ship-quote
+# or  http://localhost:8080/ship-quote?town=ghayathi&city=dubai&kg=2
+uv run pytest -q tests/shipping
+```
+
+With `OFFLINE=1`, or when a carrier's keys are not set, that carrier answers from the example response in `fixtures/`, and the page says "Example response kept in the repository, not live" under it and shows the STAND-IN DATA band.
+
+## Keys
+
+Keys are read from environment variables when a request is made. None is in the repository. A carrier is asked live only when all its variables are set and `OFFLINE` is not `1`.
+
+| Carrier | Variables |
+| ------- | --------- |
+| Aramex | `ARAMEX_USERNAME`, `ARAMEX_PASSWORD`, `ARAMEX_ACCOUNT_NUMBER`, `ARAMEX_ACCOUNT_PIN`, `ARAMEX_ACCOUNT_ENTITY`, `ARAMEX_ACCOUNT_COUNTRY` |
+| DHL Express | `DHL_API_KEY`, `DHL_API_SECRET`, `DHL_ACCOUNT_NUMBER` |
+| FedEx | `FEDEX_CLIENT_ID`, `FEDEX_CLIENT_SECRET`, `FEDEX_ACCOUNT_NUMBER` |
+| UPS | `UPS_CLIENT_ID`, `UPS_CLIENT_SECRET`, `UPS_ACCOUNT_NUMBER` |
+
+How keys are kept out of sight:
+- Nothing in `shipping/` logs. A failed call becomes "Could not get a test price"; the exception text is dropped, because it can carry a URL or a header.
+- httpx logs every request URL at INFO. DHL needs the account number in the URL, so a filter on the `httpx` logger replaces it with `REDACTED`.
+- OAuth tokens (FedEx, UPS) are cached under a hash of the client id and secret, never under the keys themselves.
+- The adapters only know the sandbox hosts. Redirects are not followed, so a key is never sent to another address.
+- `tests/shipping/test_ship_quote.py` sets distinctive fake keys and checks that none appears in the logs (at DEBUG), in a Quote or on the page, on success and on failure.
+
+## How it works
+
+| File | Does |
+| ---- | ---- |
+| `places.py` | The four seller towns, nine buyer cities, the 1 to 5 kg limit; checks the form values |
+| `carriers/aramex.py`, `dhl.py`, `fedex.py`, `ups.py` | One adapter each: `ask()` sends the sandbox request, `parse()` reads the answer into a Quote |
+| `quote.py` | Asks every carrier at once (`asyncio.gather`), 5 seconds each including the OAuth token, caches the answers |
+| `cache.py` | Prices and "not available" are kept 15 minutes (at most 2,048 answers, oldest dropped first). Timeouts and errors are not kept |
+| `examples.py`, `fixtures/` | Example answers, one `ok.json` and one `not_available.json` per carrier, read by the same `parse()` |
+| `page.py` | The HTML: a plain GET form, one row per carrier, no JavaScript, no request to another address |
+| `record.py` | Records a real sandbox answer into `fixtures/`, keys and account fields replaced with `REDACTED` |
+
+Choices made in the adapters:
+- The cheapest product with a price in AED is shown. A price in another currency is treated as unusable; we never convert currencies.
+- Aramex: domestic overnight parcel (ProductGroup DOM, ProductType ONP). Its rate answer has no transit days, so the page says "days not given by the carrier".
+- DHL asks for box sizes. Every request uses one 30 x 20 x 15 cm box.
+- "Not available" is read from what the carrier says: Aramex and DHL messages about the service area, DHL HTTP 404 or an empty product list, FedEx codes containing NOSERVICE, UPS error 111210. Anything else that is not a price is "Could not get a test price". A FedEx outage (SERVICE.UNAVAILABLE.ERROR) is an error, not "not available".
+- The planned pickup day is the next weekday (UAE weekend: Saturday and Sunday).
+
+## The fixtures are examples, not recordings
+
+On 10 December 2026 no sandbox keys were available, and `ws.dev.aramex.net` did not answer within 12 seconds (Aramex's shared public test account could not be used to record). So every file in `fixtures/` is an example in the shape each carrier's documentation gives, with an invented price, and says so in its `about` field (`"recorded": null`).
+
+`fixtures/coverage.json` is stand-in data: it makes FedEx "not available" from Mezaira'a and Ghayathi and UPS from Ghayathi, only so the page and the tests show that case offline. It is not any carrier's real coverage.
+
+To replace an example with a recording, set one carrier's variables and run:
+
+```
+uv run python -m shipping.record --carrier dhl
+uv run python -m shipping.record --carrier ups --town ghayathi --name not_available
+```
+
+Then run `bash scripts/gates.sh` (G1 checks the new file for keys and phone-shaped numbers) and read the diff before committing.
+
+## Open
+
+- No live sandbox call has been made yet: each carrier needs a developer account and keys.
+- The endpoint shapes follow each carrier's published documentation; the first live call per carrier should be checked against the adapter's tests.
+- The Arabic on the page is a machine translation, not yet checked by a native speaker.
+- For Lane 1: add `/ship-quote` and `/ship-quote?town=ghayathi&city=dubai&kg=2` to `scripts/routes.txt` (G6), and the variable names above to `.env.example`.

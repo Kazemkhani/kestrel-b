@@ -2,7 +2,7 @@
 
 Routes: GET /healthz; /version.json (a local placeholder until the deploy
 writes dist/site/version.json); /s/<n>, the one-page shop for sticker n;
-/o/<n>?p=<product>, the tap. Sticker 000 is the stand-in seller S-00 and its
+/o/<n>?p=<product>, the tap; /ship-quote, shipping test prices. Sticker 000 is the stand-in seller S-00 and its
 tap shows the demo-order page, never WhatsApp. Static files come from
 dist/site/ when it exists, else web/. WP-14 adds the event logger.
 Run with: OFFLINE=1 uv run uvicorn server.app:app --port 8080
@@ -20,6 +20,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+import shipping
 from server import catalogue, order, ratelimit, registry, shop, visitor
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -186,6 +187,13 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
         code=code,
     )
     return page(shop.render_demo_order(n, shop.pick_lang(lang), message, gloss, code))
+
+
+@app.get("/ship-quote", response_class=HTMLResponse)
+async def ship_quote(town: str | None = None, city: str | None = None, kg: str | None = None) -> HTMLResponse:
+    """Shipping test prices from four carriers' sandboxes (see shipping/README.md)."""
+    html, status = await shipping.respond(town, city, kg, bundle_is_fixture())
+    return page(html, status)
 
 
 MEDIA_NAME = re.compile(r"^(voice\.(mp3|m4a|wav|ogg|webm|aac)|p[1-6]\.jpg)$")

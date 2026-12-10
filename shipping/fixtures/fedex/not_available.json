@@ -1,0 +1,14 @@
+{
+  "about": "Example response in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "transactionId": "example-transaction",
+    "errors": [
+      {
+        "code": "RATE.LOCATION.NOSERVICE",
+        "message": "FedEx does not serve this origin for the requested service."
+      }
+    ]
+  }
+}

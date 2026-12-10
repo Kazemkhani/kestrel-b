@@ -1,0 +1,69 @@
+{
+  "about": "Example response in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "RateResponse": {
+      "Response": {
+        "ResponseStatus": {
+          "Code": "1",
+          "Description": "Success"
+        }
+      },
+      "RatedShipment": [
+        {
+          "Service": {
+            "Code": "65",
+            "Description": ""
+          },
+          "BillingWeight": {
+            "UnitOfMeasurement": {
+              "Code": "KGS"
+            },
+            "Weight": "2.0"
+          },
+          "TotalCharges": {
+            "CurrencyCode": "AED",
+            "MonetaryValue": "52.50"
+          },
+          "TimeInTransit": {
+            "ServiceSummary": {
+              "Service": {
+                "Description": "UPS Saver"
+              },
+              "EstimatedArrival": {
+                "BusinessDaysInTransit": "2"
+              }
+            }
+          }
+        },
+        {
+          "Service": {
+            "Code": "07",
+            "Description": ""
+          },
+          "BillingWeight": {
+            "UnitOfMeasurement": {
+              "Code": "KGS"
+            },
+            "Weight": "2.0"
+          },
+          "TotalCharges": {
+            "CurrencyCode": "AED",
+            "MonetaryValue": "64.00"
+          },
+          "TimeInTransit": {
+            "ServiceSummary": {
+              "Service": {
+                "Description": "UPS Express"
+              },
+              "EstimatedArrival": {
+                "BusinessDaysInTransit": "1"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

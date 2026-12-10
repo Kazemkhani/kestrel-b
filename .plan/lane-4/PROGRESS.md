@@ -108,3 +108,21 @@ Open:
 - Issuance limits per network (how many cookies one network can get) belong at the Cloud Run edge once WP-04 deploys; the app keeps no IP address.
 - The not-counted record lives in server memory (ratelimit.not_counted()); WP-14 must write it into data/funnel.json, and WP-16 and WP-18 must show the line on the seller page and the evidence card.
 - No further rate-limit mechanisms in this package, as agreed with the coordinator.
+
+## Shipping test prices at /ship-quote (wp/shipping-quotes), 2026-12-10 10:30 UAE, Lane 4 (Syed)
+Verified (with proof):
+- `uv run pytest -q tests/shipping` -> 93 passed in 0.99s: each adapter (Aramex, DHL Express, FedEx, UPS) reads its ok and not-available examples, refuses unusable answers and foreign currencies, calls only its sandbox host over HTTPS and builds the documented request; the 5-second limit (a carrier sleeping 10 s times out at a 0.2 s test limit while the other answers, in under 1 s; an httpx ReadTimeout is a timeout); four 0.3 s carriers answer in under 0.9 s together; cache hit, expiry, size cap, timeouts and errors not kept; not available offline (Ghayathi) and from every sandbox; OFFLINE=1 never touches the network; distinctive fake keys absent from DEBUG logs, quotes and the page on success and on failure
+- the keys test first failed: httpx logged the DHL URL with the account number at INFO. Fixed with a filter on the httpx logger that writes REDACTED
+- `bash scripts/gates.sh` -> ALL GATES PASS (G9 NOT YET ON, as before)
+- page opened in Chrome at 390x844 and 1280x720 from the local server: zero console errors after adding the empty icon link the shop pages use, no request to another address, no sideways scroll; screenshot looked at
+Rejected:
+- A carrier SDK per carrier: four plain httpx adapters keep the request and parsing visible and need no new library.
+- Converting a USD price to AED: a foreign-currency answer is shown as "Could not get a test price".
+- Treating FedEx SERVICE.UNAVAILABLE.ERROR as not available: it is FedEx's outage code.
+Open:
+- No live sandbox call yet: no carrier keys. ws.dev.aramex.net did not answer within 12 s on 10 Dec 2026, so even Aramex's shared public test account could not be used. Every fixture is an example in the documented shape with an invented price, labelled `"recorded": null`; `uv run python -m shipping.record` replaces them once keys exist.
+- shipping/fixtures/coverage.json is stand-in data (FedEx not from Mezaira'a or Ghayathi, UPS not from Ghayathi), labelled on the page.
+- The Arabic on the page is a machine translation for a native speaker to check.
+- LIBRARIES.md did not exist in the repository; the library list is shipping/LIBRARIES.md (root files are Lane 1's).
+Commits: 4624e93..a3c0112
+Hand-off: 2026-12-10 10:30 TO LANE 1: /ship-quote merged into dev. Please add `/ship-quote` and `/ship-quote?town=ghayathi&city=dubai&kg=2` to scripts/routes.txt and the carrier variable names in shipping/README.md to .env.example.

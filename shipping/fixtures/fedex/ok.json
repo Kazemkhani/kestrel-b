@@ -1,0 +1,40 @@
+{
+  "about": "Example response in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "transactionId": "example-transaction",
+    "output": {
+      "rateReplyDetails": [
+        {
+          "serviceType": "FEDEX_DOMESTIC_PRIORITY",
+          "serviceName": "FedEx Domestic Priority",
+          "packagingType": "YOUR_PACKAGING",
+          "ratedShipmentDetails": [
+            {
+              "rateType": "ACCOUNT",
+              "ratedWeightMethod": "ACTUAL",
+              "totalNetCharge": 41.0,
+              "currency": "AED"
+            },
+            {
+              "rateType": "LIST",
+              "ratedWeightMethod": "ACTUAL",
+              "totalNetCharge": 44.5,
+              "currency": "AED"
+            }
+          ],
+          "operationalDetail": {
+            "transitTime": "ONE_DAY",
+            "maximumTransitTime": "TWO_DAYS"
+          },
+          "commit": {
+            "transitDays": {
+              "minimumTransitTime": "ONE_DAY"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
