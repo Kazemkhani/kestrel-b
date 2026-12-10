@@ -119,7 +119,7 @@ def price_html(price: dict, lang: str) -> str:
     s = strings(lang)
     none = price.get("value") is None
     lines = [f'<span class="price{" none" if none else ""}" data-test="price"><bdi>{esc(price_text(price, lang))}</bdi></span>']
-    if price.get("kind") == "simulated":
+    if price.get("kind") == "simulated" and not none:  # no value, nothing estimated
         lines.append(
             f'<span class="estimate">{esc(s["estimate"])} '
             f'<span lang="en" dir="ltr">{esc(price.get("assumption", ""))}</span></span>'

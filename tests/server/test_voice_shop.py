@@ -150,3 +150,40 @@ def test_after_approval_the_page_shows_her_entry_and_only_named_media(client, li
     assert client.get("/m/S-01/p2.jpg").status_code == 404
     assert client.get("/m/S-01/draft.json").status_code == 404
     assert client.get("/m/S-02/p1.jpg").status_code == 404
+
+
+def test_a_price_she_did_not_say_carries_no_estimate_line():
+    product = next(p for p in standin()["products"] if p["price"]["value"] is None)
+    html = shop.price_html(product["price"], "en")
+    assert "Price not stated by the seller: ask her" in html
+    assert "estimate:" not in html
+
+
+def test_media_of_a_seller_closed_in_the_registry_are_not_served(client, live):
+    draft, tmp = live
+    pipeline.publish(draft, approve=True, sha=draft["read_back_sha256"], private_dir=tmp / "private", work_dir=tmp / "work")
+    assert client.get("/m/S-01/p1.jpg").status_code == 200
+    reg = json.loads(Path(registry.os.environ["SILAH_REGISTRY_PATH"]).read_text(encoding="utf-8"))
+    reg["sellers"]["S-01"]["status"] = "closed"
+    Path(registry.os.environ["SILAH_REGISTRY_PATH"]).write_text(json.dumps(reg), encoding="utf-8")
+    registry.clear_cache()
+    assert client.get("/m/S-01/p1.jpg").status_code == 404
+    assert client.get("/s/014").text.count("closed") >= 1
+
+
+def test_media_fail_closed_when_the_registry_is_unavailable(client, live, monkeypatch):
+    draft, tmp = live
+    pipeline.publish(draft, approve=True, sha=draft["read_back_sha256"], private_dir=tmp / "private", work_dir=tmp / "work")
+
+    def unavailable(code):
+        raise registry.RegistryUnavailable("test")
+
+    monkeypatch.setattr(registry, "status_for", unavailable)
+    assert client.get("/m/S-01/p1.jpg").status_code == 404
+
+
+def test_media_have_a_short_private_cache_lifetime(client, live):
+    draft, tmp = live
+    pipeline.publish(draft, approve=True, sha=draft["read_back_sha256"], private_dir=tmp / "private", work_dir=tmp / "work")
+    r = client.get("/m/S-01/p1.jpg")
+    assert r.headers["cache-control"] == "private, max-age=300"

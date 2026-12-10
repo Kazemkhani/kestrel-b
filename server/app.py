@@ -194,9 +194,16 @@ MEDIA_TYPES = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav", "ogg
 
 @app.get("/m/{code}/{name}")
 def media(code: str, name: str) -> Response:
-    """A live seller's approved media (docs/CONTRACT.md section 3): served only while her
-    entry is open and names the file; her voice note only if voice_playable is true."""
+    """A live seller's approved media (docs/CONTRACT.md section 3): served only while the
+    registry and her entry both say open (the shop page's own gate) and her entry names
+    the file; her voice note only if voice_playable is true. Fails closed: 404 when the
+    registry cannot be read. A short private cache, so closing her shop takes effect soon."""
     if not catalogue.SELLER_CODE.match(code) or not MEDIA_NAME.match(name):
+        return Response(status_code=404)
+    try:
+        if registry.status_for(code) != "open":
+            return Response(status_code=404)
+    except registry.RegistryUnavailable:
         return Response(status_code=404)
     seller = catalogue.seller(code)
     if not seller or seller.get("status") != "open":
@@ -210,7 +217,7 @@ def media(code: str, name: str) -> Response:
     body = catalogue.media(code, name)
     if body is None:
         return Response(status_code=404)
-    return Response(body, media_type=MEDIA_TYPES[name.rsplit(".", 1)[1]], headers={"Cache-Control": "public, max-age=300"})
+    return Response(body, media_type=MEDIA_TYPES[name.rsplit(".", 1)[1]], headers={"Cache-Control": "private, max-age=300"})
 
 
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")
