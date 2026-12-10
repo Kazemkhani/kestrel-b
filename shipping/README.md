@@ -1,6 +1,6 @@
 # shipping/: shipping test prices at /ship-quote
 
-A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks where the parcel goes (a UAE city, or a main city in Saudi Arabia, Oman, Qatar, Bahrain or Kuwait) and a weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town". English at `/ship-quote`, Arabic (a whole right-to-left page) at `/ship-quote?lang=ar`.
+A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks where the parcel goes (a UAE city, or a main city in Saudi Arabia, Oman, Qatar, Bahrain or Kuwait) and a weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town". English at `/ship-quote`, Arabic (a whole right-to-left page) at `/ship-quote?lang=ar`. Prices appear only after the visitor presses "Get test prices" (the button sends `go=1`); a link with `town`, `city` and `kg` but no `go`, such as the home page's, only fills in the form.
 
 The page wears the Silah brand (`docs/DESIGN.md`): the title on a Sand Light field stitched like the felt sticker, a plain form with weight chips, and the prices on the same parcel tag the home page's step 6 shows. The shop links to it from "How she delivers", starting from her town when it is one of the four.
 
@@ -11,8 +11,8 @@ Silah does not book, carry or take payment for parcels. These prices come from e
 ```
 OFFLINE=1 uv run uvicorn server.app:app --port 8080
 # open http://localhost:8080/ship-quote
-# or  http://localhost:8080/ship-quote?town=ghayathi&city=dubai&kg=2
-# or  http://localhost:8080/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar
+# or  http://localhost:8080/ship-quote?town=ghayathi&city=dubai&kg=2&go=1
+# or  http://localhost:8080/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar&go=1
 uv run pytest -q tests/shipping
 ```
 
@@ -82,4 +82,4 @@ Then run `bash scripts/gates.sh` (G1 checks the new file for keys and phone-shap
 - The endpoint shapes follow each carrier's published documentation; the first live call per carrier should be checked against the adapter's tests.
 - The Arabic on the page, and the "What delivery costs" link in the shop's seven languages, are machine translations, not yet checked by native speakers.
 - Whether each carrier's sandbox quotes a Gulf destination with these request shapes is untested until there are keys.
-- For Lane 1: add the carrier variable names above to `.env.example`, and `/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar` to `scripts/routes.txt` (G6).
+- For Lane 1: add the carrier variable names above to `.env.example`, and `/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar&go=1` to `scripts/routes.txt` (G6).

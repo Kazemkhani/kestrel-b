@@ -184,10 +184,15 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
 
 @app.get("/ship-quote", response_class=HTMLResponse)
 async def ship_quote(
-    town: str | None = None, city: str | None = None, kg: str | None = None, lang: str | None = None
+    town: str | None = None,
+    city: str | None = None,
+    kg: str | None = None,
+    lang: str | None = None,
+    go: str | None = None,
 ) -> HTMLResponse:
-    """Shipping test prices from four carriers' sandboxes, English or Arabic (see shipping/README.md)."""
-    html, status = await shipping.respond(town, city, kg, bundle_is_fixture(), lang)
+    """Shipping test prices from four carriers' sandboxes, English or Arabic, once the visitor presses the
+    button (go=1); a link without go only fills in the form (see shipping/README.md)."""
+    html, status = await shipping.respond(town, city, kg, bundle_is_fixture(), lang, go)
     return page(html, status)
 
 
