@@ -24,6 +24,7 @@ MOTION_SWITCH = (
     "(document.documentElement)</script>"
 )
 STYLES = (
+    '<link rel="preload" href="/shop/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>'
     '<link rel="stylesheet" href="/shop/brand/brand.css"><link rel="stylesheet" href="/shop/shop.css">' + MOTION_SWITCH
 )
 

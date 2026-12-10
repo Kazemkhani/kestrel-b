@@ -137,26 +137,46 @@ def events(w: dict, sources: dict) -> str:
     return "".join(out)
 
 
-def goals(w: dict, sources: dict) -> str:
-    """The national and regional goals Silah serves, and a leader's words, each with its source. Empty until the
-    story brief's sourced lines are added to home.json ("goals", "leader"); never invented."""
-    parts = []
-    items = w.get("goals") or []
-    if items:
-        lis = "".join(
-            f'<li><b>{esc(g["name"])}</b>{esc(g["line"])} <a href="{attr(g["source"])}" rel="noopener" '
-            f'target="_blank">{esc(g["source_name"])}</a></li>'
-            for g in items
+def leader_card(lang: str, all_words: dict) -> str:
+    """The leader's words on a plain card: text only, credited, with its source. Never a photograph and never an
+    illustrated or animated likeness (tatweer/story/STORY-BRIEF.md section 6). The English is verbatim from the
+    WAM release; on the Arabic page our working translation comes first, labelled as ours, then the original."""
+    leader, sources, w = all_words["leader"], all_words["sources"], all_words[lang]
+    original = f'<blockquote class="q-text" lang="en" dir="ltr">“{esc(leader["quote"])}”</blockquote>'
+    if lang == "ar":
+        body = (
+            f'<blockquote class="q-text" lang="ar" dir="rtl">{esc(leader["translation_ar"])}</blockquote>'
+            f'<p class="q-note">{esc(leader["translation_note_ar"])}</p>'
+            + original.replace('class="q-text"', 'class="q-text q-original"', 1)
         )
-        parts.append(f'<ul class="why-goals rv" data-test="goals">{lis}</ul>')
-    leader = w.get("leader")
-    if leader:
-        parts.append(
-            f'<figure class="leader rv" data-test="leader"><blockquote>{esc(leader["quote"])}</blockquote>'
-            f'<figcaption>{esc(leader["who"])}, <a href="{attr(leader["source"])}" rel="noopener" target="_blank">'
-            f"{esc(leader['source_name'])}</a></figcaption></figure>"
+        who, when, source = leader["who_ar"], leader["occasion_ar"], leader["source_ar"]
+    else:
+        body = original
+        who, when, source = leader["who_en"], leader["occasion_en"], leader["source_en"]
+    return (
+        f'<figure class="quote-card rv" data-test="leader"><p class="q-kicker">{esc(w["leader_kicker"])}</p>{body}'
+        f'<figcaption><span class="q-who">{esc(who)}</span><span class="q-when">{esc(when)}</span>'
+        f'<a href="{attr(sources["leader"])}" rel="noopener" target="_blank">{esc(source)}</a></figcaption></figure>'
+    )
+
+
+def goals(lang: str, all_words: dict) -> str:
+    """The three programmes Silah serves, each goal copied verbatim from its source, with the brief's guardrail:
+    Silah serves a goal, it is never part of, endorsed by or delivering a programme."""
+    w, sources = all_words[lang], all_words["sources"]
+    cards = []
+    for g in all_words["goals"]:
+        cards.append(
+            f'<li><b lang="en" dir="ltr">{esc(g["name"])}</b><span class="g-owner">{esc(g["owner_" + lang])}</span>'
+            f'<span class="g-goal"><span class="g-label">{esc(w["goal_label"])}</span> '
+            f'<span lang="en" dir="ltr">{esc(g["goal"])}</span></span>'
+            f'<span class="g-serve"><span class="g-label">{esc(w["serve_label"])}</span> {esc(g["serve_" + lang])}</span>'
+            f'<a href="{attr(sources[g["key"]])}" rel="noopener" target="_blank">{esc(w["source_word"])}</a></li>'
         )
-    return "".join(parts)
+    return (
+        f'<div class="goals rv" data-test="goals"><h3 class="display goals-h">{esc(w["goals_h"])}</h3>'
+        f'<ul class="why-goals">{"".join(cards)}</ul><p class="goals-rule">{esc(w["goals_rule"])}</p></div>'
+    )
 
 
 def about(w: dict, sources: dict, lang: str) -> str:
@@ -211,7 +231,10 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "ship_rows": ship_rows(w),
         "ai_heard_gloss": f'<span class="heard-gloss" lang="en" dir="ltr">{esc(gloss_heard)}</span>' if gloss_heard else "",
         "events": events(w, sources),
-        "why_goals": goals(w, sources),
+        "leader": leader_card(lang, all_words),
+        "why_goals": goals(lang, all_words),
+        "src_hotels": attr(sources["hotels"]),
+        "src_keep": attr(sources["keep"]),
         "src_visitors": attr(sources["visitors"]),
         "src_dalma": attr(sources["dalma"]),
         "about": about(w, sources, lang),

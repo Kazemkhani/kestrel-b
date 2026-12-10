@@ -10,13 +10,6 @@
     <meta name="theme-color" content="#f7f3ec" />
     <link rel="icon" href="data:," />
     <title>{{title}}</title>
-    <link
-      rel="preload"
-      href="/shop/fonts/rubik-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
     {{styles}}
     <script src="/shop/vendor/motion-14.14.0.js" defer></script>
     <script src="/shop/story.js" defer></script>
@@ -90,7 +83,11 @@
             <figure class="pic car" role="img" aria-label="{{alt_car}}">
               <span class="car-frames" data-frames="8"></span>
             </figure>
-            <div class="words"><p class="line display">{{pain_drive}}</p></div>
+            <div class="words">
+              <p class="line display">{{pain_drive}}</p>
+              <p class="line-sub" data-test="hotels">{{pain_hotels}}</p>
+              <a class="source-link" href="{{src_hotels}}" rel="noopener" target="_blank">{{pain_hotels_source}}</a>
+            </div>
           </div>
           <div class="panel" data-beat="2">
             <figure class="pic quiet">
@@ -111,6 +108,8 @@
             <div class="words">
               <p class="line display">{{pain_end}}</p>
               <p class="line-sub">{{pain_loss}}</p>
+              <p class="line-sub keep" data-test="keep">{{pain_keep}}</p>
+              <a class="source-link" href="{{src_keep}}" rel="noopener" target="_blank">{{pain_keep_source}}</a>
             </div>
           </div>
         </div>
@@ -345,12 +344,13 @@
         aria-labelledby="why-h"
       >
         <p class="kicker">{{why_kicker}}</p>
+        {{leader}}
+        {{why_goals}}
         <h2 class="display rv" id="why-h">{{why_h}}</h2>
         <ol class="season rv" data-test="season">
           {{events}}
         </ol>
         <p class="why-sub rv">{{why_sub}}</p>
-        {{why_goals}}
         <p class="why-quote rv">
           <a href="{{src_dalma}}" rel="noopener" target="_blank"
             >{{why_dalma}}</a

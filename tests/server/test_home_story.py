@@ -158,3 +158,44 @@ def test_the_brand_can_be_swapped_in_one_folder():
     assert "--accent:" in tokens and "--font-display:" in tokens and "--frame:" in tokens
     shop_css = (ROOT / "web" / "shop" / "shop.css").read_text(encoding="utf-8")
     assert not re.search(r"#486e4e|#3d5f43", shop_css, re.I), "the accent is named only in brand.css"
+
+
+BRIEF_QUOTE = (
+    "We look forward to the stations making the region's destinations more accessible and enabling more visitors to "
+    "discover all that Al Dhafra has to offer. In doing so, they will support tourism and economic activity, "
+    "strengthen local businesses, and create new business and employment opportunities for the people of the region."
+)
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_the_leaders_words_are_a_text_card_verbatim_credited_and_sourced(client, lang):
+    """STORY-BRIEF.md: a quote card, text only; never a photograph or a drawn or animated likeness."""
+    r = client.get(f"/?lang={lang}")
+    card = re.search(r'<figure class="quote-card[^"]*" data-test="leader">(.*?)</figure>', r.text, re.S).group(1)
+    assert BRIEF_QUOTE.replace("'", "&#x27;") in card or BRIEF_QUOTE in card
+    assert "<img" not in card and "<svg" not in card
+    assert 'href="https://www.wam.ae/en/article/c3gt6ne-hamdan-bin-zayed-inaugurates-etihad-rail%E2%80%99s-liwa"' in card
+    assert "27" in card and "2026" in card
+    if lang == "ar":
+        assert "ترجمة عمل من فريق Visionary" in card  # our translation, labelled, never passed off as his Arabic
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_the_three_programmes_are_served_never_joined(client, lang):
+    r = client.get(f"/?lang={lang}")
+    block = re.search(r'data-test="goals">(.*?)</div>', r.text, re.S).group(1)
+    assert block.count("<li>") == 3
+    sources = home.words()["sources"]
+    for key in ("maan", "families", "tourism"):
+        assert sources[key] in block
+    assert "“train and qualify 1,000 entrepreneurs from Emirati families over a period of five years”" in block
+    for never in ("part of the", "endorsed", "delivering", "in partnership"):
+        assert never not in block.lower().replace("not part of these programmes", "")
+
+
+def test_the_pain_lines_carry_their_sources(client):
+    r = client.get("/")
+    sources = home.words()["sources"]
+    assert "Al Dhafra&#x27;s hotels hosted 147,900 guests in all of 2025." in r.text or "Al Dhafra's hotels hosted 147,900 guests in all of 2025." in r.text
+    assert "Winning a new customer costs five to 25 times more than keeping one." in r.text
+    assert f'href="{sources["hotels"]}"' in r.text and f'href="{sources["keep"]}"' in r.text
