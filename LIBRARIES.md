@@ -17,6 +17,8 @@ The organisers asked every team to list the libraries it used. Every library her
 | google-cloud-storage      | 3.18.0  | Apache-2.0   | The deploy's registry and media                                         |
 | google-cloud-texttospeech | 2.38.0  | Apache-2.0   | Listed as a text-to-speech fallback                                     |
 
+The shipping test prices at `/ship-quote` list their own in `shipping/LIBRARIES.md`.
+
 Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with Chromium for the browser gates).
 
 ## Fonts (in `web/shop/fonts/`, each with its licence file)
