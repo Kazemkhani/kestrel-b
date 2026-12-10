@@ -12,6 +12,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY server/ server/
+COPY shipping/ shipping/
 COPY contract/ contract/
 COPY funnel/ funnel/
 COPY web/ web/
