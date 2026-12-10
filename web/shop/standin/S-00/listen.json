@@ -1,0 +1,43 @@
+{
+  "fixture": true,
+  "languages": {
+    "ar": {
+      "characters": 339,
+      "file": "listen-ar.mp3",
+      "text_sha256": "06bdc5f3041e56e34d78b282099b68eb08205ce52cd3188406e2542095de90f5"
+    },
+    "en": {
+      "characters": 453,
+      "file": "listen-en.mp3",
+      "text_sha256": "adf0ce555f53bf19dc994292efbc55718d81807b898b14c470b4a07171ffd107"
+    },
+    "hi": {
+      "characters": 443,
+      "file": "listen-hi.mp3",
+      "text_sha256": "ad1f9c879fd652cd1ef1b0e4a54e3cc4e02276630fe05ff43bb3cef6bd5a5b89"
+    },
+    "ml": {
+      "characters": 537,
+      "file": "listen-ml.mp3",
+      "text_sha256": "a97a3377c26c56db187d4682665a88a3d976af152eed8dc43bef3297a75d79e6"
+    },
+    "ru": {
+      "characters": 479,
+      "file": "listen-ru.mp3",
+      "text_sha256": "45dfd6efbd94c6ebfbffff9b7dbdd8a5f35967ee62aa45aa239f549bdcc9ee71"
+    },
+    "ur": {
+      "characters": 442,
+      "file": "listen-ur.mp3",
+      "text_sha256": "849a2f80b0106051b3660159a1e011f92cc962a4b2b5999898d7a7d2f9a916ef"
+    },
+    "zh": {
+      "characters": 172,
+      "file": "listen-zh.mp3",
+      "text_sha256": "b5ee41dcfa20826f9c29bb8b7ffd172fc3faf6f869dafd89678f69d36c35c287"
+    }
+  },
+  "model": "eleven_v4",
+  "note": "STAND-IN: the stand-in shop page read aloud by a machine voice. Not a seller's voice.",
+  "voice": "River (ElevenLabs premade voice)"
+}

@@ -209,3 +209,34 @@ blockquote {
 }
 
 .foot p { margin: 4px 0; }
+
+/* Seven languages: wrap the switch on a phone. */
+.langs { flex-wrap: wrap; justify-content: flex-start; }
+
+.voice, .listen {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.voice h2 { margin-top: 0; }
+.voice audio { width: 100%; margin-top: 6px; }
+
+.listen-button {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.listen-button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.listen .small { display: block; margin-top: 6px; }
+.price.none { font-size: 15px; font-weight: 600; color: var(--muted); }

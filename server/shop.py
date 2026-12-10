@@ -2,12 +2,16 @@
 
 Templates live in web/shop/ (index.html, demo-order.html, notice.html) with
 {{slot}} markers; interface strings in web/shop/i18n/<lang>.json. Every value
-from a catalogue is escaped. Unit 1 offers Arabic and English; WP-13 unit 2
-adds hi, ur, ml and tl.
+from a catalogue is escaped. Seven visitor languages (ar, en, hi, ur, ml, ru,
+zh); ar and ur are right to left (their i18n file says dir rtl). Every string
+and translation not checked by a native speaker carries the machine-translation
+note. The "listen" audio is pre-generated and committed next to the stand-in
+(web/shop/standin/<code>/listen.json); the page never calls a provider.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from functools import lru_cache
@@ -16,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = ROOT / "web" / "shop"
-LANGS = ("en", "ar")
+LANGS = ("ar", "en", "hi", "ur", "ml", "ru", "zh")
 def esc(text: str) -> str:
     """Escape text for an element's content (quotes need no escaping there)."""
     return escape(text, quote=False)
@@ -61,20 +65,26 @@ def band(show: bool) -> str:
     )
 
 
-def footer() -> str:
+def footer(lang: str = "en") -> str:
     en, ar = strings("en"), strings("ar")
+    extra = ""
+    if lang not in ("en", "ar"):
+        s = strings(lang)
+        extra = f'<p lang="{lang}" dir="{s["dir"]}">{esc(s["footer"])}</p>'
     return (
         '<footer class="foot">'
         f'<p lang="en" dir="ltr">{esc(en["footer"])}</p>'
         f'<p lang="ar" dir="rtl">{esc(ar["footer"])}</p>'
+        f"{extra}"
         "</footer>"
     )
 
 
-def notes(lang: str, standin: bool) -> str:
+def notes(lang: str, standin: bool, seller: dict | None = None) -> str:
     s = strings(lang)
     parts = []
-    if s.get("machine_translated") and not s.get("checked_by_role"):
+    translated = lang in ((seller or {}).get("machine_translated_languages") or [])
+    if (s.get("machine_translated") and not s.get("checked_by_role")) or translated:
         en_note = strings("en")["mt_note"]
         parts.append(
             f'<p class="mt" data-test="mt-note"><span lang="en" dir="ltr">{esc(en_note)}</span> '
@@ -98,13 +108,17 @@ def number_text(value: float) -> str:
     return f"{value:g}"
 
 
-def price_html(price: dict, lang: str) -> str:
+def price_text(price: dict, lang: str) -> str:
     s = strings(lang)
     if price.get("value") is None:
-        main = esc(price.get("why_missing", ""))
-    else:
-        main = f"{number_text(price['value'])} {esc(s['currency'])}"
-    lines = [f'<span class="price" data-test="price"><bdi>{main}</bdi></span>']
+        return s["price_not_stated"]
+    return f"{number_text(price['value'])} {s['currency']}"
+
+
+def price_html(price: dict, lang: str) -> str:
+    s = strings(lang)
+    none = price.get("value") is None
+    lines = [f'<span class="price{" none" if none else ""}" data-test="price"><bdi>{esc(price_text(price, lang))}</bdi></span>']
     if price.get("kind") == "simulated":
         lines.append(
             f'<span class="estimate">{esc(s["estimate"])} '
@@ -117,11 +131,82 @@ def price_html(price: dict, lang: str) -> str:
     return "\n".join(lines)
 
 
+def pick(texts: dict | None, lang: str) -> str:
+    """The text in the visitor's language, else English, else Arabic, else nothing."""
+    texts = texts or {}
+    return texts.get(lang) or texts.get("en") or texts.get("ar") or ""
+
+
+def product_name(product: dict, lang: str) -> str:
+    return pick(product.get("names"), lang) or product["product_id"]
+
+
+def product_unit(product: dict, lang: str) -> str:
+    return pick(product.get("unit_label"), lang)
+
+
+def listen_text(seller: dict, lang: str) -> str:
+    """The page's words, read aloud by the "listen" audio. A change here makes the
+    committed audio stale, and the page then hides the button (tests catch it)."""
+    s = strings(lang)
+    lines = [s["listen_intro"], pick(seller.get("stall_name"), lang) + "."]
+    about = pick(seller.get("description") or seller.get("intro"), lang)
+    if about:
+        lines.append(about)
+    comma = {"ar": "، ", "ur": "، ", "zh": "，"}.get(lang, ", ")
+    for product in seller.get("products", []):
+        unit = product_unit(product, lang)
+        lines.append(f"{product_name(product, lang)}{comma + unit if unit else ''}: {price_text(product['price'], lang)}.")
+    delivery = pick(seller.get("delivery"), lang)
+    if delivery:
+        lines.append(f"{s['delivery_heading']}: {delivery}")
+    lines.append(s["connects"])
+    return "\n".join(lines)
+
+
+def listen_manifest(seller: dict) -> tuple[str, dict]:
+    """(site folder, manifest) of the pre-generated listen audio for a stand-in seller, or ("", {})."""
+    folder = f"shop/standin/{seller.get('seller_code', '')}"
+    path = SHOP.parent / folder / "listen.json"
+    if not path.is_file():
+        return "", {}
+    return folder, json.loads(path.read_text(encoding="utf-8"))
+
+
+def listen_html(seller: dict, lang: str) -> str:
+    folder, manifest = listen_manifest(seller)
+    entry = manifest.get("languages", {}).get(lang)
+    if not entry or entry.get("text_sha256") != hashlib.sha256(listen_text(seller, lang).encode("utf-8")).hexdigest():
+        return ""  # no audio, or audio of older words: never play something the page no longer says
+    s = strings(lang)
+    src = f"/{folder}/{entry['file']}"
+    return (
+        '<section class="listen" data-test="listen">'
+        f'<button type="button" class="listen-button" data-test="listen-button" aria-pressed="false" data-src="{escape(src)}">'
+        f"{esc(s['listen_button'])}</button>"
+        f'<audio preload="none" src="{escape(src)}" data-test="listen-audio"></audio>'
+        f'<span class="small">{esc(s["listen_label"])}</span>'
+        "</section>"
+    )
+
+
+def voice_html(seller: dict, lang: str, standin: bool) -> str:
+    if not (seller.get("voice_playable") is True and seller.get("voice_note")):
+        return ""  # she did not agree that visitors may hear her voice: her words show as text only
+    s = strings(lang)
+    label = s["voice_label_standin"] if standin else s["voice_label_seller"]
+    return (
+        '<section class="voice" data-test="voice">'
+        f"<h2>{esc(s['voice_heading'])}</h2>"
+        f'<p class="small">{esc(label)}</p>'
+        f'<audio controls preload="none" src="/{escape(seller["voice_note"])}" data-test="voice-audio" lang="ar"></audio>'
+        "</section>"
+    )
+
+
 def product_html(product: dict, lang: str, checked: bool) -> str:
     s = strings(lang)
-    names, units = product.get("names", {}), product.get("unit_label", {})
-    name = names.get(lang) or names.get("en") or product["product_id"]
-    unit = units.get(lang) or units.get("en") or ""
+    name, unit = product_name(product, lang), product_unit(product, lang)
     if product.get("photo"):
         photo = f'<img class="photo" src="/{escape(product["photo"])}" alt="{escape(name)}">'
     else:
@@ -140,9 +225,11 @@ def product_html(product: dict, lang: str, checked: bool) -> str:
 
 def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
     s = strings(lang)
-    intro = seller.get("intro_ar") if lang == "ar" else seller.get("intro_en") or seller.get("intro_ar")
-    words_note = s["words_note"] if lang == "ar" else strings("en")["words_note"]
-    delivery = (seller.get("delivery") or {}).get(lang) or (seller.get("delivery") or {}).get("en", "")
+    standin = sticker == "000"
+    about = pick(seller.get("description") or seller.get("intro"), lang)
+    if not about:  # an entry from before voice to shop
+        about = seller.get("intro_ar") if lang == "ar" else seller.get("intro_en") or seller.get("intro_ar") or ""
+    words_note = s["about_note_standin"] if standin else s["words_note"]
     market = seller.get("market", {})
     products = seller.get("products", [])
     return fill(
@@ -150,24 +237,26 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
         {
             "lang": lang,
             "dir": s["dir"],
-            "title": esc(f"{s['title']}: {seller.get('stall_name', {}).get(lang, '')}"),
+            "title": esc(f"{s['title']}: {pick(seller.get('stall_name'), lang)}"),
             "band": band(fixture),
             "lang_links": lang_links(f"/s/{sticker}", lang),
-            "notes": notes(lang, sticker == "000"),
-            "stall_name": esc(seller.get("stall_name", {}).get(lang) or seller.get("stall_name", {}).get("en", "")),
-            "market": esc(market.get("name_ar") if lang == "ar" else market.get("name_en", "")),
+            "notes": notes(lang, standin, seller),
+            "stall_name": esc(pick(seller.get("stall_name"), lang)),
+            "market": esc(market.get("name_ar") if lang in ("ar", "ur") else market.get("name_en", "")),
+            "listen": listen_html(seller, lang) if standin else "",
             "words_heading": esc(s["words_heading"]),
             "words_note": esc(words_note),
-            "intro": esc(intro or ""),
+            "intro": esc(about),
+            "voice": voice_html(seller, lang, standin),
             "order_action": f"/o/{sticker}",
             "choose": esc(s["choose"]),
             "products": "\n".join(product_html(p, lang, i == 0) for i, p in enumerate(products)),
             "order_button": esc(s["order_button"]),
             "delivery_heading": esc(s["delivery_heading"]),
-            "delivery": esc(s["quote_open"] + delivery + s["quote_close"]),
+            "delivery": esc(s["quote_open"] + pick(seller.get("delivery"), lang) + s["quote_close"]),
             "her_words_mark": esc(s["her_words_mark"]),
             "connects": esc(s["connects"]),
-            "footer": footer(),
+            "footer": footer(lang),
         },
     )
 

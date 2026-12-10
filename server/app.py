@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from server import catalogue, order, ratelimit, registry, shop, visitor
@@ -174,17 +175,42 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
         order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
     message = order.message_ar(
         market=seller["market"]["name_ar"],
-        product=product["names"]["ar"],
-        unit=product["unit_label"]["ar"],
+        product=shop.product_name(product, "ar"),
+        unit=(product.get("unit_label") or {}).get("ar", ""),
         code=code,
     )
     gloss = order.gloss_en(
         market=seller["market"]["name_en"],
-        product=product["names"]["en"],
-        unit=product["unit_label"]["en"],
+        product=shop.product_name(product, "en"),
+        unit=(product.get("unit_label") or {}).get("en", ""),
         code=code,
     )
     return page(shop.render_demo_order(n, shop.pick_lang(lang), message, gloss, code))
+
+
+MEDIA_NAME = re.compile(r"^(voice\.(mp3|m4a|wav|ogg|webm|aac)|p[1-6]\.jpg)$")
+MEDIA_TYPES = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav", "ogg": "audio/ogg", "webm": "audio/webm", "aac": "audio/aac", "jpg": "image/jpeg"}
+
+
+@app.get("/m/{code}/{name}")
+def media(code: str, name: str) -> Response:
+    """A live seller's approved media (docs/CONTRACT.md section 3): served only while her
+    entry is open and names the file; her voice note only if voice_playable is true."""
+    if not catalogue.SELLER_CODE.match(code) or not MEDIA_NAME.match(name):
+        return Response(status_code=404)
+    seller = catalogue.seller(code)
+    if not seller or seller.get("status") != "open":
+        return Response(status_code=404)
+    path = f"m/{code}/{name}"
+    named = {p.get("photo") for p in seller.get("products", [])}
+    if seller.get("voice_playable") is True:
+        named.add(seller.get("voice_note"))
+    if path not in named:
+        return Response(status_code=404)
+    body = catalogue.media(code, name)
+    if body is None:
+        return Response(status_code=404)
+    return Response(body, media_type=MEDIA_TYPES[name.rsplit(".", 1)[1]], headers={"Cache-Control": "public, max-age=300"})
 
 
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")

@@ -4,5 +4,14 @@
 # WP-13 unit 1 (Lane 4): the stand-in shop and its demo-order page
 /s/000
 /s/000?lang=ar
-/o/000?p=dates-1kg
-/o/000?p=dates-1kg&lang=ar
+/o/000?p=khalas-dates
+/o/000?p=khalas-dates&lang=ar
+# Voice to shop (Lane 1, 10 Dec): the stand-in in all seven languages, a product with no price or unit, her voice clip
+/s/000?lang=en
+/s/000?lang=hi
+/s/000?lang=ur
+/s/000?lang=ml
+/s/000?lang=ru
+/s/000?lang=zh
+/o/000?p=luqaimat&lang=ar
+/shop/standin/S-00/voice.mp3

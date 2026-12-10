@@ -62,6 +62,8 @@ def make_order_code(seller_code: str, rng=None, store: bool = True) -> str:
 
 def _fill(name: str, **slots: str) -> str:
     text = (TEMPLATES / name).read_text(encoding="utf-8").strip()
+    if not slots.get("unit"):  # the seller said no unit: drop it rather than leave an empty slot
+        text = text.replace("، {unit}", "").replace(", {unit}", "")
     return text.format(**slots)
 
 

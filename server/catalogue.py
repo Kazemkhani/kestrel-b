@@ -70,3 +70,17 @@ def seller(code: str) -> dict | None:
         found = _from_data(code)
     _cache[code] = (now, found)
     return found
+
+
+def media(code: str, name: str) -> bytes | None:
+    """One of a live seller's media files: private/media/<code>/ on a laptop, else the private bucket."""
+    if os.environ.get("OFFLINE") == "1":
+        path = PRIVATE / "media" / code / name
+        return path.read_bytes() if path.is_file() else None
+    bucket = os.environ.get("SILAH_PRIVATE_BUCKET")
+    if not bucket:
+        return None
+    from google.cloud import storage  # imported only when the cloud is used
+
+    blob = storage.Client().bucket(bucket).blob(f"media/{code}/{name}")
+    return blob.download_as_bytes() if blob.exists() else None

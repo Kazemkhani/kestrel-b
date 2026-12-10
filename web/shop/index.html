@@ -12,17 +12,19 @@
 <body>
 {{band}}
 <main class="page" data-test="shop">
-<nav class="langs" aria-label="Language">{{lang_links}}</nav>
+<nav class="langs" aria-label="Language" data-test="langs">{{lang_links}}</nav>
 {{notes}}
 <header class="stall">
-<h1>{{stall_name}}</h1>
+<h1 data-test="stall-name">{{stall_name}}</h1>
 <p class="market">{{market}}</p>
 </header>
+{{listen}}
 <section class="words">
 <h2>{{words_heading}}</h2>
 <p class="small">{{words_note}}</p>
-<blockquote>{{intro}}</blockquote>
+<blockquote data-test="description">{{intro}}</blockquote>
 </section>
+{{voice}}
 <form class="order" action="{{order_action}}" method="get" data-test="order-form">
 <h2>{{choose}}</h2>
 {{products}}
@@ -31,7 +33,7 @@
 </form>
 <section class="delivery">
 <h2>{{delivery_heading}}</h2>
-<p>{{delivery}} <span class="small">{{her_words_mark}}</span></p>
+<p data-test="delivery">{{delivery}} <span class="small">{{her_words_mark}}</span></p>
 </section>
 <p class="connects">{{connects}}</p>
 </main>

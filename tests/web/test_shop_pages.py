@@ -68,7 +68,7 @@ def open_page(browser, base, width, height, locale="en-GB"):
 
 
 @pytest.mark.parametrize("width,height", VIEWPORTS)
-@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("lang", ["en", "ar", "hi", "ur", "ml", "ru", "zh"])
 def test_shop_page_shows_the_band_and_the_button(browser, base, width, height, lang):
     context, page, problems = open_page(browser, base, width, height)
     page.goto(f"{base}/s/000?lang={lang}")
@@ -79,12 +79,14 @@ def test_shop_page_shows_the_band_and_the_button(browser, base, width, height, l
     assert box["height"] >= 16
     assert float(band.evaluate("e => getComputedStyle(e).fontSize").rstrip("px")) >= 16
     assert page.locator("[data-test=order-button]").is_visible()
-    assert page.locator("[data-test=price]").count() == 2
+    assert page.locator("[data-test=price]").count() == 3
     estimate_px = page.locator(".estimate").first.evaluate("e => getComputedStyle(e).fontSize")
     assert float(estimate_px.rstrip("px")) >= 14
-    assert page.locator("html").get_attribute("dir") == ("rtl" if lang == "ar" else "ltr")
-    if lang == "ar":
+    assert page.locator("html").get_attribute("dir") == ("rtl" if lang in ("ar", "ur") else "ltr")
+    if lang != "en":
         assert page.locator("[data-test=mt-note]").is_visible()
+    assert page.locator("[data-test=voice-audio]").count() == 1
+    assert page.locator("[data-test=listen-button]").is_visible()
     no_sideways_scroll = page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert no_sideways_scroll
     assert problems == []

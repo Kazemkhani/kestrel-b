@@ -36,10 +36,10 @@ def test_s_000_answers_with_the_stand_in_band(client):
 def test_s_000_in_english_shows_prices_as_labelled_estimates(client):
     r = client.get("/s/000?lang=en")
     assert 'lang="en"' in r.text
-    assert "Stall S-00, stand-in market" in r.text
-    assert "30 AED" in r.text
+    assert "Stall S-00" in r.text
+    assert "35 AED" in r.text
     assert "estimate:" in r.text
-    assert "STAND-IN: invented, not stated by any seller" in r.text
+    assert "STAND-IN:" in r.text
     assert "Silah connects you with the seller. It does not sell, deliver or take payment." in r.text
     assert "Student prototype for the Tatweer Hackathon, Edition 2." in r.text
 
@@ -65,7 +65,7 @@ def test_page_holds_no_long_digit_run(client):
 
 
 def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
-    r = client.get("/o/000?p=dates-1kg", follow_redirects=False)
+    r = client.get("/o/000?p=khalas-dates", follow_redirects=False)
     assert r.status_code == 200
     assert "wa.me" not in r.text
     assert BAND in r.text
@@ -104,12 +104,12 @@ def test_closed_seller_shows_closed_never_another_seller(client):
 def test_bound_sticker_reads_the_catalogue(client):
     r = client.get("/s/001")
     assert r.status_code == 200
-    assert "Stall S-00, stand-in market" in r.text
+    assert "Stall S-00" in r.text
     assert 'action="/o/001"' in r.text
 
 
 def test_real_sticker_order_is_not_switched_on_in_unit_1(client):
-    r = client.get("/o/001?p=dates-1kg", follow_redirects=False)
+    r = client.get("/o/001?p=khalas-dates", follow_redirects=False)
     assert r.status_code == 503
     assert "wa.me" not in r.text
     assert "971000000000" not in r.text
@@ -126,7 +126,7 @@ def test_order_page_still_shows_the_arabic_text_if_code_generation_fails(client,
         raise RuntimeError("no code")
 
     monkeypatch.setattr(order, "make_order_code", broken)
-    r = client.get("/o/000?p=dates-1kg", follow_redirects=False)
+    r = client.get("/o/000?p=khalas-dates", follow_redirects=False)
     assert r.status_code == 200
     assert "السلام عليكم" in r.text
     assert "أرغب في طلب" in r.text
@@ -156,11 +156,11 @@ T0 = 1_800_000_000
 def test_a_new_cookie_taps_in_the_unsigned_bucket_until_it_is_30_seconds_old(client, monkeypatch):
     set_clock(monkeypatch, T0)
     client.get("/s/000")
-    client.get("/o/000?p=dates-1kg")
+    client.get("/o/000?p=khalas-dates")
     assert ratelimit._unsigned.hits("000") == 1
     assert ratelimit._signed.size() == 0
     set_clock(monkeypatch, T0 + visitor.MIN_AGE_SECONDS)
-    client.get("/o/000?p=dates-1kg")
+    client.get("/o/000?p=khalas-dates")
     assert ratelimit._unsigned.hits("000") == 1
     assert ratelimit._signed.size() == 1
 
@@ -171,13 +171,13 @@ def test_page_renders_with_the_order_text_while_every_limiter_is_exhausted(clien
     client.get("/s/000")  # receives a signed visitor cookie
     set_clock(monkeypatch, T0 + visitor.MIN_AGE_SECONDS)
     for _ in range(ratelimit.VISITOR_LIMIT):
-        assert client.get("/o/000?p=dates-1kg").status_code == 200
+        assert client.get("/o/000?p=khalas-dates").status_code == 200
     assert len(taps) == ratelimit.VISITOR_LIMIT
     for _ in range(ratelimit.UNSIGNED_LIMIT):
         ratelimit.count_tap("000", None)
     monkeypatch.setattr(ratelimit, "count_tap", lambda sticker, vid: False)
     for _ in range(5):
-        r = client.get("/o/000?p=dates-1kg")
+        r = client.get("/o/000?p=khalas-dates")
         assert r.status_code == 200
         assert "السلام عليكم" in r.text
         assert "أرغب في طلب" in r.text
@@ -192,13 +192,13 @@ def test_forged_cookies_never_lock_out_a_signed_visitor(monkeypatch):
     taps = count_taps(monkeypatch)
     forger = TestClient(app, cookies={visitor.COOKIE: "0123456789abcdef.forged"})
     for _ in range(ratelimit.UNSIGNED_LIMIT + 20):
-        assert forger.get("/o/000?p=dates-1kg").status_code == 200
+        assert forger.get("/o/000?p=khalas-dates").status_code == 200
     assert len(taps) == ratelimit.UNSIGNED_LIMIT
     set_clock(monkeypatch, T0)
     real = TestClient(app)
     real.get("/s/000")
     set_clock(monkeypatch, T0 + visitor.MIN_AGE_SECONDS)
-    assert real.get("/o/000?p=dates-1kg").status_code == 200
+    assert real.get("/o/000?p=khalas-dates").status_code == 200
     assert len(taps) == ratelimit.UNSIGNED_LIMIT + 1
     ratelimit.reset()
 
@@ -207,7 +207,7 @@ def test_uncounted_taps_never_fill_the_code_store(client, monkeypatch):
     monkeypatch.setattr(ratelimit, "count_tap", lambda sticker, vid: False)
     before = order.recent_count()
     for _ in range(200):
-        r = client.get("/o/000?p=dates-1kg")
+        r = client.get("/o/000?p=khalas-dates")
         assert r.status_code == 200
         assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}", r.text)
     assert order.recent_count() == before
@@ -215,5 +215,5 @@ def test_uncounted_taps_never_fill_the_code_store(client, monkeypatch):
 
 def test_a_counted_tap_stores_its_code(client):
     before = order.recent_count()
-    client.get("/o/000?p=dates-1kg")
+    client.get("/o/000?p=khalas-dates")
     assert order.recent_count() == before + 1

@@ -8,8 +8,8 @@
   "band": "STAND-IN DATA, NOT A RESULT",
   "title": "Order again",
   "standin_note": "This is the invented stand-in seller S-00. Nothing on this page is a real seller, product or price, and the button does not open WhatsApp.",
-  "words_heading": "The seller's words",
-  "words_note": "English gloss of her Arabic words, from her voice note",
+  "words_heading": "About this stall",
+  "words_note": "Worded from the seller's voice note and read back to her in Arabic before it was published",
   "choose": "Choose what to order",
   "currency": "AED",
   "estimate": "estimate:",
@@ -33,5 +33,14 @@
   "sorry": "Sorry, ordering from this sticker is not switched on yet. Please try again later.",
   "unknown_product": "This product is not on the seller's page",
   "mt_note": "Machine translated, not yet checked by a native speaker",
-  "no_code": "No order code this time. The message still tells the seller what you want."
+  "no_code": "No order code this time. The message still tells the seller what you want.",
+  "about_note_standin": "Worded by a language model from the stand-in voice note",
+  "price_not_stated": "Price not stated by the seller: ask her",
+  "voice_heading": "The seller's voice note (Arabic)",
+  "voice_label_standin": "STAND-IN voice note: a machine voice (ElevenLabs), not a real seller",
+  "voice_label_seller": "Her own voice, recorded at her stall, played with her agreement",
+  "listen_button": "Listen to this page",
+  "listen_label": "Read aloud by a machine voice (ElevenLabs), not by the seller",
+  "listen_intro": "This page is read aloud by a machine voice.",
+  "photo_note": "Product picture"
 }
