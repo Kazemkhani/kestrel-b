@@ -236,7 +236,30 @@
     );
   }
 
+  // The art direction's libraries and art.js load after the page has loaded (and the browser is idle), in order,
+  // so the first screen never waits for them. The page and its story work without them.
+  function artLater() {
+    var me = document.querySelector("script[data-art]");
+    if (!me) return;
+    var files = me.getAttribute("data-art").split(" ");
+    function go() {
+      files.forEach(function (src) {
+        var s = document.createElement("script");
+        s.src = src;
+        s.async = false; // keep their order: GSAP, Rough Notation, then art.js
+        document.head.appendChild(s);
+      });
+    }
+    function idle() {
+      if (window.requestIdleCallback) window.requestIdleCallback(go, { timeout: 1200 });
+      else setTimeout(go, 200);
+    }
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle);
+  }
+
   function start() {
+    artLater();
     root.setAttribute("data-story", "ready");
     reveal();
     pain();

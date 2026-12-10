@@ -228,7 +228,7 @@ def test_the_leaders_photo_is_the_official_portrait_whole_credited_never_beside_
     assert f'href="{home.words()["sources"]["photo"]}"' in section
     for never in ("mark-svg", "m-date", "/s/000", "button", "sticker"):
         assert never not in section, never
-    assert ("لا تتبناه أي جهة حكومية" if lang == "ar" else "not endorsed by any government body") in section
+    assert ("لا تتبناه أي جهة حكومية" if lang == "ar" else "no government body endorses it") in section
     for size in ("360", "720"):
         for ext in ("webp", "avif"):
             assert (ROOT / "web" / "shop" / "photo" / f"hbz-portrait-{size}.{ext}").stat().st_size < 80_000

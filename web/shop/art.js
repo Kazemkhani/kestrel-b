@@ -95,7 +95,8 @@
     var split = window.SplitText.create(q, {
       type: "words",
       wordsClass: "w",
-      aria: "auto",
+      tag: "span",
+      aria: "none",
     });
     var phrase = q.querySelector("[data-mark]");
     var underline = mark(
@@ -142,7 +143,8 @@
   function falls() {
     all(".how-title, .goals-h, .chapter-title").forEach(function (h) {
       if (!window.SplitText) return;
-      var split = window.SplitText.create(h, { type: "words", aria: "auto" });
+      var split = window.SplitText.create(h, { type: "words", tag: "span",
+      aria: "none" });
       gsap.from(split.words, {
         yPercent: -60,
         opacity: 0,

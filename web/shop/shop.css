@@ -127,6 +127,9 @@ html[dir="rtl"] .kicker {
   padding: 8px 16px;
   background: var(--sand-ink);
   color: var(--paper);
+  /* The display face draws both lines (it has Arabic), so the first screen never waits for the 166 KB Arabic
+     body face: Lighthouse measured the band as the page's largest paint. */
+  font-family: var(--font-display);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.45;
@@ -180,6 +183,7 @@ body:not(.story) .bar,
   padding: 0 12px;
   border-radius: 999px;
   color: var(--palm);
+  font-family: var(--font-display);
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -449,7 +453,7 @@ html[dir="rtl"] .hero-h {
   gap: 4px;
   margin-top: 26px;
   min-height: 44px;
-  color: var(--soft);
+  color: var(--palm);
   font-family: var(--font-display);
   font-size: 15px;
   font-weight: 500;
