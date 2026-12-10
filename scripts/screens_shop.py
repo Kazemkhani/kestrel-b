@@ -22,6 +22,15 @@ from browser import launch  # noqa: E402
 from smoke import free_port, start_server  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def whole_page(page) -> None:
+    """Ready a page for one tall picture: scroll through once so the lazy stills load, and let the phone's
+    sticky order bar sit in its place in the page (a tall picture has no screen bottom to keep it at)."""
+    page.evaluate("""async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) {
+        window.scrollTo(0, y); await new Promise(r => setTimeout(r, 40)); } window.scrollTo(0, 0); }""")
+    page.add_style_tag(content=".order-bar { position: static !important; }")
+    page.wait_for_load_state("networkidle")
 OUT = ROOT / "web" / "shop" / "screens"
 
 
@@ -39,12 +48,14 @@ def main() -> int:
                 context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
                 page = context.new_page()
                 page.goto(f"{base}/s/000?lang={lang}", wait_until="load")
+                whole_page(page)
                 shop = OUT / f"s-000-{lang}-390x844.png"
                 page.screenshot(path=str(shop), full_page=True)
                 written += [shop]
                 if lang in ("en", "ar"):
                     page.locator("[data-test=order-button]").click()
                     page.wait_for_url("**/o/000?**")
+                    whole_page(page)
                     demo = OUT / f"o-000-{lang}-390x844.png"
                     page.screenshot(path=str(demo), full_page=True)
                     written.append(demo)

@@ -241,7 +241,8 @@ def product_html(product: dict, lang: str, checked: bool) -> str:
     s = strings(lang)
     name, unit = product_name(product, lang), product_unit(product, lang)
     if product.get("photo"):
-        photo = f'<img class="photo" src="/{escape(product["photo"])}" alt="{escape(name)}">'
+        photo = (f'<img class="photo" src="/{escape(product["photo"])}" alt="{escape(name)}" '
+                 'width="84" height="84" decoding="async">')
     else:
         photo = f'<span class="photo empty" aria-hidden="true">{esc(s["no_photo"])}</span>'
     # The disclosure sits outside the label, so opening it never picks the product.
@@ -294,6 +295,7 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "delivery": esc(s["quote_open"] + pick(seller.get("delivery"), lang) + s["quote_close"]),
             "her_words_mark": esc(s["her_words_mark"]),
             "connects": esc(s["connects"]),
+            "still_caption": esc(s["still_caption"]),
             "footer": footer(lang),
         },
     )
@@ -330,9 +332,15 @@ def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, o
             "demo_note": esc(s["demo_note"]),
             "back_href": f"/s/{sticker}?lang={lang}",
             "back": esc(s["back"]),
+            "order_still_caption": esc(s["order_still_caption"]),
             "footer": footer(),
         },
     )
+
+
+def render_home(fixture: bool) -> str:
+    """The small home page at /: what Silah is, for visitors and for sellers, in English and Arabic."""
+    return fill(template("home.html"), {"band": band(fixture), "mark": MARK, "footer": footer()})
 
 
 def render_notice(key: str, fixture: bool) -> str:

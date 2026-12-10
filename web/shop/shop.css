@@ -1,7 +1,6 @@
-/* Silah one-page shop. Phone first; no font or file from another address.
-   One calm brand (the Team Visionary family, from the Silah sticker): Paper
-   background, Deep Palm text, Liwa Sand for shapes only, Sand Ink when sand
-   carries words, Frond Green for the one WhatsApp button. Noto Sans and Noto
+/* Silah: the one-page shop, its order page, the notices and the home page. Phone first; no font or file from
+   another address. The brand and its rules are in docs/DESIGN.md: Paper background, Deep Palm text, Liwa Sand
+   for shapes only, Sand Ink when sand carries words, Frond Green the one accent (the order). Noto Sans and Noto
    Sans Arabic only, served from this site (fonts/, SIL Open Font Licence). */
 
 @font-face {
@@ -39,18 +38,16 @@
 
 :root {
   --paper: #f7f3ec;
+  --raised: #fcfaf6;
   --palm: #193f38;
   --sand: #ca824b;
   --sand-ink: #9c5e2e;
   --frond: #486e4e;
   --soft: rgba(25, 63, 56, 0.74); /* Deep Palm, quieter, for small print */
-  --line: rgba(25, 63, 56, 0.14); /* Deep Palm hairline */
-  --tint: rgba(
-    202,
-    130,
-    75,
-    0.12
-  ); /* Liwa Sand, a wash for the order message */
+  --line: rgba(25, 63, 56, 0.12); /* Deep Palm hairline */
+  --tint: rgba(202, 130, 75, 0.12); /* Liwa Sand, a wash */
+  --shadow: 0 12px 32px -16px rgba(25, 63, 56, 0.28);
+  --frame: 83.333ms; /* the brand's rhythm: on twos, 12 frames a second */
   /* Hindi, Malayalam and Chinese have no Noto Sans subset here: the phone's own font draws them. */
   font-family:
     "Noto Sans",
@@ -72,9 +69,15 @@ body {
   color: var(--palm);
   font-size: 17px;
   line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Arabic and Urdu: same weight as English, a step larger, more line height. */
+html[dir="rtl"] body,
+[lang="ar"],
+[lang="ur"] {
+  font-family: "Noto Sans Arabic", "Noto Sans", sans-serif;
+}
 html[dir="rtl"] body {
   font-size: 18px;
   line-height: 1.8;
@@ -82,6 +85,11 @@ html[dir="rtl"] body {
 
 a {
   color: var(--palm);
+}
+
+:focus-visible {
+  outline: 3px solid var(--frond);
+  outline-offset: 2px;
 }
 
 /* The stand-in notice: one full-width line, required on every stand-in view. */
@@ -104,14 +112,14 @@ a {
 }
 
 .page {
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
   padding: 16px 16px 24px;
 }
 
 /* Header: the mark, then the language switch as plain words. */
 .top {
-  margin-bottom: 18px;
+  margin: 4px 0 20px;
 }
 
 .mark {
@@ -122,8 +130,8 @@ a {
 }
 
 .mark-dates {
-  width: 40px;
-  height: 32px;
+  width: 44px;
+  height: 35px;
 }
 
 .mark-words {
@@ -137,9 +145,10 @@ a {
 .mark-ar {
   font-family: "Noto Sans Arabic", sans-serif;
   font-weight: 700;
-  font-size: 22px;
+  font-size: 23px;
 }
 .mark-en {
+  font-family: "Noto Sans", sans-serif;
   font-weight: 600;
   font-size: 11px;
   letter-spacing: 0.16em;
@@ -149,12 +158,15 @@ a {
 .langs {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: 0 18px;
   margin-top: 12px;
 }
 
 .langs a {
-  padding: 6px 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
   color: var(--soft);
   text-decoration: none;
   font-size: 15px;
@@ -164,16 +176,17 @@ a {
   color: var(--palm);
   font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: var(--sand);
+  text-decoration-color: var(--frond);
   text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  text-underline-offset: 7px;
 }
 
 /* Notes: plain small lines, no boxes. */
 .mt,
 .standin {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   font-size: 15px;
+  line-height: 1.55;
   color: var(--soft);
 }
 
@@ -186,15 +199,17 @@ a {
 }
 
 .stall h1 {
-  margin: 20px 0 2px;
-  font-size: 28px;
-  line-height: 1.25;
+  margin: 24px 0 4px;
+  font-size: 30px;
+  line-height: 1.2;
   font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 html[dir="rtl"] .stall h1 {
-  font-size: 30px;
+  font-size: 31px;
   line-height: 1.5;
+  letter-spacing: 0;
 }
 
 .market {
@@ -203,27 +218,29 @@ html[dir="rtl"] .stall h1 {
 }
 
 h2 {
-  font-size: 19px;
+  font-size: 20px;
+  line-height: 1.35;
   font-weight: 700;
-  margin: 0 0 4px;
+  margin: 0 0 8px;
 }
 
 .small,
 .estimate,
 .source {
   font-size: 14px;
+  line-height: 1.55;
   color: var(--soft);
 }
 
 section,
 .order {
-  margin-top: 24px;
-  padding-top: 20px;
+  margin-top: 28px;
+  padding-top: 24px;
   border-top: 1px solid var(--line);
 }
 
 blockquote {
-  margin: 8px 0 0;
+  margin: 0 0 6px;
   padding: 0;
   font-size: 19px;
   line-height: 1.55;
@@ -235,21 +252,29 @@ html[dir="rtl"] blockquote {
 }
 
 /* "Listen" and the seller's voice: plain, no cards. */
+.listen {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 20px;
+}
 .listen-button {
   width: 100%;
   min-height: 48px;
   padding: 10px 14px;
-  border: 1.5px solid var(--palm);
+  border: 1.5px solid var(--line);
   border-radius: 12px;
-  background: transparent;
+  background: var(--raised);
   color: var(--palm);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
-
+.listen-button:hover {
+  border-color: var(--palm);
+}
 .listen-button[aria-pressed="true"] {
   background: var(--palm);
+  border-color: var(--palm);
   color: var(--paper);
 }
 .listen .small {
@@ -261,40 +286,77 @@ html[dir="rtl"] blockquote {
   margin-top: 8px;
 }
 
-/* Products: simple rows, a rounded photo, the provenance folded away. */
+/* Products: one raised list, each row one tap target; the chosen row is marked in Frond Green. */
 .order h2 {
-  margin-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.list {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
 
 .product {
-  padding: 14px 0;
+  padding: 14px 16px;
   border-top: 1px solid var(--line);
+  position: relative;
 }
 
 .product:first-of-type {
   border-top: 0;
 }
 
+.product:has(input:checked) {
+  background: rgba(72, 110, 78, 0.07);
+}
+.product:has(input:checked)::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--frond);
+  animation: chosen calc(var(--frame) * 3) steps(3, end);
+}
+@keyframes chosen {
+  from {
+    transform: scaleY(0.34);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product:has(input:checked)::before {
+    animation: none;
+  }
+}
+
 .pick {
   display: grid;
-  grid-template-columns: 22px 76px 1fr;
-  gap: 12px;
+  grid-template-columns: 24px 84px 1fr;
+  gap: 14px;
   align-items: center;
   cursor: pointer;
+  min-height: 84px;
 }
 
 .pick input {
   margin: 0;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   accent-color: var(--frond);
 }
 
 .photo {
-  width: 76px;
-  height: 76px;
-  border-radius: 14px;
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
   object-fit: cover;
+  background: var(--tint);
 }
 
 .photo.empty {
@@ -326,6 +388,7 @@ html[dir="rtl"] blockquote {
   font-size: 20px;
   font-weight: 700;
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 .price.none {
   font-size: 15px;
@@ -334,16 +397,24 @@ html[dir="rtl"] blockquote {
 }
 
 .why {
-  margin-top: 6px;
+  margin-top: 4px;
   margin-inline-start: 122px; /* under the words, past the button and the photo */
 }
 
+/* The disclosure reads as a quiet link; the open state shows by the lines that appear under it. */
 .why summary {
-  font-size: 14px;
+  list-style: none;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--sand-ink);
+  color: var(--soft);
   cursor: pointer;
-  padding: 4px 0;
+  padding: 6px 0;
+  text-decoration: underline;
+  text-decoration-color: rgba(25, 63, 56, 0.3);
+  text-underline-offset: 4px;
+}
+.why summary::-webkit-details-marker {
+  display: none;
 }
 
 .why[open] summary {
@@ -354,6 +425,20 @@ html[dir="rtl"] blockquote {
   display: block;
   line-height: 1.5;
   margin-top: 4px;
+}
+
+@media (max-width: 360px) {
+  .pick {
+    grid-template-columns: 22px 64px 1fr;
+    gap: 10px;
+  }
+  .photo {
+    width: 64px;
+    height: 64px;
+  }
+  .why {
+    margin-inline-start: 96px;
+  }
 }
 
 /* In the right-to-left views the English source text sits on its own line, so it reads in order. */
@@ -367,11 +452,28 @@ html[dir="rtl"] blockquote {
   white-space: nowrap;
 }
 
+/* The order step: on a phone the button stays in reach at the bottom of the screen while the products are in
+   view; on a wide screen it simply follows the list. */
+.order-bar {
+  padding: 16px 0 0;
+}
+@media (max-width: 600px) {
+  .order-bar {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    z-index: 1;
+  }
+}
+
 .order-button {
   display: block;
   width: 100%;
-  margin-top: 16px;
-  padding: 16px;
+  min-height: 56px;
+  padding: 14px 16px;
   border: 0;
   border-radius: 12px;
   background: var(--frond);
@@ -381,31 +483,45 @@ html[dir="rtl"] blockquote {
   font-weight: 700;
   cursor: pointer;
 }
-
-.order-button:focus-visible,
-.listen-button:focus-visible,
-.langs a:focus-visible,
-.back:focus-visible,
-.why summary:focus-visible {
-  outline: 3px solid var(--sand-ink);
-  outline-offset: 2px;
+.order-button:hover {
+  background: #3d5f43;
 }
 
 .delivery p {
   margin: 0;
 }
 
+.still {
+  margin: 32px 0 0;
+}
+.still img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  background: #2a2f4a;
+}
+.still figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
 .connects {
-  margin: 24px 0 0;
+  margin: 20px 0 0;
   font-size: 15px;
   color: var(--soft);
 }
 
 /* The demo-order page. */
 .demo-heading {
-  font-size: 21px;
-  line-height: 1.4;
-  margin: 4px 0 4px;
+  font-size: 24px;
+  line-height: 1.35;
+  margin: 8px 0 4px;
+}
+html[dir="rtl"] .demo-heading {
+  line-height: 1.6;
 }
 .demo-heading-en {
   margin: 0;
@@ -414,44 +530,65 @@ html[dir="rtl"] blockquote {
 }
 
 .message {
-  margin: 14px 0;
-  padding: 16px;
-  background: var(--tint);
-  border-radius: 14px;
+  margin: 18px 0 16px;
+  padding: 18px 20px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--frond);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
   font-family: "Noto Sans Arabic", "Noto Sans", sans-serif;
   font-size: 19px;
   line-height: 1.8;
 }
-
+.gloss-block .small {
+  margin: 0;
+}
 .gloss {
-  margin-top: 0;
+  margin-top: 2px;
   font-style: italic;
+}
+.code-line {
+  margin: 18px 0 4px;
 }
 .code {
   font-weight: 700;
   font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
 .note {
   font-size: 15px;
   color: var(--soft);
 }
 .back {
-  color: var(--sand-ink);
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--palm);
   font-weight: 600;
-  text-underline-offset: 4px;
+  text-decoration: none;
+}
+.back:hover {
+  border-color: var(--palm);
 }
 
 .notice h1 {
-  font-size: 22px;
+  font-size: 24px;
+  line-height: 1.35;
+  margin-top: 12px;
 }
 .notice-ar {
   font-size: 22px;
 }
 
 .foot {
-  max-width: 560px;
+  max-width: 600px;
   margin: 0 auto;
-  padding: 16px 16px 32px;
+  padding: 20px 16px 40px;
   color: var(--soft);
   font-size: 14px;
   border-top: 1px solid var(--line);
@@ -459,4 +596,127 @@ html[dir="rtl"] blockquote {
 
 .foot p {
   margin: 4px 0;
+}
+
+/* The home page: wider, English and Arabic side by side at the same size. */
+.wide {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+}
+.home .foot {
+  max-width: 1120px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  border: 0;
+  margin: 8px 0 0;
+  padding: 0;
+}
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+    margin-top: 24px;
+  }
+}
+.hero h1 {
+  font-size: 40px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 6px;
+  text-wrap: balance;
+}
+.h1-ar {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.55;
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+@media (max-width: 600px) {
+  .hero h1 {
+    font-size: 31px;
+  }
+  .h1-ar {
+    font-size: 26px;
+  }
+}
+.lede {
+  margin: 0 0 12px;
+  max-width: 34em;
+}
+.cta {
+  margin: 24px 0 14px;
+}
+.button {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  min-height: 56px;
+  padding: 14px 24px;
+  border-radius: 12px;
+  background: var(--frond);
+  color: var(--paper);
+  font-size: 19px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.button [lang="ar"] {
+  font-weight: 600;
+}
+.button:hover {
+  background: #3d5f43;
+}
+.connects-line {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 15px;
+  color: var(--soft);
+  margin: 0;
+}
+.connects-line [lang="ar"] {
+  text-align: right;
+}
+.hero-still {
+  margin: 0;
+}
+.hero-still figcaption {
+  display: flex;
+  flex-direction: column;
+}
+.hero-still figcaption [lang="ar"] {
+  text-align: right;
+}
+.pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 64px;
+  margin-top: 40px;
+  padding-top: 32px;
+}
+@media (min-width: 900px) {
+  .pairs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.pairs h2 {
+  font-size: 22px;
+}
+.steps {
+  margin: 0 0 12px;
+  padding-inline-start: 22px;
+}
+.steps li {
+  margin: 0 0 10px;
+  padding-inline-start: 4px;
+}
+.mt-line {
+  margin-top: 24px;
 }

@@ -43,5 +43,7 @@
   "listen_button": "收听本页",
   "listen_label": "由机器声音（ElevenLabs）朗读，不是卖家本人",
   "listen_intro": "本页由机器声音朗读。",
-  "photo_note": "商品图片"
+  "photo_note": "商品图片",
+  "still_caption": "这是我们黏土影片中的一个画面，不是这位卖家的摊位。",
+  "order_still_caption": "盒子和上面的绿色贴纸：我们黏土影片中的一个画面。"
 }
