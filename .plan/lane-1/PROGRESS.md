@@ -4,7 +4,7 @@ Append-only closeout blocks (06-LANES.md section 6).
 
 ## WP-02 Silah scaffold and contract v1 (part A), 2026-12-09 07:20 UAE, Claude Code (Opus 5.5)
 Verified (with proof):
-- pwd: `pwd` -> /Users/amirclaw/work/tatweer-build/silah
+- pwd: `pwd` -> ~/work/tatweer-build/silah
 - tests: `uv run pytest -q` -> 43 passed in 0.25s (checker tests written first and seen failing: "1 error during collection" against an empty checker)
 - `uv run python contract/check.py fixtures/bundle/` -> CONTRACT OK: 8 files, fixture=true
 - `uv run python contract/check.py data/` -> CONTRACT OK: 8 files, fixture=true
