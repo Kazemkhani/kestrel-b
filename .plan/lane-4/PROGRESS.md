@@ -142,3 +142,7 @@ Open:
 - Still no carrier keys, so every price is an example response; untested whether each sandbox accepts the Gulf request shapes.
 - New machine translations for a native speaker: the shipping page's Arabic and the shop's "What delivery costs" link in hi, ur, ml, ru, zh.
 Hand-off: 2026-12-10 21:50 TO LANE 1: /ship-quote redesigned in the brand, Arabic at ?lang=ar, Gulf destinations, linked from the shop. Please add /ship-quote?town=liwa&city=riyadh&kg=2&lang=ar to scripts/routes.txt and the carrier variable names (shipping/README.md) to .env.example.
+
+## /ship-quote: prices only after the button (wp/ship-quote-submit), 2026-12-10 22:20 UAE, Lane 4 (Syed)
+Verified (with proof): a link with town, city and kg but no go fills in the form and shows no prices (the home page's link); "Get test prices" sends go=1 and the tag appears (clicked in Chrome on the local server); bad values in a link show the form without an error, after the button a 400; the language switch carries go only once prices were asked for. `uv run pytest -q tests/shipping tests/server` -> 264 passed; `bash scripts/gates.sh` -> ALL GATES PASS. Design references unchanged (their URLs now include go=1).
+Hand-off: 2026-12-10 22:20 TO LANE 1: for routes.txt, the Arabic route is now /ship-quote?town=liwa&city=riyadh&kg=2&lang=ar&go=1; the existing /ship-quote?town=liwa&city=dubai&kg=2 now shows the filled-in form without prices.

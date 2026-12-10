@@ -166,7 +166,7 @@ def form(town: str | None, city: str | None, kg: str | None, lang: str) -> str:
         f'<span class="ship-select"><select name="city" required>{city_options(city, lang)}</select></span></label>'
         f'<fieldset class="ship-field"><legend class="ship-label">{esc(w["weight"])}</legend>'
         f'<div class="kg-chips">{weight_chips(kg, lang)}</div></fieldset>'
-        f'<button type="submit" class="ship-go">{esc(w["go"])}</button>'
+        f'<button type="submit" class="ship-go" name="go" value="1" data-test="ship-go">{esc(w["go"])}</button>'
         "</form>"
     )
 
@@ -259,13 +259,16 @@ def about_lines(lang: str, quotes: list[Quote] | None, parcel: Parcel | None) ->
     return [f"<p>{esc(line)}</p>" for line in lines]
 
 
-def header(lang: str, town: str | None, city: str | None, kg: str | None) -> str:
-    """The shared top bar: the mark, a link to the same page in the other language, and the demo shop."""
+def header(lang: str, town: str | None, city: str | None, kg: str | None, asked: bool = False) -> str:
+    """The shared top bar: the mark, a link to the same page in the other language (with the prices again only
+    if the visitor had already asked for them), and the demo shop."""
     from server import brand, home
 
     other = "ar" if lang == "en" else "en"
     words = home.words()
     query = {k: v for k, v in (("town", town), ("city", city), ("kg", kg)) if v} | {"lang": other}
+    if asked:
+        query["go"] = "1"
     switch = (
         f'<a class="bar-link" href="/ship-quote?{esc(urlencode(query))}" lang="{other}" hreflang="{other}" '
         f'data-test="lang-switch">{esc(words[lang]["other_lang_name"])}</a>'
@@ -284,6 +287,7 @@ def render(
     error: str | None = None,
     standin: bool = True,
     lang: str = "en",
+    asked: bool = False,
 ) -> str:
     """The whole page. `error` is the field that was wrong (town, city or kg), shown in the page's language."""
     from server import brand, shop  # the shared look; imported here so shipping/ stays usable on its own
@@ -303,7 +307,7 @@ def render(
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         '<meta name="robots" content="noindex"><meta name="theme-color" content="#f7f3ec"><link rel="icon" href="data:,">'
         f"<title>{esc(w['title'])}</title>{brand.styles(direction)}</head><body>"
-        f"{shop.band(standin)}{header(lang, town, city, kg)}"
+        f"{shop.band(standin)}{header(lang, town, city, kg, asked)}"
         '<main class="page ship" data-test="ship">'
         '<header class="ship-hero bleed field sandlight">'
         f'<p class="ship-kicker">{esc(w["kicker"])}</p><h1 class="display">{esc(w["h1"])}</h1>'
