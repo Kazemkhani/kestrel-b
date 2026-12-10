@@ -124,19 +124,34 @@ def test_no_page_loads_a_script_or_style_from_another_address(client, path):
     assert not re.search(r'<(script|link)[^>]+(src|href)="(https?:)?//', r.text)
 
 
+def web_files():
+    """The delivery rules around the files in web/ itself, so a stale dist/ left by an old build cannot hide a
+    missing rule (the server prefers dist/site when it exists)."""
+    from starlette.applications import Starlette
+    from starlette.routing import Mount
+    from starlette.staticfiles import StaticFiles
+
+    from server.delivery import Delivery
+
+    return TestClient(Delivery(Starlette(routes=[Mount("/", StaticFiles(directory=ROOT / "web"))])))
+
+
 def test_text_is_gzipped_and_media_is_not(client):
     r = client.get("/", headers={"accept-encoding": "gzip"})
     assert r.headers["content-encoding"] == "gzip"
+    files = web_files()
     for path in ("/shop/vendor/motion-14.14.0.js", "/shop/shop.css", "/shop/story.js"):
-        assert client.get(path, headers={"accept-encoding": "gzip"}).headers.get("content-encoding") == "gzip", path
+        assert files.get(path, headers={"accept-encoding": "gzip"}).headers.get("content-encoding") == "gzip", path
     for path in ("/shop/fonts/rubik-latin.woff2", "/shop/art/car-leaving-8.webp", "/shop/standin/S-00/voice.mp3"):
-        assert "content-encoding" not in client.get(path, headers={"accept-encoding": "gzip"}).headers, path
+        r = files.get(path, headers={"accept-encoding": "gzip"})
+        assert r.status_code == 200 and "content-encoding" not in r.headers, path
 
 
 def test_fonts_and_pictures_are_cached_pages_keep_their_own_rule(client):
-    assert client.get("/shop/fonts/rubik-arabic.woff2").headers["cache-control"] == "public, max-age=86400"
-    assert client.get("/shop/art/festival-night-640.webp").headers["cache-control"] == "public, max-age=86400"
-    assert client.get("/shop/shop.css").headers["cache-control"] == "public, max-age=300"
+    files = web_files()
+    assert files.get("/shop/fonts/rubik-arabic.woff2").headers["cache-control"] == "public, max-age=86400"
+    assert files.get("/shop/art/festival-night-640.webp").headers["cache-control"] == "public, max-age=86400"
+    assert files.get("/shop/shop.css").headers["cache-control"] == "public, max-age=300"
     assert client.get("/s/000").headers["cache-control"] == "no-store"
 
 
