@@ -34,7 +34,7 @@ def test_quotes_offline_label_every_price_and_show_the_band(client):
     prices = r.text.count('data-test="price"')
     assert prices == 4
     assert r.text.count('data-test="test-price"') == prices
-    assert r.text.count("test price /") == prices
+    assert r.text.count(">test price</span>") == prices
     assert BAND in r.text
     assert "not live" in r.text
     assert r.headers["cache-control"] == "no-store"
@@ -90,6 +90,83 @@ def test_parse_rounds_weight_and_keeps_the_limits():
             parse("liwa", "dubai", kg)
 
 
-def test_offline_not_available_says_it_is_invented(client):
+def test_offline_not_available_is_said_to_be_invented_in_the_about_panel(client):
     html = client.get("/ship-quote", params={"town": "ghayathi", "city": "dubai", "kg": "2"}).text
-    assert html.count("not the carrier&#x27;s real coverage") == 2
+    about = html.split('data-test="about"')[1]
+    assert "invented to show that case" in about and "real coverage" in about
+    liwa = client.get("/ship-quote", params={"town": "liwa", "city": "dubai", "kg": "2"}).text
+    assert "invented to show that case" not in liwa  # said only when the page shows that case
+
+
+def test_arabic_page_is_right_to_left_and_says_everything_in_arabic(client):
+    r = client.get("/ship-quote", params={"town": "ghayathi", "city": "dubai", "kg": "2", "lang": "ar"})
+    assert r.status_code == 200
+    assert '<html lang="ar" dir="rtl">' in r.text
+    assert r.text.count(">سعر تجريبي</span>") == r.text.count('data-test="price"') == 2
+    assert r.text.count('data-test="not-available">غير متاح من هذه البلدة') == 2
+    assert "ترجمة آلية" in r.text  # machine translated, in the about panel
+    assert "not available from this town" not in r.text
+
+
+def test_unknown_language_falls_back_to_english(client):
+    assert '<html lang="en" dir="ltr">' in client.get("/ship-quote", params={"lang": "xx"}).text
+
+
+def test_language_switch_keeps_the_question(client):
+    html = client.get("/ship-quote", params={"town": "liwa", "city": "muscat", "kg": "3"}).text
+    link = re.search(r'<a class="bar-link" href="([^"]+)"[^>]*data-test="lang-switch"', html).group(1)
+    assert link == "/ship-quote?town=liwa&amp;city=muscat&amp;kg=3&amp;lang=ar"
+
+
+@pytest.mark.parametrize("city,country", [("riyadh", "Saudi Arabia"), ("muscat", "Oman"), ("doha", "Qatar"), ("manama", "Bahrain"), ("kuwait-city", "Kuwait")])
+def test_a_neighbouring_country_gets_prices_and_says_duties_are_not_included(client, city, country):
+    html = client.get("/ship-quote", params={"town": "liwa", "city": city, "kg": "2"}).text
+    assert html.count('data-test="price"') == 4
+    assert f"{country}. Duties and taxes not included." in html
+    about = html.split('data-test="about"')[1]
+    assert "100 AED for customs" in about and "customs and food rules" in about
+
+
+def test_inside_the_uae_there_is_no_customs_line(client):
+    html = client.get("/ship-quote", params={"town": "liwa", "city": "dubai", "kg": "2"}).text
+    assert 'data-test="abroad"' not in html and "for customs" not in html
+
+
+def test_destinations_are_grouped_by_country_uae_first(client):
+    html = client.get("/ship-quote").text
+    labels = re.findall(r'<optgroup label="([^"]+)"', html)
+    assert labels == ["United Arab Emirates", "Saudi Arabia", "Oman", "Qatar", "Bahrain", "Kuwait"]
+
+
+def test_weight_is_five_chips_and_a_typed_weight_gets_its_own(client):
+    html = client.get("/ship-quote").text
+    assert re.findall(r'name="kg" value="([^"]+)"', html) == ["1", "2", "3", "4", "5"]
+    odd = client.get("/ship-quote", params={"town": "liwa", "city": "dubai", "kg": "2.5"}).text
+    assert 'name="kg" value="2.5" checked' in odd
+
+
+def test_a_bad_value_is_explained_in_the_page_language(client):
+    r = client.get("/ship-quote", params={"town": "liwa", "city": "paris", "kg": "2", "lang": "ar"})
+    assert r.status_code == 400 and "اختر وجهة من القائمة." in r.text
+
+
+def test_the_shop_links_to_what_delivery_costs_in_its_language(client):
+    en = client.get("/s/000?lang=en").text
+    assert re.search(r'href="/ship-quote\?lang=en" data-test="ship-link">What delivery costs', en)
+    ar = client.get("/s/000?lang=ar").text
+    assert 'href="/ship-quote?lang=ar" data-test="ship-link"' in ar
+    hi = client.get("/s/000?lang=hi").text
+    assert 'href="/ship-quote?lang=en" data-test="ship-link"' in hi
+
+
+def test_the_shop_link_starts_from_her_town_when_it_is_known():
+    from server.shop import ship_link
+
+    assert 'href="/ship-quote?town=madinat-zayed&amp;lang=en"' in ship_link({"town": "Madinat Zayed"}, "en")
+    assert 'href="/ship-quote?town=liwa&amp;lang=ar"' in ship_link({"town": "ليوا"}, "ar")
+    assert 'href="/ship-quote?lang=en"' in ship_link({"town": "None: invented for the stand-in"}, "en")
+
+
+def test_home_shipping_step_keeps_the_reader_language(client):
+    assert 'href="/ship-quote?town=liwa&amp;city=dubai&amp;kg=2&amp;lang=ar"' in client.get("/?lang=ar").text
+    assert "or to a neighbouring country" in client.get("/").text

@@ -290,11 +290,29 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "delivery_heading": esc(s["delivery_heading"]),
             "delivery": esc(s["quote_open"] + pick(seller.get("delivery"), lang) + s["quote_close"]),
             "her_words_mark": esc(s["her_words_mark"]),
+            "ship_link": ship_link(market, lang),
             "still_caption": esc(s["still_caption"]),
             "about": shop_about(lang, standin, seller),
             "footer": footer(lang),
         },
     )
+
+
+def ship_link(market: dict, lang: str) -> str:
+    """A link from "How she delivers" to the shipping test prices (/ship-quote), from her town when it is one of
+    the four the page knows. The shipping page is in English and Arabic; Arabic and Urdu readers get Arabic, as
+    the header's home link does."""
+    from urllib.parse import urlencode
+
+    from shipping.places import SELLER_TOWNS
+
+    query = {"lang": "ar" if lang in ("ar", "ur") else "en"}
+    town = str(market.get("town") or "").strip().lower()
+    key = next((k for k, (en, ar) in SELLER_TOWNS.items() if town in (k, en.lower(), ar)), None)
+    if key:
+        query = {"town": key, **query}
+    text = esc(strings(lang)["ship_link"])
+    return f'<a class="quiet-link ship-link" href="/ship-quote?{escape(urlencode(query))}" data-test="ship-link">{text}</a>'
 
 
 def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, order_code: str | None) -> str:

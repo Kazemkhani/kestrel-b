@@ -3042,140 +3042,220 @@ html.motion .message {
 }
 
 /* =====================================================================================
-   SHIPPING TEST PRICES (/ship-quote)
+   WHAT DELIVERY COSTS (/ship-quote): the title on a Sand Light field stitched like the felt sticker, the form
+   plain on the page, and the four carriers' test prices hanging on the same parcel tag the home page shows,
+   on a Sand Ink field. No cards: docs/DESIGN-DOCTRINE.md section 7.
    ===================================================================================== */
 
-.ship h1 {
-  margin: 18px 0 0;
-  font-size: 34px;
-  line-height: 1.12;
+.ship-hero {
+  margin-top: 14px;
+  padding-block: 28px 30px;
+  border-bottom: 3px dashed var(--sand-ink);
 }
-.ship .h1-ar {
-  margin: 4px 0 10px;
+.ship-kicker {
+  margin: 0 0 6px;
   font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--soft);
-}
-.ship .lead {
-  margin: 0 0 18px;
-  color: var(--soft);
-}
-.ship form {
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  border-radius: var(--r-surface);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-}
-.ship label {
-  display: grid;
-  gap: 6px;
-  font-weight: 600;
-}
-.ship label .ar {
+  font-size: 16px;
   font-weight: 500;
-  color: var(--soft);
 }
-.ship select,
-.ship input {
-  width: 100%;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-control);
-  background: var(--paper);
-  color: var(--palm);
-  font: inherit;
+.ship-hero h1 {
+  margin: 0;
+  font-size: clamp(40px, 11vw, 68px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
 }
-.ship select:focus,
-.ship input:focus {
-  border-color: var(--accent);
+html[dir="rtl"] .ship-hero h1 {
+  line-height: 1.35;
+  letter-spacing: 0;
 }
-.ship form button {
-  min-height: 56px;
-  border: 0;
-  border-radius: var(--r-control);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform var(--t-tap) var(--ease-out);
+.ship-lead {
+  margin: 12px 0 0;
+  max-width: 34ch;
+  font-size: 17px;
 }
-.ship form button:active {
-  transform: scale(var(--press));
-}
-.ship .error {
-  margin: 0 0 14px;
+
+.ship-error {
+  margin: 20px 0 0;
   padding: 12px 14px;
   border-radius: var(--r-control);
   background: #f6e2d3;
   color: #6b2f0b;
   font-weight: 600;
 }
-.ship .results h2 {
-  margin: 30px 0 0;
-  font-size: 22px;
+
+.ship-form {
+  display: grid;
+  gap: 22px;
+  margin: 28px 0 0;
 }
-.ship .results .ar {
-  margin: 0 0 6px;
-  color: var(--soft);
-}
-.ship ul.quotes {
-  list-style: none;
-  margin: 12px 0 0;
+.ship-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
   padding: 0;
-  border-radius: var(--r-surface);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  overflow: hidden;
+  border: 0;
 }
-.ship ul.quotes li {
-  padding: 14px 16px;
-  border-top: 1px solid var(--line);
-}
-.ship ul.quotes li:first-child {
-  border-top: 0;
-}
-html.motion .ship ul.quotes li {
-  animation: rise-in var(--t-quick) var(--ease-out) both;
-}
-html.motion .ship ul.quotes li:nth-child(2) {
-  animation-delay: calc(var(--frame) * 2);
-}
-html.motion .ship ul.quotes li:nth-child(3) {
-  animation-delay: calc(var(--frame) * 4);
-}
-html.motion .ship ul.quotes li:nth-child(4) {
-  animation-delay: calc(var(--frame) * 6);
-}
-.ship .carrier {
-  display: block;
+.ship-label {
+  padding: 0;
   font-family: var(--font-display);
+  font-size: 20px;
   font-weight: 600;
-  font-size: 18px;
 }
-.ship .price {
+.ship-form select {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 44px 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--raised);
+  color: var(--palm);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  appearance: none;
+  transition: border-color var(--t-quick) var(--ease-out);
+}
+html[dir="rtl"] .ship-form select {
+  padding: 0 14px 0 44px;
+}
+/* The select's chevron, drawn with two borders (no picture). */
+.ship-select {
+  position: relative;
+  display: block;
+}
+.ship-select::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 20px;
+  width: 9px;
+  height: 9px;
+  margin-top: -7px;
+  border-right: 2px solid var(--palm);
+  border-bottom: 2px solid var(--palm);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.ship-form select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.kg-chips {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  font-size: 26px;
+  gap: 6px;
 }
-.ship .tag {
-  font-family: var(--font-body);
-  font-size: 13px;
+.kg-chip {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.kg-chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.kg-chip span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
-  color: var(--sand-ink);
+  transition:
+    background-color var(--t-quick) var(--ease-out),
+    transform var(--t-tap) var(--ease-out);
 }
-.ship .muted {
+.kg-chip input:checked + span {
+  background: var(--palm);
+  border-color: var(--palm);
+  color: var(--paper);
+}
+.kg-chip input:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.kg-chip input:active + span {
+  transform: scale(var(--press));
+}
+
+.ship-go {
+  min-height: 58px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--t-tap) var(--ease-out);
+}
+.ship-go:active {
+  transform: scale(var(--press));
+}
+
+/* The answer: the parcel tag on its string. */
+.ship-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 34px;
+  padding-block: 30px 46px;
+}
+.ship-results .ship-tag {
+  width: min(380px, 100%);
+}
+.ship-results .ship-route {
+  margin: 0 0 6px;
+  line-height: 1.25;
+}
+.ship-abroad {
+  margin: 0 0 8px;
+  text-align: center;
   font-size: 14px;
   color: var(--soft);
+}
+.ship-rows .v.none {
+  max-width: 16ch;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: end;
+  color: var(--sand-ink);
+}
+html[dir="rtl"] .ship-results .ship-rows .v:not(.none) {
+  font-size: 22px;
+}
+html.motion .ship-results .ship-rows li {
+  animation: rise-in var(--t-quick) var(--ease-out) both;
+}
+html.motion .ship-results .ship-rows li:nth-child(2) {
+  animation-delay: calc(var(--frame) * 2);
+}
+html.motion .ship-results .ship-rows li:nth-child(3) {
+  animation-delay: calc(var(--frame) * 4);
+}
+html.motion .ship-results .ship-rows li:nth-child(4) {
+  animation-delay: calc(var(--frame) * 6);
+}
+
+@media (min-width: 900px) {
+  .ship-hero {
+    padding-block: 48px 44px;
+  }
 }
 
 /* ---------- Footer ---------- */
@@ -3248,8 +3328,7 @@ html:has(.page) body {
 .bleed,
 .seller-steps li,
 .terms,
-.page .stall,
-.ship .results {
+.page .stall {
   margin-inline: calc(50% - 50vw);
   padding-inline: max(16px, calc(50vw - 284px));
 }
@@ -3370,40 +3449,6 @@ html[dir="rtl"] .terms {
 }
 .list .product {
   border-top: 2px dotted rgba(25, 63, 56, 0.2);
-}
-
-/* Shipping test prices: the form plain on the page, the prices on a Sand Light field as big numbers. */
-.ship form {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ship h1 {
-  font-size: clamp(38px, 10.5vw, 60px);
-  line-height: 1;
-}
-.ship .results {
-  margin-top: 32px;
-  padding-block: 40px 28px;
-  background: var(--sand-light);
-}
-.ship ul.quotes {
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.ship ul.quotes li {
-  border-top: 2px dotted rgba(25, 63, 56, 0.25);
-}
-.ship .price {
-  font-size: 34px;
-}
-.ship .muted,
-.ship .tag {
-  color: var(--palm);
 }
 
 /* The chosen product: a Sand Light wash and its seed, never a coloured bar down the edge. */

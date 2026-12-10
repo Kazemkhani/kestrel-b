@@ -35,6 +35,7 @@ PAGES = {
     "sellers": ("/sellers", "Your stall, on every box."),
     "sellers-ar": ("/sellers?lang=ar", "بسطتك، على كل علبة."),
     "ship": ("/ship-quote?town=liwa&city=dubai&kg=2", "Silah does not book, carry or take payment for parcels."),
+    "ship-ar": ("/ship-quote?town=ghayathi&city=riyadh&kg=2&lang=ar", "صِلة لا تحجز الطرود"),
     "shop-en": ("/s/000?lang=en", "Where this price comes from"),
     "shop-ar": ("/s/000?lang=ar", "Machine translated, not yet checked by a native speaker"),
     "order-en": ("/o/000?p=khalas-dates&lang=en", "STAND-IN DATA, NOT A RESULT"),

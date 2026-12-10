@@ -37,7 +37,7 @@ class UPS(Carrier):
                 "Shipment": {
                     "Shipper": {"ShipperNumber": creds["UPS_ACCOUNT_NUMBER"], "Address": origin},
                     "ShipFrom": {"Address": origin},
-                    "ShipTo": {"Address": {"City": parcel.city_name, "CountryCode": COUNTRY}},
+                    "ShipTo": {"Address": {"City": parcel.city_name, "CountryCode": parcel.country}},
                     "Package": {
                         "PackagingType": {"Code": "02"},
                         "PackageWeight": {"UnitOfMeasurement": {"Code": "KGS"}, "Weight": f"{parcel.kg:.1f}"},
