@@ -23,12 +23,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           path: repo # the sign-in step writes a credentials file in the workspace root, outside the repo, so it is never uploaded
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           working-directory: repo
 
@@ -39,12 +39,12 @@ jobs:
           sudo apt-get install -y -q fonts-noto-core fonts-noto-ui-core
           uv run --quiet playwright install --with-deps chromium
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
         with:
           workload_identity_provider: projects/662223463310/locations/global/workloadIdentityPools/github/providers/github
           service_account: gh-deployer@tatweer-visionary-7595.iam.gserviceaccount.com
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
 
       - name: Deploy
         working-directory: repo
@@ -52,7 +52,7 @@ jobs:
 
       - name: Deploy logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: deploy-logs
           path: repo/var/deploy/
