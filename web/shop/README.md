@@ -8,7 +8,7 @@ Silah connects a visitor to the seller's own WhatsApp. It does not sell, deliver
 
 ## Screenshots at phone size (390 by 844)
 
-Taken from the local server on 10 December 2026 with `uv run python scripts/screens_shop.py`. Not live: the public address comes with the Cloud Run deploy (WP-04). Since 10 December the stand-in seller is made by voice to shop (`onboard/`) from an invented voice note in a machine voice; every translation is machine made and not yet checked by a native speaker.
+Taken from the local server on 10 December 2026, after the brand pass, with `uv run python scripts/screens_shop.py`. Not live: the public address comes with the Cloud Run deploy (WP-04). Since 10 December the stand-in seller is made by voice to shop (`onboard/`) from an invented voice note in a machine voice; every translation is machine made and not yet checked by a native speaker.
 
 | Shop, English | Shop, Arabic |
 | --- | --- |
@@ -46,6 +46,10 @@ OFFLINE=1 SILAH_SITE=web uv run uvicorn server.app:app --port 8080
 ```
 
 Then open `http://localhost:8080/s/000` (English) or `http://localhost:8080/s/000?lang=ar` (Arabic).
+
+## Look
+
+One calm brand, shared with the Silah sticker: Paper background (#F7F3EC), Deep Palm text (#193F38), Liwa Sand (#CA824B) for shapes only, Sand Ink (#9C5E2E) where sand carries words (the stand-in line, the mark's words, "Where this price comes from"), and Frond Green (#486E4E) for the one WhatsApp button. The Silah mark (two clay dates tied by one thread, beside صِلة and SILAH) heads every page. Type is Noto Sans and Noto Sans Arabic, served from `fonts/` (SIL Open Font License, text beside the files); Hindi, Malayalam and Chinese use the phone's own font. No boxes, badges or pills: the language switch is plain words with the current one underlined, products are plain rows with a rounded photo, and each price's estimate and source fold behind "Where this price comes from".
 
 Files: `index.html` (shop), `demo-order.html` (sticker `000` after the button), `notice.html` (unused, closed or unknown sticker), `shop.css`, `shop.js`, `i18n/en.json`, `i18n/ar.json`. The server fills them in `server/shop.py`.
 

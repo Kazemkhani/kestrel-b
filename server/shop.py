@@ -29,6 +29,27 @@ def esc(text: str) -> str:
 SLOT = re.compile(r"\{\{(\w+)\}\}")
 BAND_EN = "STAND-IN DATA, NOT A RESULT"
 
+# The Silah mark: two clay dates leaning together, tied at their tips by one
+# thread with a small knot, beside صِلة and SILAH. Drawn from the sticker's code
+# (field-kit STICKER/sticker_v2.py, mark()); flat fills, no gradient.
+_DATE = (
+    '<ellipse rx="1.85" ry="2.85" fill="#CA824B"/>'
+    '<path d="M-1.85 0.2 A1.85 2.85 0 0 0 1.85 0.2 A1.85 1.4 0 0 1 -1.85 0.2Z" fill="#9C5E2E" opacity="0.28"/>'
+    '<ellipse cx="-0.6" cy="-1.2" rx="0.5" ry="0.95" fill="#E2AD7C"/>'
+)
+MARK = (
+    '<div class="mark" role="img" aria-label="Silah صِلة" data-test="mark">'
+    '<svg class="mark-dates" viewBox="0.5 -0.5 10 7.9" aria-hidden="true" focusable="false">'
+    f'<g transform="translate(3 4.2) rotate(24)">{_DATE}</g>'
+    f'<g transform="translate(8 4.2) rotate(-24)">{_DATE}</g>'
+    '<path d="M4.16 1.6 Q 5.5 -0.6 6.84 1.6" fill="none" stroke="#9C5E2E" stroke-width="0.42" stroke-linecap="round"/>'
+    '<circle cx="5.5" cy="0.5" r="0.55" fill="#9C5E2E"/>'
+    "</svg>"
+    '<span class="mark-words" aria-hidden="true"><span class="mark-ar" lang="ar" dir="rtl">صِلة</span>'
+    '<span class="mark-en" lang="en" dir="ltr">SILAH</span></span>'
+    "</div>"
+)
+
 
 @lru_cache(maxsize=None)
 def strings(lang: str) -> dict:
@@ -86,10 +107,8 @@ def notes(lang: str, standin: bool, seller: dict | None = None) -> str:
     translated = lang in ((seller or {}).get("machine_translated_languages") or [])
     if (s.get("machine_translated") and not s.get("checked_by_role")) or translated:
         en_note = strings("en")["mt_note"]
-        parts.append(
-            f'<p class="mt" data-test="mt-note"><span lang="en" dir="ltr">{esc(en_note)}</span> '
-            f"<span>{esc(s['mt_note'])}</span></p>"
-        )
+        own = "" if lang == "en" else f" <span>{esc(s['mt_note'])}</span>"  # English says it once
+        parts.append(f'<p class="mt" data-test="mt-note"><span lang="en" dir="ltr">{esc(en_note)}</span>{own}</p>')
     if standin:
         parts.append(f'<p class="standin">{esc(s["standin_note"])}</p>')
     return "\n".join(parts)
@@ -99,7 +118,7 @@ def lang_links(path: str, lang: str) -> str:
     links = []
     for code in LANGS:
         name = esc(strings(code)["lang_name"])
-        current = ' aria-current="true"' if code == lang else ""
+        current = ' aria-current="page"' if code == lang else ""
         links.append(f'<a href="{path}?lang={code}" lang="{code}" hreflang="{code}"{current}>{name}</a>')
     return " ".join(links)
 
@@ -115,20 +134,34 @@ def price_text(price: dict, lang: str) -> str:
     return f"{number_text(price['value'])} {s['currency']}"
 
 
-def price_html(price: dict, lang: str) -> str:
+def price_span(price: dict, lang: str) -> str:
+    none = price.get("value") is None
+    return f'<span class="price{" none" if none else ""}" data-test="price"><bdi>{esc(price_text(price, lang))}</bdi></span>'
+
+
+def price_why(price: dict, lang: str) -> str:
+    """The price's estimate line and source, folded behind one small disclosure (always in the page)."""
     s = strings(lang)
     none = price.get("value") is None
-    lines = [f'<span class="price{" none" if none else ""}" data-test="price"><bdi>{esc(price_text(price, lang))}</bdi></span>']
+    why = []
     if price.get("kind") == "simulated" and not none:  # no value, nothing estimated
-        lines.append(
+        why.append(
             f'<span class="estimate">{esc(s["estimate"])} '
             f'<span lang="en" dir="ltr">{esc(price.get("assumption", ""))}</span></span>'
         )
-    lines.append(
+    why.append(
         f'<span class="source">{esc(s["source"])} '
         f'<span lang="en" dir="ltr">{esc(price.get("source", ""))}</span></span>'
     )
-    return "\n".join(lines)
+    return (
+        f'<details class="why" data-test="price-why"><summary>{esc(s["price_why"])}</summary>'
+        + "".join(why)
+        + "</details>"
+    )
+
+
+def price_html(price: dict, lang: str) -> str:
+    return f"{price_span(price, lang)}\n{price_why(price, lang)}"
 
 
 def pick(texts: dict | None, lang: str) -> str:
@@ -211,15 +244,19 @@ def product_html(product: dict, lang: str, checked: bool) -> str:
         photo = f'<img class="photo" src="/{escape(product["photo"])}" alt="{escape(name)}">'
     else:
         photo = f'<span class="photo empty" aria-hidden="true">{esc(s["no_photo"])}</span>'
+    # The disclosure sits outside the label, so opening it never picks the product.
     return (
-        '<label class="product">'
+        '<div class="product">'
+        '<label class="pick">'
         f'<input type="radio" name="p" value="{escape(product["product_id"])}"{" checked" if checked else ""}>'
         f"{photo}"
         '<span class="info">'
         f'<span class="name">{esc(name)}</span>'
         f'<span class="unit">{esc(unit)}</span>'
-        f"{price_html(product['price'], lang)}"
+        f"{price_span(product['price'], lang)}"
         "</span></label>"
+        f"{price_why(product['price'], lang)}"
+        "</div>"
     )
 
 
@@ -239,6 +276,7 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "dir": s["dir"],
             "title": esc(f"{s['title']}: {pick(seller.get('stall_name'), lang)}"),
             "band": band(fixture),
+            "mark": MARK,
             "lang_links": lang_links(f"/s/{sticker}", lang),
             "notes": notes(lang, standin, seller),
             "stall_name": esc(pick(seller.get("stall_name"), lang)),
@@ -281,6 +319,7 @@ def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, o
             "dir": s["dir"],
             "title": esc(s["title"]),
             "band": band(True),
+            "mark": MARK,
             "notes": notes(lang, True),
             "demo_heading": esc(s["demo_heading"]),
             "demo_heading_en": heading_en,
@@ -301,6 +340,7 @@ def render_notice(key: str, fixture: bool) -> str:
         template("notice.html"),
         {
             "band": band(fixture),
+            "mark": MARK,
             "text_en": esc(strings("en")[key]),
             "text_ar": esc(strings("ar")[key]),
             "footer": footer(),

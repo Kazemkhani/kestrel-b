@@ -116,3 +116,29 @@ def test_phone_in_arabic_opens_the_arabic_page(browser, base):
     assert page.locator("html").get_attribute("lang") == "ar"
     assert problems == []
     context.close()
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_where_this_price_comes_from_opens_without_picking_the_product(browser, base, lang):
+    context, page, problems = open_page(browser, base, 390, 844)
+    page.goto(f"{base}/s/000?lang={lang}")
+    first, second = page.locator("[data-test=price-why]").nth(0), page.locator("[data-test=price-why]").nth(1)
+    assert page.locator("[data-test=price-why]").count() == 3
+    assert not second.locator(".source").is_visible()  # folded by default
+    second.locator("summary").click()
+    assert second.locator(".source").is_visible()
+    assert second.locator(".estimate").is_visible()
+    assert not first.locator(".source").is_visible()  # only the one she opened
+    checked = page.locator("input[name=p]:checked")
+    assert checked.count() == 1 and checked.get_attribute("value") == page.locator("input[name=p]").first.get_attribute("value")
+    assert problems == []
+    context.close()
+
+
+def test_the_english_page_shows_one_machine_translation_note(browser, base):
+    context, page, problems = open_page(browser, base, 390, 844)
+    page.goto(f"{base}/s/000?lang=en")
+    assert page.get_by_text("Machine translated, not yet checked by a native speaker").count() == 1
+    assert page.locator("[data-test=mark]").is_visible()
+    assert problems == []
+    context.close()
