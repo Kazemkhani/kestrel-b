@@ -266,6 +266,8 @@ def check_voice_made(data: dict, rel: str, products: list) -> list[str]:
     if transcript is not None and not _nonempty(transcript):
         errors.append(f"{rel}: transcript_ar, when present, must be text")
         return errors
+    if transcript is not None and any((p.get("price") or {}).get("kind") != "simulated" for p in products):
+        errors.append(f"{rel}: transcript_ar is published only for the invented stand-in (every price simulated)")
     for i, product in enumerate(products):
         where = f"{rel}/products/{i}"
         quotes = product.get("quotes")

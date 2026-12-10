@@ -177,6 +177,8 @@ def make_draft(
 ) -> dict:
     if not SELLER_CODE.match(seller_code or ""):
         raise OnboardError("the seller code must be S-nn, for example S-01")
+    if publish_transcript and not standin:
+        raise OnboardError("a transcript is published only for the invented stand-in seller, never a real seller's")
     if len(photo_paths) > MAX_PHOTOS:
         raise OnboardError("at most six product photos")
     audio_path = Path(audio_path)
@@ -342,7 +344,7 @@ def approve(draft: dict, *, approve: bool, sha: str, when: str, media_base: str 
         "status": "open",
         "made_by": dict(draft["made_by"], made_on=draft["date"], approved_at=when, read_back_sha256=sha),
     }
-    if draft.get("publish_transcript"):
+    if draft.get("publish_transcript") is True and draft.get("standin") is True:  # the invented stand-in only
         entry["transcript_ar"] = draft["transcript_ar"]
     return entry
 

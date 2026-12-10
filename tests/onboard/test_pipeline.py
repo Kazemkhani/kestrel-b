@@ -190,7 +190,7 @@ def test_the_published_description_is_in_the_read_back(tmp_path):
 
 
 def test_the_transcript_is_published_only_when_asked(tmp_path):
-    draft = make(tmp_path, publish_transcript=True)
+    draft = make(tmp_path, seller_code="S-00", standin=True, publish_transcript=True)
     entry = pipeline.approve(draft, approve=True, sha=draft["read_back_sha256"], when="2026-12-12T10:00:00+04:00")
     assert entry["transcript_ar"] == draft["transcript_ar"]
 
@@ -334,3 +334,18 @@ def test_publish_writes_the_live_catalogue_only_after_approval(tmp_path, monkeyp
     assert seller["products"][0]["price"]["value"] == 35.0
     assert (live / "media" / "S-01" / "voice.mp3").is_file()
     assert seller["voice_note"] == "m/S-01/voice.mp3"
+
+
+def test_a_real_sellers_transcript_can_never_be_published(tmp_path):
+    with pytest.raises(pipeline.OnboardError, match="stand-in"):
+        make(tmp_path, publish_transcript=True)  # S-01, not the stand-in
+
+
+def test_approve_publishes_the_transcript_only_for_the_stand_in(tmp_path):
+    draft = make(tmp_path, seller_code="S-00", standin=True, publish_transcript=True)
+    entry = pipeline.approve(draft, approve=True, sha=draft["read_back_sha256"], when="2026-12-10T10:00:00+04:00")
+    assert "transcript_ar" in entry
+    tampered = dict(draft, standin=False)  # a saved draft edited by hand
+    tampered["read_back_sha256"] = pipeline.draft_hash(tampered)
+    entry = pipeline.approve(tampered, approve=True, sha=tampered["read_back_sha256"], when="2026-12-10T10:00:00+04:00")
+    assert "transcript_ar" not in entry

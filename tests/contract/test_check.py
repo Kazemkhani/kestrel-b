@@ -340,7 +340,7 @@ def voice_made(bundle):
     seller["made_by"] = {"speech_to_text": "scribe_v3", "text_model": "gemini-3.8-flash"}
     seller["languages"] = ["ar", "en", "hi", "ur", "ml", "ru", "zh"]
     product = seller["products"][0]
-    product["price"] = number(35.0, "AED", kind="measured")
+    product["price"] = number(35.0, "AED")  # simulated: a transcript is published only for the stand-in
     product["quotes"] = {"name": "تمر", "unit": "العلبة كيلو", "price": "بخمسة وثلاثين درهم"}
     missing = copy.deepcopy(product)
     missing["product_id"] = "luqaimat"
@@ -348,8 +348,9 @@ def voice_made(bundle):
     missing["price"] = {
         "value": None,
         "unit": "AED",
-        "kind": "measured",
+        "kind": "simulated",
         "source": "voice note",
+        "assumption": "invented for a test",
         "why_missing": "the seller did not say a price",
     }
     seller["products"].append(missing)
@@ -378,7 +379,7 @@ def test_voice_made_price_quote_not_in_transcript_fails(tmp_path):
 
 def test_voice_made_price_without_a_quote_must_be_null(tmp_path):
     b = voice_made(good_bundle())
-    b["sellers/S-00.json"]["products"][1]["price"] = number(15.0, "AED", kind="measured")
+    b["sellers/S-00.json"]["products"][1]["price"] = number(15.0, "AED")
     errors, _, _ = run(tmp_path, b)
     assert any("no price words" in e for e in errors)
 
@@ -417,3 +418,12 @@ def test_voice_made_entry_without_its_transcript_checks_each_quote(tmp_path):
     b["sellers/S-00.json"]["products"][0]["price"]["value"] = 40.0
     errors, _, _ = run(tmp_path, b)
     assert any("not the number in the seller's words" in e for e in errors)
+
+
+def test_a_transcript_is_refused_on_an_entry_with_real_prices(tmp_path):
+    b = voice_made(good_bundle())
+    errors, _, _ = run(tmp_path, b)
+    assert errors == []  # the stand-in: simulated prices
+    b["sellers/S-00.json"]["products"][0]["price"]["kind"] = "measured"  # a real seller's price
+    errors, _, _ = run(tmp_path, b)
+    assert any("transcript_ar is published only for the invented stand-in" in e for e in errors)

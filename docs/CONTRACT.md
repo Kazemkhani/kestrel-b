@@ -70,7 +70,7 @@ An entry made by voice to shop (`onboard/`, one Arabic voice note and up to six 
 | Key | Holds |
 | --- | ----- |
 | `made_by` | `speech_to_text` and `text_model` (the model ids, as in `docs/MODELS.md`), `made_at`, `approved_at`, `read_back_sha256` (the draft that was read back and approved) |
-| `transcript_ar` | optional, and absent by default: the machine transcript of her voice note, with anything phone-shaped removed (digits of any script with any separators, or digits said one by one). Published only for the invented stand-in (`--publish-transcript`); a real seller's page shows the short `description` she heard in the read-back and approved, never her transcript |
+| `transcript_ar` | optional, and absent by default: the machine transcript of her voice note, with anything phone-shaped removed (digits of any script with any separators, or digits said one by one). Published only for the invented stand-in (`--publish-transcript` with `--standin`; the pipeline refuses it for any other seller, and the checker refuses `transcript_ar` on an entry with any price not of kind `simulated`); a real seller's page shows the short `description` she heard in the read-back and approved, never her transcript |
 | `arabic_checked_by_role` | `null` until a native Arabic speaker checks the transcript and the Arabic names |
 | `languages` | the languages this entry offers: `ar` and every language with a translation |
 | `description` | language code to a short description worded by the language model from her transcript, read back to her and approved. It may not hold a number her transcript does not hold. `intro_ar`, `intro_en` and `intro` carry the same text |
