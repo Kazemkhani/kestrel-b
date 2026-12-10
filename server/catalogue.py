@@ -2,7 +2,8 @@
 
 Live: gs://$SILAH_PRIVATE_BUCKET/catalogue/<seller_code>.json with a 60-second
 cache, falling back to data/sellers/<seller_code>.json. With OFFLINE=1,
-data/sellers/ only. Sticker 000 always resolves to the stand-in seller S-00
+private/catalogue/<seller_code>.json (the laptop's live catalogue, written
+only by `onboard approve`), then data/sellers/. Sticker 000 always resolves to the stand-in seller S-00
 read from fixtures/bundle/sellers/S-00.json, never from data/.
 """
 
@@ -17,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STANDIN = ROOT / "fixtures" / "bundle" / "sellers" / "S-00.json"
 DATA_SELLERS = ROOT / "data" / "sellers"
+PRIVATE = ROOT / "private"  # on a laptop the live catalogue is PRIVATE/catalogue/ (gitignored)
 SELLER_CODE = re.compile(r"^S-\d\d$")
 TTL_SECONDS = 60
 
@@ -29,6 +31,12 @@ def standin_seller() -> dict:
 
 def _from_data(code: str) -> dict | None:
     path = DATA_SELLERS / f"{code}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _from_private(code: str) -> dict | None:
+    """The laptop's live catalogue: written only by onboard approve (docs/CONTRACT.md section 3)."""
+    path = PRIVATE / "catalogue" / f"{code}.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
@@ -49,7 +57,7 @@ def seller(code: str) -> dict | None:
     if not SELLER_CODE.match(code or ""):
         return None
     if os.environ.get("OFFLINE") == "1":
-        return _from_data(code)
+        return _from_private(code) or _from_data(code)
     now = time.monotonic()
     hit = _cache.get(code)
     if hit and now - hit[0] < TTL_SECONDS:
