@@ -29,6 +29,18 @@ STYLES = (
 )
 
 
+ARABIC_PRELOAD = (
+    '<link rel="preload" href="/shop/fonts/noto-sans-arabic.woff2" as="font" type="font/woff2" crossorigin>'
+    '<link rel="preload" href="/shop/fonts/rubik-arabic.woff2" as="font" type="font/woff2" crossorigin>'
+)
+
+
+def styles(direction: str = "ltr") -> str:
+    """The head's styles. Right-to-left pages also fetch their Arabic faces at once, so the words do not jump
+    when the font arrives (Lighthouse measured the shift on the Arabic shop)."""
+    return ARABIC_PRELOAD + STYLES if direction == "rtl" else STYLES
+
+
 @lru_cache(maxsize=None)
 def mark_svg() -> str:
     return (BRAND / "mark.svg").read_text(encoding="utf-8").strip()

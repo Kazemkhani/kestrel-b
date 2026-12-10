@@ -217,7 +217,7 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "dir": "rtl" if lang == "ar" else "ltr",
         "title": esc(w["title"]),
         "description": attr(w["description"]),
-        "styles": brand.STYLES,
+        "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
         "band": shop.band(fixture),
         "header": header(lang, w),
         "hero_mark": brand.hero_mark(),
@@ -259,7 +259,7 @@ def render_sellers(fixture: bool, lang: str | None = None) -> str:
     values = {
         "lang": lang,
         "dir": "rtl" if lang == "ar" else "ltr",
-        "styles": brand.STYLES,
+        "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
         "band": shop.band(fixture),
         "header": header(lang, w),
         "steps": steps,
