@@ -407,3 +407,13 @@ def test_voice_made_price_quoting_part_of_a_number_fails(tmp_path):
     product["price"]["value"] = 30.0
     errors, _, _ = run(tmp_path, b)
     assert any("part of a number" in e for e in errors)
+
+
+def test_voice_made_entry_without_its_transcript_checks_each_quote(tmp_path):
+    b = voice_made(good_bundle())
+    del b["sellers/S-00.json"]["transcript_ar"]  # not published by default (seller privacy)
+    errors, _, _ = run(tmp_path, b)
+    assert errors == []
+    b["sellers/S-00.json"]["products"][0]["price"]["value"] = 40.0
+    errors, _, _ = run(tmp_path, b)
+    assert any("not the number in the seller's words" in e for e in errors)

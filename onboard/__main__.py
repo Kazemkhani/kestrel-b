@@ -61,6 +61,7 @@ def cmd_make(args) -> int:
         consent_tier=args.consent_tier,
         standin=args.standin,
         stall_name=stall_name,
+        publish_transcript=args.publish_transcript,
     )
     pipeline.save_draft(draft, work_dir(args))
     if args.record:
@@ -100,8 +101,8 @@ def cmd_approve(args) -> int:
             if args.media_out:
                 media_out = Path(args.media_out)
                 media_out.mkdir(parents=True, exist_ok=True)
-                for f in sorted((work_dir(args) / "media").iterdir()):
-                    shutil.copyfile(f, media_out / f.name)
+                for name in pipeline.published_files(draft):  # only what the entry names
+                    shutil.copyfile(work_dir(args) / "media" / name, media_out / name)
         else:
             entry = pipeline.publish(
                 draft, approve=args.approve, sha=args.sha, private_dir=ROOT / "private", work_dir=work_dir(args), when=when
@@ -131,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--voice-playable", action="store_true", help="she agreed that visitors may hear her voice")
     make.add_argument("--consent-tier", type=int)
     make.add_argument("--standin", action="store_true", help="an invented seller: prices labelled STAND-IN")
+    make.add_argument("--publish-transcript", action="store_true", help="publish her full transcript (the invented stand-in only)")
     make.add_argument("--date")
     make.add_argument("--record")
     make.add_argument("--replay")
@@ -144,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return {"make": cmd_make, "readback": cmd_readback, "approve": cmd_approve}[args.cmd](args)
+    except FileNotFoundError as exc:
+        print(f"ONBOARD FAILED: no such file ({Path(exc.filename or '').name}); for approve and readback, run make first")
+        return 1
     except (pipeline.OnboardError, providers.ProviderError, providers.SpendCapReached) as exc:
         print(f"ONBOARD FAILED: {exc}")
         return 1

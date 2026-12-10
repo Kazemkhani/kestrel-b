@@ -38,7 +38,7 @@ def translations(fields):
     out = {}
     for lang in pipeline.TARGETS:
         out[lang] = {key: f"{lang} text for {key.split(':')[0]}" for key in fields}
-    out["en"]["intro"] = "Peace be upon you. Khalas dates, a one-kilo box for 35 dirhams..."
+    out["en"]["description"] = "Khalas dates and date syrup from the family farm, and luqaimat to order."
     return out
 
 
@@ -156,11 +156,85 @@ def test_every_translation_is_marked_machine_made(tmp_path):
     assert draft["products"][0]["names"]["ar"] == "تمر خلاص"
 
 
-def test_a_phone_number_in_the_voice_note_is_removed_from_the_transcript(tmp_path):
-    spoken = "9715" + "01234567"
-    draft = make(tmp_path, models=Stub(transcript=TRANSCRIPT + f" رقمي {spoken}"))
-    assert spoken not in json.dumps(draft, ensure_ascii=False)
+ASCII_RUN = "9715" + "01234567"
+SPACED = "05" + "0 123 4567"
+PUNCTUATED = "+971" + "-50.123/4567"
+ARABIC_INDIC = "".join(chr(0x0660 + int(d)) for d in "05" + "01234567")
+SPOKEN = "صفر خمسة صفر واحد اثنين ثلاثة أربعة خمسة ستة سبعة"
+SPOKEN_JOINED = "صفر خمسة صفر، واحد اثنين ثلاثة وأربعة"
+
+
+@pytest.mark.parametrize("said", [ASCII_RUN, SPACED, PUNCTUATED, ARABIC_INDIC, SPOKEN, SPOKEN_JOINED])
+def test_a_phone_number_in_the_voice_note_is_removed_in_any_form(tmp_path, said):
+    draft = make(tmp_path, models=Stub(transcript=TRANSCRIPT + f" رقمي {said} شكراً"))
+    text = json.dumps(draft, ensure_ascii=False)
+    assert said not in text
+    assert "[رقم محذوف]" in draft["transcript_ar"]
+    digits = "".join(c for c in pipeline.numbers.normalise(draft["transcript_ar"]) if c.isdigit())
+    assert ("05" + "01234567") not in digits and ("5" + "01234567") not in digits
     assert any("phone-shaped number removed" in f for f in draft["flags"])
+    assert draft["products"][0]["price"]["value"] == 35.0  # prices are short numbers and stay
+
+
+def test_the_transcript_is_not_published_by_default(tmp_path):
+    draft = make(tmp_path)
+    entry = pipeline.approve(draft, approve=True, sha=draft["read_back_sha256"], when="2026-12-12T10:00:00+04:00")
+    assert "transcript_ar" not in entry
+    assert draft["transcript_ar"] not in json.dumps(entry, ensure_ascii=False)
+    assert entry["intro_ar"] == draft["description"]["ar"]
+
+
+def test_the_published_description_is_in_the_read_back(tmp_path):
+    draft = make(tmp_path)
+    assert draft["description"]["ar"] in draft["read_back_ar"]
+
+
+def test_the_transcript_is_published_only_when_asked(tmp_path):
+    draft = make(tmp_path, publish_transcript=True)
+    entry = pipeline.approve(draft, approve=True, sha=draft["read_back_sha256"], when="2026-12-12T10:00:00+04:00")
+    assert entry["transcript_ar"] == draft["transcript_ar"]
+
+
+def test_a_stray_file_in_media_is_never_published(tmp_path, monkeypatch):
+    monkeypatch.setenv("OFFLINE", "1")
+    live = tmp_path / "private"
+    draft = make(tmp_path, voice_playable=True)
+    (tmp_path / "work" / "media" / "second-recording.m4a").write_bytes(b"another recording")
+    pipeline.publish(draft, approve=True, sha=draft["read_back_sha256"], private_dir=live, work_dir=tmp_path / "work")
+    assert sorted(f.name for f in (live / "media" / "S-01").iterdir()) == ["voice.mp3"]
+
+
+def test_the_voice_note_is_not_published_unless_she_agreed(tmp_path, monkeypatch):
+    monkeypatch.setenv("OFFLINE", "1")
+    live = tmp_path / "private"
+    draft = make(tmp_path, voice_playable=False)
+    pipeline.publish(draft, approve=True, sha=draft["read_back_sha256"], private_dir=live, work_dir=tmp_path / "work")
+    assert not (live / "media" / "S-01" / "voice.mp3").exists()
+
+
+def test_the_command_copies_only_the_files_the_entry_names(tmp_path):
+    from onboard.__main__ import main
+
+    draft = make(tmp_path, voice_playable=False)
+    pipeline.save_draft(draft, tmp_path / "work")
+    (tmp_path / "work" / "media" / "second-recording.m4a").write_bytes(b"another recording")
+    out = tmp_path / "out"
+    code = main(
+        ["approve", "--seller", "S-01", "--work", str(tmp_path / "work"), "--sha", draft["read_back_sha256"], "--approve",
+         "--out", str(out / "entry.json"), "--media-base", "x", "--media-out", str(out / "media")]
+    )  # fmt: skip
+    assert code == 0
+    assert sorted(f.name for f in (out / "media").iterdir()) == []  # no photos given, and no voice without consent
+
+
+def test_the_command_refuses_without_the_approve_flag(tmp_path, capsys):
+    from onboard.__main__ import main
+
+    draft = make(tmp_path)
+    pipeline.save_draft(draft, tmp_path / "work")
+    code = main(["approve", "--seller", "S-01", "--work", str(tmp_path / "work"), "--sha", draft["read_back_sha256"]])
+    assert code == 2
+    assert "NOT PUBLISHED" in capsys.readouterr().out
 
 
 def test_her_audio_is_kept_unchanged_as_the_voice_clip(tmp_path):
@@ -230,8 +304,8 @@ def test_approved_entry_is_in_the_contract_shape_with_traceable_prices(tmp_path)
     assert price["source"].startswith("stated by the seller on 2026-12-12")
     assert entry["status"] == "open"
     assert entry["made_by"]["read_back_sha256"] == draft["read_back_sha256"]
-    assert entry["intro_ar"] == draft["transcript_ar"]
-    assert entry["intro_en"].startswith("Peace be upon you")
+    assert entry["intro_ar"] == draft["description"]["ar"]
+    assert entry["intro_en"].startswith("Khalas dates and date syrup")
 
 
 def test_stand_in_prices_are_labelled_as_invented(tmp_path):

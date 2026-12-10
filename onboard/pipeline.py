@@ -26,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import unicodedata
 from pathlib import Path
 
 from onboard import numbers
@@ -38,7 +39,8 @@ SELLER_CODE = re.compile(r"^S-\d\d$")
 MAX_PHOTOS = 6
 MAX_PRODUCTS = 12
 NUMBER_KEYS = ("price", "price_value", "value", "amount", "price_aed")
-PHONE_LIKE = re.compile(r"(?:\+?\d[\d\s-]{6,}\d)")
+# 7 or more digits with any separators between them (spaces, hyphens, dots, slashes, commas, brackets).
+PHONE_LIKE = re.compile(r"\+?\(?\d(?:[\s\-./,()\u060c\u066b\u066c]*\d){6,}")
 REMOVED_AR = "[رقم محذوف]"
 ARABIC_DIGITS = str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫")
 AUDIO_TYPES = {".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg", ".webm": "audio/webm", ".aac": "audio/aac"}
@@ -73,17 +75,33 @@ def _slug(text: str, taken: set[str], index: int) -> str:
 
 
 def _mask_phones(text: str) -> tuple[str, bool]:
-    plain = "".join(str(int(c)) if c.isdigit() else c for c in text)
+    """Remove anything that could be a phone number from her words, in any form:
+    digits of any script (Arabic-Indic too) with any separators, 7 or more in a
+    run, and 7 or more digits said one by one as words ("صفر خمسة صفر ...")."""
+    plain = "".join(str(unicodedata.digit(c)) if unicodedata.digit(c, None) is not None else c for c in text)
     found = False
 
-    def sub(m: re.Match) -> str:
+    def digits(m: re.Match) -> str:
         nonlocal found
-        if sum(ch.isdigit() for ch in m.group(0)) >= 7:
-            found = True
-            return REMOVED_AR
-        return m.group(0)
+        found = True
+        return REMOVED_AR
 
-    return PHONE_LIKE.sub(sub, plain) if any(c.isdigit() for c in text) else text, found
+    plain = PHONE_LIKE.sub(digits, plain)
+    words = plain.split()
+    kept, run = [], []
+    for word in words + [""]:
+        if word and numbers.is_digit_word(word):
+            run.append(word)
+            continue
+        if len(run) >= 7:
+            found = True
+            kept.append(REMOVED_AR)
+        else:
+            kept.extend(run)
+        run = []
+        if word:
+            kept.append(word)
+    return " ".join(kept), found
 
 
 def _price(value: float | None, quote: str | None, why: str | None, date: str, standin: bool) -> dict:
@@ -128,6 +146,9 @@ def read_back(draft: dict) -> tuple[str, str]:
             + (f"Price: {price:g} AED." if price is not None else "No price said: ask her.")
             + (f" Photo {p['photo_file']}." if p.get("photo_file") else "")
         )
+    if draft["description"].get("ar"):
+        ar.append(f"الوصف في الصفحة: {draft['description']['ar']}")
+        en.append(f"Description on the page: {draft['description'].get('en', draft['description']['ar'])}")
     if draft["delivery"].get("ar"):
         ar.append(f"التسليم: {draft['delivery']['ar']}.")
         en.append(f"Delivery: {draft['delivery'].get('en', draft['delivery']['ar'])}.")
@@ -152,6 +173,7 @@ def make_draft(
     consent_tier: int | None = None,
     standin: bool = False,
     stall_name: dict | None = None,
+    publish_transcript: bool = False,
 ) -> dict:
     if not SELLER_CODE.match(seller_code or ""):
         raise OnboardError("the seller code must be S-nn, for example S-01")
@@ -211,7 +233,7 @@ def make_draft(
         stall_name = {"ar": quote} if numbers.in_transcript(quote, transcript) else {"ar": f"الكشك {seller_code}"}
 
     # Translation: every Arabic field, one call. A translation may not add a number.
-    fields = {"stall_name": stall_name["ar"], "intro": transcript}
+    fields = {"stall_name": stall_name["ar"]}
     if description:
         fields["description"] = description
     if delivery:
@@ -236,7 +258,7 @@ def make_draft(
         p["names"] = out[f"name:{i}"]
         if p["unit_label"]:
             p["unit_label"] = out[f"unit:{i}"]
-    languages = ["ar"] + [lang for lang in TARGETS if lang in out["intro"]]
+    languages = ["ar"] + [lang for lang in TARGETS if all(lang in out[f"name:{i}"] for i in range(len(products)))]
 
     media = Path(work_dir) / "media"
     if media.exists():
@@ -264,9 +286,9 @@ def make_draft(
         "voice_playable": voice_playable,
         "voice_note_file": voice_file,
         "transcript_ar": transcript,
+        "publish_transcript": publish_transcript,
         "stall_name": out["stall_name"],
         "description": out.get("description", {}),
-        "intro": out["intro"],
         "delivery": out.get("delivery", {}),
         "products": products,
         "languages": languages,
@@ -297,16 +319,17 @@ def approve(draft: dict, *, approve: bool, sha: str, when: str, media_base: str 
             entry["unit_why_missing"] = p["unit_why_missing"]
         entry["photo"] = f"{base}/{p['photo_file']}" if p.get("photo_file") else None
         products.append(entry)
-    return {
+    entry = {
         "seller_code": code,
         "stall_name": draft["stall_name"],
         "market": draft["market"],
         "stall_kind": draft["stall_kind"],
         "products": products,
-        "transcript_ar": draft["transcript_ar"],
-        "intro_ar": draft["transcript_ar"],
-        "intro_en": draft["intro"].get("en", ""),
-        "intro": draft["intro"],
+        # Her transcript is never published unless asked (the invented stand-in): the page
+        # shows the short description she heard in the read-back and approved.
+        "intro_ar": draft["description"].get("ar", ""),
+        "intro_en": draft["description"].get("en", ""),
+        "intro": draft["description"],
         "description": draft["description"],
         "delivery": draft["delivery"],
         "languages": draft["languages"],
@@ -319,6 +342,15 @@ def approve(draft: dict, *, approve: bool, sha: str, when: str, media_base: str 
         "status": "open",
         "made_by": dict(draft["made_by"], made_on=draft["date"], approved_at=when, read_back_sha256=sha),
     }
+    if draft.get("publish_transcript"):
+        entry["transcript_ar"] = draft["transcript_ar"]
+    return entry
+
+
+def published_files(draft: dict) -> list[str]:
+    """The media files an approved entry names: her voice note only if she agreed, and the photos."""
+    files = [draft["voice_note_file"]] if draft["voice_playable"] else []
+    return files + [p["photo_file"] for p in draft["products"] if p.get("photo_file")]
 
 
 def save_draft(draft: dict, work_dir: Path) -> Path:
@@ -343,8 +375,7 @@ def publish(draft: dict, *, approve: bool, sha: str, private_dir: Path, work_dir
     entry = _approve_entry(draft, approve=approve, sha=sha, when=when)
     code = entry["seller_code"]
     media = Path(work_dir) / "media"
-    files = [draft["voice_note_file"]] if draft["voice_playable"] else []
-    files += [p["photo_file"] for p in draft["products"] if p.get("photo_file")]
+    files = published_files(draft)
     body = json.dumps(dict(entry, fixture=False), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     bucket = os.environ.get("SILAH_PRIVATE_BUCKET")
     if bucket and os.environ.get("OFFLINE") != "1":

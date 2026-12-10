@@ -44,6 +44,20 @@ PREFIXES = ("وب", "و", "ب", "ف")
 CLITICS = ("و", "ب", "ف", "ل", "وب", "ول", "فب")
 
 
+# Digits said one by one, as in a phone number ("صفر خمسة صفر ..."), in normalised form.
+DIGIT_WORDS = {
+    "صفر": 0, "واحد": 1, "وحده": 1, "اثنين": 2, "اثنان": 2, "ثنين": 2, "ثلاث": 3, "ثلاثه": 3, "تلاته": 3,
+    "اربع": 4, "اربعه": 4, "خمس": 5, "خمسه": 5, "ست": 6, "سته": 6, "سبع": 7, "سبعه": 7,
+    "ثمان": 8, "ثمانيه": 8, "ثمنيه": 8, "تسع": 9, "تسعه": 9,
+}  # fmt: skip
+
+
+def is_digit_word(word: str) -> bool:
+    """A word that names one digit, with or without a joined "and" (و)."""
+    w = normalise(word)
+    return w in DIGIT_WORDS or (w.startswith("و") and w[1:] in DIGIT_WORDS)
+
+
 def normalise(text: str | None) -> str:
     """Arabic text reduced for matching: no marks or punctuation, one alef, one ya,
     ta marbuta as ha, digits of every script as ASCII, single spaces."""
