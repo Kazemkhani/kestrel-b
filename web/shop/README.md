@@ -8,11 +8,19 @@ Silah connects a visitor to the seller's own WhatsApp. It does not sell, deliver
 
 ## Screenshots at phone size (390 by 844)
 
-Taken from the local server on 9 December 2026 with `uv run python scripts/screens_shop.py`. Not live: the public address comes with the Cloud Run deploy (WP-04).
+Taken from the local server on 10 December 2026 with `uv run python scripts/screens_shop.py`. Not live: the public address comes with the Cloud Run deploy (WP-04). Since 10 December the stand-in seller is made by voice to shop (`onboard/`) from an invented voice note in a machine voice; every translation is machine made and not yet checked by a native speaker.
 
 | Shop, English | Shop, Arabic |
 | --- | --- |
 | ![The stand-in shop in English](screens/s-000-en-390x844.png) | ![The stand-in shop in Arabic](screens/s-000-ar-390x844.png) |
+
+| Shop, Hindi | Shop, Urdu | Shop, Malayalam |
+| --- | --- | --- |
+| ![The stand-in shop in Hindi](screens/s-000-hi-390x844.png) | ![The stand-in shop in Urdu](screens/s-000-ur-390x844.png) | ![The stand-in shop in Malayalam](screens/s-000-ml-390x844.png) |
+
+| Shop, Russian | Shop, Chinese |
+| --- | --- |
+| ![The stand-in shop in Russian](screens/s-000-ru-390x844.png) | ![The stand-in shop in Chinese](screens/s-000-zh-390x844.png) |
 
 | After "Order on WhatsApp", English | After "Order on WhatsApp", Arabic |
 | --- | --- |
@@ -21,7 +29,9 @@ Taken from the local server on 9 December 2026 with `uv run python scripts/scree
 ## What is on the page
 
 - The stand-in band at the top of every view, in English and Arabic.
-- The stall name, the seller's words (her voice note shown as text, because she has not agreed to visitors hearing it), and her delivery sentence.
+- The language switch for seven languages (Arabic, English, Hindi, Urdu, Malayalam, Russian, Chinese); Arabic and Urdu read right to left.
+- The stall name, a short description worded from her voice note and approved at the read-back, her voice note (only if she agreed that visitors may hear it; the stand-in's is a labelled machine voice), and her delivery sentence.
+- A "listen" button that plays the page read aloud by a labelled machine voice, from committed audio files (stand-in only; the page never calls a provider).
 - Each product with its price as a labelled number: value, unit (AED), and whether it is measured or an estimate, with its source. The stand-in prices are invented and say so.
 - One button, "Order on WhatsApp". For a real sticker it will open the visitor's own WhatsApp with a ready-written Arabic order and an order code (WP-13 unit 3). For sticker `000` it shows that message instead.
 - The page opens in Arabic on a phone set to Arabic, and remembers the visitor's choice. Hindi, Urdu, Malayalam and Tagalog follow in WP-13 unit 2.

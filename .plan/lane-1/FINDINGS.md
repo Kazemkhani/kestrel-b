@@ -20,3 +20,11 @@ Where a brief and reality disagree, and what was done about it.
 
 ## 2026-12-09 contract change
 - Order code suffix changed from 3 to 6 characters (S02-7K3 to S02-7K3QMA) after a security review, before any real event existed; contract_version stays "1" because no key was added, removed or renamed. Cost: a longer code for the seller to read in the morning line; she confirms with buttons on her seller page, never by typing. Pack 04 section 5 still shows the 3-character example.
+
+## 2026-12-10 voice to shop
+- Languages: pack 04 lists Tagalog as a default visitor language; Amir's brief for 15 Dec asks for English, Hindi, Urdu, Malayalam, Russian and Chinese beside Arabic. Followed Amir; `tl` stays a known code in the checker so nothing breaks.
+- Providers changed mid-session at Amir's request (tatweer/ELEVENLABS.md): Scribe for speech to text, eleven_v4 for the stand-in voice and the listen audio; Gemini on Vertex AI stays for structuring and translation.
+- The model id was read on the provider pages, not typed from memory: gemini-3.8-flash (Vertex model page, location global), scribe_v3 (ElevenLabs models page), eleven_v4 (account models list). Vertex pricing page would not render for the fetcher; the AI Studio page lists USD 0.75 / 3.75 per million until 31 Dec 2026, so the cost log uses the 2027 rates (1.50 / 7.50) to stay conservative.
+- Scribe wrote the stand-in's spoken prices as digits ("بـ 35 درهم"); the numbers rule reads digits of any script and Arabic number words, so either form works.
+- scripts/numbers.py (G9) shadows the standard numbers module for scripts run from scripts/; Pillow then fails to import. New scripts replace sys.path[0] with the repository root.
+- A stale dist/site (built before new web files existed) makes the local server miss them; gates.sh deletes dist/ first, a manual test run does not.

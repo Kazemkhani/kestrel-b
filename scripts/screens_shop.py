@@ -2,9 +2,9 @@
 
 Usage: uv run python scripts/screens_shop.py
 
-Starts the server with OFFLINE=1 on a free port, opens /s/000 in English and
-Arabic at 390x844 (device scale 2), presses "Order on WhatsApp" to reach the
-demo-order page, and writes full-page PNGs to web/shop/screens/. These are the
+Starts the server with OFFLINE=1 on a free port, opens /s/000 in each of the
+seven visitor languages at 390x844 (device scale 2), and in English and
+Arabic presses "Order on WhatsApp" to reach the demo-order page, and writes full-page PNGs to web/shop/screens/. These are the
 Check-in 2 fallback while the public deploy (WP-04) waits. Every image shows
 the stand-in band; web/shop/README.md labels them "Not live".
 """
@@ -35,17 +35,19 @@ def main() -> int:
     try:
         with sync_playwright() as p:
             browser = launch(p)
-            for lang in ("en", "ar"):
+            for lang in ("en", "ar", "hi", "ur", "ml", "ru", "zh"):
                 context = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
                 page = context.new_page()
                 page.goto(f"{base}/s/000?lang={lang}", wait_until="load")
                 shop = OUT / f"s-000-{lang}-390x844.png"
                 page.screenshot(path=str(shop), full_page=True)
-                page.locator("[data-test=order-button]").click()
-                page.wait_for_url("**/o/000?**")
-                demo = OUT / f"o-000-{lang}-390x844.png"
-                page.screenshot(path=str(demo), full_page=True)
-                written += [shop, demo]
+                written += [shop]
+                if lang in ("en", "ar"):
+                    page.locator("[data-test=order-button]").click()
+                    page.wait_for_url("**/o/000?**")
+                    demo = OUT / f"o-000-{lang}-390x844.png"
+                    page.screenshot(path=str(demo), full_page=True)
+                    written.append(demo)
                 context.close()
             browser.close()
     finally:

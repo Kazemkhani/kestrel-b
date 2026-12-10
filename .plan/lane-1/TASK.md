@@ -22,23 +22,23 @@ bash scripts/gates.sh                                              # ALL GATES P
 
 Unit 1 (contract, guard, numbers rule, pipeline with a mocked model)
 
-- [ ] guard catches an ElevenLabs-shaped key (test first)
-- [ ] contract: ru and zh languages; additive seller keys (transcript_ar, description, intro, quotes, made_by)
-- [ ] onboard/numbers.py: Arabic price words and digits to a value, or nothing (test first)
-- [ ] onboard/pipeline.py: transcript to draft, quote checks, translation number checks, catalogue, approve gate (test first)
-- [ ] commit
+- [x] guard catches an ElevenLabs-shaped key (test first)
+- [x] contract: ru and zh languages; additive seller keys (transcript_ar, description, intro, quotes, made_by)
+- [x] onboard/numbers.py: Arabic price words and digits to a value, or nothing (test first)
+- [x] onboard/pipeline.py: transcript to draft, quote checks, translation number checks, catalogue, approve gate (test first)
+- [x] commit
 
 Unit 2 (real calls, stand-in data)
 
-- [ ] onboard/providers.py: Scribe, Gemini, eleven_v4, spend cap and cost log
-- [ ] stand-in voice note (STAND-IN, invented seller) with eleven_v4; invented product photos drawn by code
-- [ ] one real run; recorded model outputs committed; replay test byte-identical
-- [ ] funnel.standin takes S-00 from the approved voice catalogue; G4 green
-- [ ] commit
+- [x] onboard/providers.py: Scribe, Gemini, eleven_v4, spend cap and cost log
+- [x] stand-in voice note (STAND-IN, invented seller) with eleven_v4; invented product photos drawn by code
+- [x] one real run; recorded model outputs committed; replay test byte-identical
+- [x] funnel.standin takes S-00 from the approved voice catalogue; G4 green
+- [x] commit
 
 Unit 3 (shop page)
 
-- [ ] seven languages, RTL for ar and ur, voice clip, listen button with committed eleven_v4 audio
-- [ ] tests (server and browser), phone-size screenshots looked at
-- [ ] presenter read-back page behind PRESENTER_CODE if time allows
-- [ ] gates, push dev, closeout
+- [x] seven languages, RTL for ar and ur, voice clip, listen button with committed eleven_v4 audio
+- [x] tests (server and browser), phone-size screenshots looked at
+- [ ] presenter read-back page behind PRESENTER_CODE if time allows (not built: Open)
+- [x] gates, push dev, closeout
