@@ -14,8 +14,8 @@ import re
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-MEDIA = re.compile(r"(\.(mp3|m4a|wav|ogg|webm|aac|jpe?g|png|webp|woff2|ico)$)|^/m/")
-LONG = re.compile(r"^/shop/(fonts|art|vendor)/")
+MEDIA = re.compile(r"(\.(mp3|m4a|wav|ogg|webm|aac|jpe?g|png|webp|avif|woff2|ico)$)|^/m/")
+LONG = re.compile(r"^/shop/(fonts|art|photo|vendor)/")
 SHORT = re.compile(r"^/shop/[^/]+\.(css|js)$|^/shop/brand/")
 
 

@@ -36,3 +36,7 @@ Every screen, page, film frame and deck we make follows this. It applies to Saqi
 ## 6. Check before you ship
 
 - Screenshot every page on a phone and a laptop, in every language, and look at each one as the most demanding designer you know. If it looks like a generic website or a wall of text, it is not done.
+
+## 7. Banned forever: the generic card layout
+
+Amir, 10 December 2026: "i hate this design, ban it forever". Never use cream or off-white rounded cards with soft shadows stacked down a page, a thick coloured left border as a callout or quote box, small uppercase eyebrow labels, a quote boxed as a paragraph with name, date and "Source: X" under it, cards with bold run-in labels such as "Goal:" and "How it serves:", or underlined "Source" links in each card. Instead, art-direct every section in the brand: full-bleed colour from the whole palette, the display face large, the drawn mark and the clay world, motion that reveals meaning. A leader's quote is a typographic moment, with words revealing in rhythm and the key phrase emphasised. Lists become visuals: illustrated tiles, stamps, counters, one short line each. Sources sit together in one small footnote drawer. Use artistic libraries where they earn it: GSAP with ScrollTrigger and SplitText, Rough Notation or Rough.js, Lottie, Motion.
