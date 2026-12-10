@@ -76,3 +76,50 @@ def test_a_joined_and_or_for_before_a_word_still_matches():
     transcript = "واللقيمات نسويها على الطلب"
     assert numbers.in_transcript("اللقيمات", transcript)
     assert not numbers.in_transcript("لقيمات حلوة", transcript)
+
+
+# A price quote must cover one whole number expression of the transcript
+# (review of 10 Dec 2026): the model may not quote part of a number.
+
+FULL = "عندنا تمر، العلبة كيلو بخمسة وثلاثين درهم. ودبس التمر بمية وخمسين درهم. والعسل 35 درهم، والسمن ٣٥ درهم."
+
+
+@pytest.mark.parametrize(
+    "quote,value",
+    [
+        ("بخمسة وثلاثين درهم", 35.0),
+        ("العلبة كيلو بخمسة وثلاثين درهم", 35.0),
+        ("بمية وخمسين درهم", 150.0),
+        ("35 درهم", 35.0),
+        ("٣٥ درهم", 35.0),
+    ],
+)
+def test_a_quote_covering_a_whole_number_gives_its_value(quote, value):
+    assert numbers.price_in_transcript(quote, FULL) == (value, None)
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "وثلاثين درهم",  # the 35 cut to 30
+        "ثلاثين درهم",
+        "وخمسين درهم",  # the 150 cut to 50
+        "خمسين",
+        "بخمسة",  # the 35 cut to 5
+    ],
+)
+def test_a_quote_cutting_a_number_short_gives_no_price(quote):
+    value, reason = numbers.price_in_transcript(quote, FULL)
+    assert value is None
+    assert "part of a number" in reason or "not in the transcript" in reason
+
+
+def test_a_price_absent_from_the_transcript_stays_null():
+    assert numbers.price_in_transcript(None, FULL)[0] is None
+    assert numbers.price_in_transcript("بأربعين درهم", FULL)[0] is None
+    assert numbers.price_in_transcript("درهم", FULL)[0] is None
+
+
+def test_a_number_word_next_to_the_quote_rejects_it():
+    text = "العلبة بخمسة ستة دراهم"
+    assert numbers.price_in_transcript("بخمسة", text)[0] is None

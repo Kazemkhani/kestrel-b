@@ -283,11 +283,10 @@ def check_voice_made(data: dict, rel: str, products: list) -> list[str]:
             if value is not None:
                 errors.append(f"{where}: price has a value but the seller said no price words")
             continue
-        if not numbers.in_transcript(quote, transcript):
-            errors.append(f"{where}: the price quote is not in the transcript")
-            continue
-        read, _why = numbers.price_value(quote)
-        if value is not None and value != read:
+        read, why = numbers.price_in_transcript(quote, transcript)
+        if read is None:
+            errors.append(f"{where}: the price quote fails the traceability rule: {why}")
+        elif value is not None and value != read:
             errors.append(f"{where}: price {value} is not the number in the seller's words ({read})")
     return errors
 

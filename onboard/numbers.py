@@ -60,15 +60,9 @@ def normalise(text: str | None) -> str:
 
 
 def in_transcript(quote: str | None, transcript: str | None) -> bool:
-    """True if the quote, normalised, is a non-empty run of whole words of the transcript."""
+    """True if the quote, normalised, is a run of whole words of the transcript."""
     q, t = normalise(quote).split(), normalise(transcript).split()
-    if not q or not t:
-        return False
-
-    def same(heard: str, quoted: str) -> bool:  # a joined "and", "with", "so" or "for" may precede a word
-        return heard == quoted or any(heard == p + quoted for p in CLITICS)
-
-    return any(all(same(t[i + k], w) for k, w in enumerate(q)) for i in range(len(t) - len(q) + 1))
+    return bool(q and t and _matches(q, t))
 
 
 def _word_value(word: str) -> tuple[str, float] | None:
@@ -114,35 +108,39 @@ def _token(word: str) -> tuple[bool, tuple[str, float] | None]:
     return False, None
 
 
-def _expressions(text: str) -> list[float]:
-    """Every number written in the text, in order: digit runs and Arabic number words."""
-    found: list[float] = []
-    current: float | None = None
-    last_kind = ""
+def _spans(words: list[str]) -> list[tuple[int, int, float]]:
+    """Every number in a list of normalised words as (first word, word after the last, value).
 
-    def close():
-        nonlocal current, last_kind
+    Expressions are maximal: words joined by "and" (و), teens, hundreds and a
+    joined half belong to one expression, so "بخمسة وثلاثين" is one span worth 35."""
+    found: list[tuple[int, int, float]] = []
+    start, current, last_kind = -1, None, ""
+
+    def close(end: int) -> None:
+        nonlocal start, current, last_kind
         if current is not None:
-            found.append(current)
-        current, last_kind = None, ""
+            found.append((start, end, current))
+        start, current, last_kind = -1, None, ""
 
-    for word in normalise(text).split():
+    for i, word in enumerate(words):
         if _DIGITS.fullmatch(word):
-            close()
-            found.append(float(word))
+            close(i)
+            found.append((i, i + 1, float(word)))
             continue
         joined, hit = _token(word)
         if hit is None:
-            close()
+            close(i)
             continue
         kind, value = hit
         if kind == "half":
             if current is not None and joined:
                 current += 0.5
-                close()
-            continue  # a bare "half" is a size (half a kilo), not a price
+                close(i + 1)
+            else:
+                close(i)  # a bare "half" is a size (half a kilo), not a price
+            continue
         if current is None:
-            current, last_kind = float(value), kind
+            start, current, last_kind = i, float(value), kind
         elif kind == "ten" and last_kind == "unit" and not joined:
             current += 10  # خمسة عشر
             last_kind = "tens"
@@ -156,10 +154,63 @@ def _expressions(text: str) -> list[float]:
             current += value
             last_kind = kind
         else:
-            close()
-            current, last_kind = float(value), kind
-    close()
+            close(i)
+            start, current, last_kind = i, float(value), kind
+    close(len(words))
     return found
+
+
+def _expressions(text: str) -> list[float]:
+    """Every number written in the text, in order: digit runs and Arabic number words."""
+    return [value for _s, _e, value in _spans(normalise(text).split())]
+
+
+def _is_number_word(word: str) -> bool:
+    if _DIGITS.fullmatch(word):
+        return True
+    _joined, hit = _token(word)
+    return hit is not None and hit[0] != "half"
+
+
+def _matches(q: list[str], t: list[str]) -> list[int]:
+    """Every word position where the quote's words stand in the transcript (a joined
+    "and", "with", "so" or "for" may precede any word)."""
+
+    def same(heard: str, quoted: str) -> bool:
+        return heard == quoted or any(heard == p + quoted for p in CLITICS)
+
+    return [i for i in range(len(t) - len(q) + 1) if all(same(t[i + k], w) for k, w in enumerate(q))]
+
+
+def price_in_transcript(quote: str | None, transcript: str | None) -> tuple[float | None, str | None]:
+    """The price the seller said, or (None, reason). The only way a price is made.
+
+    The quote must stand in the transcript and cover exactly one whole number
+    expression of it: nothing cut off ("ثلاثين" out of "خمسة وثلاثين"), no number
+    word directly before or after, and the value read from the quote must equal
+    the value of that whole expression in the transcript."""
+    q, t = normalise(quote).split(), normalise(transcript).split()
+    if not q:
+        return None, "the seller did not say a price: ask her"
+    quoted = _spans(q)
+    if not quoted:
+        return None, "no number in the seller's words: ask the seller"
+    if len({v for _s, _e, v in quoted}) > 1:
+        return None, "more than one number in the seller's words: ask the seller"
+    if len(quoted) > 1:
+        return None, "the number is said twice in the quoted words: ask the seller"
+    qs, qe, value = quoted[0]
+    positions = _matches(q, t)
+    if not positions:
+        return None, "the price words are not in the transcript: ask the seller"
+    heard = {(s, e): v for s, e, v in _spans(t)}
+    for i in positions:
+        whole = heard.get((i + qs, i + qe))
+        before = t[i + qs - 1] if i + qs > 0 else ""
+        after = t[i + qe] if i + qe < len(t) else ""
+        if whole == value and not _is_number_word(before) and not _is_number_word(after):
+            return value, None
+    return None, "the quote is only part of a number the seller said: ask the seller"
 
 
 def price_value(quote: str | None) -> tuple[float | None, str | None]:

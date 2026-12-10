@@ -398,3 +398,12 @@ def test_voice_playable_needs_a_voice_note(tmp_path):
     b["sellers/S-00.json"]["voice_playable"] = True
     errors, _, _ = run(tmp_path, b)
     assert any("voice_note" in e for e in errors)
+
+
+def test_voice_made_price_quoting_part_of_a_number_fails(tmp_path):
+    b = voice_made(good_bundle())
+    product = b["sellers/S-00.json"]["products"][0]
+    product["quotes"]["price"] = "وثلاثين درهم"  # 35 cut to 30
+    product["price"]["value"] = 30.0
+    errors, _, _ = run(tmp_path, b)
+    assert any("part of a number" in e for e in errors)
