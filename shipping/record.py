@@ -73,7 +73,7 @@ def main() -> int:
     ap.add_argument("--town", default="liwa")
     ap.add_argument("--city", default="dubai")
     ap.add_argument("--kg", default="2")
-    ap.add_argument("--name", default="ok", choices=("ok", "not_available"))
+    ap.add_argument("--name", default="ok", choices=("ok", "ok_abroad", "not_available"))
     args = ap.parse_args()
     try:
         parcel = parse(args.town, args.city, args.kg)

@@ -1,9 +1,11 @@
 """Aramex Rate Calculator, JSON endpoint on the Aramex development server.
 
 Request and response shape: Aramex Shipping Services API, Rate Calculator
-(CalculateRate), version 1.0. A domestic parcel is ProductGroup DOM with
-ProductType ONP (overnight parcel). The answer carries a total but no
-transit days, so days are shown as "not given".
+(CalculateRate), version 1.0. A parcel inside the UAE is ProductGroup DOM with
+ProductType ONP (overnight parcel); one to a neighbouring country is
+ProductGroup EXP with ProductType PPX (priority parcel express) and a stated
+customs value. The answer carries a total but no transit days, so days are
+shown as "not given".
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import httpx
 
 from shipping.carriers.base import NO_SERVICE, Carrier, decode, to_float
 from shipping.models import Quote
-from shipping.places import COUNTRY, Parcel
+from shipping.places import CONTENTS, COUNTRY, CUSTOMS_VALUE_AED, Parcel
 
 
 class Aramex(Carrier):
@@ -33,6 +35,17 @@ class Aramex(Carrier):
 
     def body(self, parcel: Parcel, creds: dict[str, str]) -> dict[str, Any]:
         weight = {"Unit": "KG", "Value": parcel.kg}
+        details = {
+            "PaymentType": "P",
+            "ProductGroup": "EXP" if parcel.international else "DOM",
+            "ProductType": "PPX" if parcel.international else "ONP",
+            "ActualWeight": weight,
+            "ChargeableWeight": weight,
+            "NumberOfPieces": 1,
+        }
+        if parcel.international:
+            details["CustomsValueAmount"] = {"CurrencyCode": "AED", "Value": CUSTOMS_VALUE_AED}
+            details["DescriptionOfGoods"] = CONTENTS
         return {
             "ClientInfo": {
                 "UserName": creds["ARAMEX_USERNAME"],
@@ -46,15 +59,8 @@ class Aramex(Carrier):
             },
             "Transaction": {"Reference1": "silah-ship-quote"},
             "OriginAddress": {"City": parcel.town_name, "CountryCode": COUNTRY},
-            "DestinationAddress": {"City": parcel.city_name, "CountryCode": COUNTRY},
-            "ShipmentDetails": {
-                "PaymentType": "P",
-                "ProductGroup": "DOM",
-                "ProductType": "ONP",
-                "ActualWeight": weight,
-                "ChargeableWeight": weight,
-                "NumberOfPieces": 1,
-            },
+            "DestinationAddress": {"City": parcel.city_name, "CountryCode": parcel.country},
+            "ShipmentDetails": details,
             "PreferredCurrencyCode": "AED",
         }
 
@@ -72,4 +78,4 @@ class Aramex(Carrier):
         price = to_float(total.get("Value"))
         if price is None or str(total.get("CurrencyCode", "")).upper() != "AED":
             return self.unusable(source)  # never convert a currency ourselves
-        return self.ok(source, price, None, None, "Domestic overnight parcel")
+        return self.ok(source, price, None, None, None)  # the answer names no service

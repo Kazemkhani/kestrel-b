@@ -64,7 +64,7 @@ def test_an_unusable_answer_is_an_error_not_a_price(key, status, body):
 
 @pytest.mark.parametrize("key", list(EXPECTED_OK))
 def test_a_price_in_another_currency_is_never_converted(key):
-    raw = json.dumps(fixture_doc(key, "ok")["body"]).replace('"AED"', '"USD"')
+    raw = json.dumps(fixture_doc(key, "ok")["body"]).replace('"AED"', '"USD"').replace('"DHS"', '"USD"')
     q = BY_KEY[key].parse(200, json.loads(raw), SANDBOX)
     assert q.status == ERROR and q.price_aed is None
 
@@ -191,3 +191,63 @@ def test_recorder_scrubs_keys_and_account_fields():
     assert clean["Shipment"]["Shipper"]["ShipperNumber"] == "REDACTED"
     assert FAKE_KEYS["DHL_API_KEY"] not in json.dumps(clean)
     assert clean["TotalAmount"] == {"CurrencyCode": "AED", "Value": 26.25}
+
+
+# --- a parcel to a neighbouring country --------------------------------
+
+ABROAD = Parcel(town="liwa", city="riyadh", kg=2.0)
+EXPECTED_ABROAD = {"aramex": (96.0, None), "dhl": (142.5, 2), "fedex": (128.0, 2), "ups": (151.75, 3)}
+
+
+def ask_abroad(key: str):
+    seen: list[httpx.Request] = []
+    transport = httpx.MockTransport(sandbox_handler({key: "ok_abroad"}, seen))
+    q = asyncio.run(get_quotes(ABROAD, environ=FAKE_KEYS, carriers=[BY_KEY[key]], transport=transport, cache=QuoteCache()))[0]
+    return q, seen[-1]
+
+
+@pytest.mark.parametrize("key", list(EXPECTED_ABROAD))
+def test_abroad_example_gives_a_price_and_days(key):
+    q = parse_fixture(key, "ok_abroad")
+    assert (q.status, q.price_aed, q.days_min) == (OK, *EXPECTED_ABROAD[key])
+
+
+def test_aramex_abroad_is_express_with_a_customs_value():
+    _, request = ask_abroad("aramex")
+    body = json.loads(request.content)
+    assert body["DestinationAddress"] == {"City": "Riyadh", "CountryCode": "SA"}
+    assert (body["ShipmentDetails"]["ProductGroup"], body["ShipmentDetails"]["ProductType"]) == ("EXP", "PPX")
+    assert body["ShipmentDetails"]["CustomsValueAmount"] == {"CurrencyCode": "AED", "Value": 100}
+
+
+def test_dhl_abroad_is_customs_declarable():
+    _, request = ask_abroad("dhl")
+    params = request.url.params
+    assert (params["destinationCountryCode"], params["destinationCityName"]) == ("SA", "Riyadh")
+    assert params["isCustomsDeclarable"] == "true"
+
+
+def test_fedex_abroad_has_one_commodity_and_dirhams_as_dhs():
+    _, request = ask_abroad("fedex")
+    shipment = json.loads(request.content)["requestedShipment"]
+    assert shipment["recipient"]["address"] == {"city": "Riyadh", "countryCode": "SA"}
+    assert shipment["preferredCurrency"] == "DHS"
+    (commodity,) = shipment["customsClearanceDetail"]["commodities"]
+    assert commodity["customsValue"] == {"amount": 100, "currency": "DHS"}
+
+
+def test_fedex_at_home_has_no_customs_detail():
+    _, seen = ask_once("fedex")
+    assert "customsClearanceDetail" not in json.loads(seen[-1].content)["requestedShipment"]
+
+
+def test_ups_abroad_ships_to_the_other_country():
+    _, request = ask_abroad("ups")
+    ship_to = json.loads(request.content)["RateRequest"]["Shipment"]["ShipTo"]["Address"]
+    assert ship_to == {"City": "Riyadh", "CountryCode": "SA"}
+
+
+@pytest.mark.parametrize("city,code", [("riyadh", "SA"), ("muscat", "OM"), ("doha", "QA"), ("manama", "BH"), ("kuwait-city", "KW"), ("dubai", "AE")])
+def test_every_destination_has_its_country(city, code):
+    parcel = Parcel("liwa", city, 1.0)
+    assert parcel.country == code and parcel.international == (code != "AE")
