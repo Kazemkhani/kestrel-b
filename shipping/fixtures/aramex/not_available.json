@@ -1,0 +1,19 @@
+{
+  "about": "Example response in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "Transaction": {
+      "Reference1": "silah-ship-quote"
+    },
+    "Notifications": [
+      {
+        "Code": "ERR01",
+        "Message": "Origin city is not serviced for this product."
+      }
+    ],
+    "HasErrors": true,
+    "TotalAmount": null,
+    "RateDetails": null
+  }
+}

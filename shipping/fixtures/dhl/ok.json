@@ -1,0 +1,64 @@
+{
+  "about": "Example response in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "products": [
+      {
+        "productName": "EXPRESS DOMESTIC",
+        "productCode": "N",
+        "localProductCode": "N",
+        "networkTypeCode": "TD",
+        "isCustomerAgreement": false,
+        "weight": {
+          "volumetric": 1.8,
+          "provided": 2.0,
+          "unitOfMeasurement": "metric"
+        },
+        "totalPrice": [
+          {
+            "currencyType": "BILLC",
+            "priceCurrency": "AED",
+            "price": 48.3
+          },
+          {
+            "currencyType": "PULCL",
+            "priceCurrency": "AED",
+            "price": 48.3
+          }
+        ],
+        "deliveryCapabilities": {
+          "deliveryTypeCode": "QDDC",
+          "estimatedDeliveryDateAndTime": "2026-12-12T23:59:00",
+          "destinationServiceAreaCode": "DXB",
+          "destinationFacilityAreaCode": "DXB",
+          "totalTransitDays": "1"
+        }
+      },
+      {
+        "productName": "EXPRESS DOMESTIC 12:00",
+        "productCode": "1",
+        "localProductCode": "1",
+        "networkTypeCode": "TD",
+        "isCustomerAgreement": false,
+        "weight": {
+          "volumetric": 1.8,
+          "provided": 2.0,
+          "unitOfMeasurement": "metric"
+        },
+        "totalPrice": [
+          {
+            "currencyType": "BILLC",
+            "priceCurrency": "AED",
+            "price": 71.4
+          }
+        ],
+        "deliveryCapabilities": {
+          "deliveryTypeCode": "QDDC",
+          "estimatedDeliveryDateAndTime": "2026-12-12T12:00:00",
+          "totalTransitDays": "1"
+        }
+      }
+    ]
+  }
+}

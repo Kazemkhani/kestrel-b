@@ -1,0 +1,12 @@
+{
+  "about": "Example response in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record",
+  "recorded": null,
+  "http_status": 404,
+  "body": {
+    "instance": "/mydhlapi/test/rates",
+    "detail": "Product not available between this origin and destination",
+    "title": "Product not found",
+    "message": "Not Found",
+    "status": "404"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "about": "STAND-IN, invented: which towns answer with the not-available example when there are no sandbox keys. It shows how the page handles that case. It is not any carrier's real coverage.",
+  "not_available": {
+    "aramex": [],
+    "dhl": [],
+    "fedex": [
+      "mezairaa",
+      "ghayathi"
+    ],
+    "ups": [
+      "ghayathi"
+    ]
+  }
+}
