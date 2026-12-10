@@ -6,8 +6,8 @@ Checks every tracked and staged file (git ls-files plus
 git diff --cached --name-only). Prints GUARD OK, or one
 "GUARD FAIL: <file>: <reason>" line per problem and exits 1.
 
-Fails on: a private key header; a Google service-account JSON; an
-API-key-shaped string; a run of 9 or more digits beginning 971 or 05 (or a UAE
+Fails on: a private key header; a Google service-account JSON; a Google
+or ElevenLabs API-key-shaped string; a run of 9 or more digits beginning 971 or 05 (or a UAE
 mobile number written with spaces or hyphens) other than the placeholder
 971000000000; a file named .env; a file over 5 MB outside data/frames/ and
 vendor/; any path under private/ or var/.
@@ -28,6 +28,9 @@ FORBIDDEN_DIRS = ("private/", "var/")
 # Patterns are assembled from parts so this file does not match itself.
 KEY_HEADER = re.compile("-----BEGIN " + r"(?:[A-Z0-9]+ )*" + "PRIVATE KEY-----")
 API_KEY = re.compile(r"(?<![A-Za-z0-9_-])" + "AI" + r"za[0-9A-Za-z_-]{35}(?![A-Za-z0-9_-])")
+# ElevenLabs API keys: "sk_" then 48 hexadecimal characters (checked against the
+# shape of the team's key on 10 Dec 2026 without printing it).
+ELEVENLABS_KEY = re.compile(r"(?<![A-Za-z0-9_])" + "s" + "k_" + r"[0-9a-f]{40,}(?![0-9a-f])")
 SA_PRIVATE = re.compile(r'"private_key"\s*:')
 SA_EMAIL = re.compile(r'"client_email"\s*:')
 # A digit run bounded by characters that are not letters or digits, so a run
@@ -66,6 +69,8 @@ def check_file(root: Path, rel: str) -> list[str]:
         problems.append("Google service-account JSON (private_key with client_email)")
     if API_KEY.search(text):
         problems.append("API key-shaped string")
+    if ELEVENLABS_KEY.search(text):
+        problems.append("ElevenLabs key-shaped string")
     for pattern in (PHONE_RUN, PHONE_SPACED):
         for match in pattern.finditer(text):
             if match.group(0) != PLACEHOLDER_NUMBER:

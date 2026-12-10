@@ -1,38 +1,44 @@
 # Lane 1 task
 
-WP-03 Gates script and guard, silah side. 2026-12-09 (UAE), Claude Code (Opus 5.5) working for Amir.
+Voice to shop (promised in the Check-in 2 plan for 15 December). 2026-12-10 (UAE), Claude Code (Opus 5.5) working for Amir. Branch `dev`, pushed to `origin dev` only.
 
-Goal: one command, `bash scripts/gates.sh`, that runs every check and ends with exactly one line, `ALL GATES PASS` or `GATES FAILED: <names>`, plus a guard that stops a key, a phone number or a private file from ever being committed.
+Goal: one Arabic voice note and up to six product photos become a seller's catalogue entry in the contract's shape, read back in Arabic, published only with an explicit approve flag, and rendered on the shop page in seven languages with her voice clip and a "listen" button.
 
-Unit 1 (guard, hook, fast gates G1 to G4) is the brief's Thursday unit. Unit 2 (build, smoke, network-off, claims, numbers stub; G5 to G9) is the brief's Friday unit, pulled forward because Amir's instruction for this session asks for `bash scripts/gates.sh` ending `ALL GATES PASS`, and WP-13's acceptance needs the full gates. Recorded in FINDINGS.md.
+Providers (coordinator's change of 10 Dec, Amir's request, `tatweer/ELEVENLABS.md`): speech to text on ElevenLabs Scribe; structuring and translation on Vertex AI Gemini in project nova-signal-media; the stand-in voice note and the pre-generated "listen" audio on ElevenLabs `eleven_v4`. Keys and credentials never in the repository; spend capped at USD 20 (Vertex) and logged with ElevenLabs characters in a gitignored file.
 
-## Acceptance checks (from the brief)
+## Acceptance checks
 
 ```
-uv run python scripts/guard.py           # GUARD OK
-bash scripts/install-hooks.sh            # HOOK INSTALLED
-uv run pytest -q tests/contract          # N passed
-uv run python scripts/build.py           # BUILD OK <bytes>
-uv run python scripts/claims.py          # CLAIMS OK
-bash scripts/gates.sh --fast; echo "exit $?"   # FAST GATES PASS then exit 0
-bash scripts/gates.sh; echo "exit $?"          # ALL GATES PASS then exit 0
+uv run pytest -q tests/onboard tests/server tests/web      # n passed, none failed
+uv run python -m onboard make ... (stand-in audio, model mocked)   # DRAFT OK, read-back printed
+uv run python -m onboard approve ... without --approve             # refused, exit 2
+curl -s localhost:8080/s/000?lang=<each of 7>                    # 200, the entry in that language
+grep -rEn "[0-9]{9,}" onboard server web | grep -v 971000000000 | wc -l   # 0
+git status --porcelain private var | wc -l                         # 0
+bash scripts/gates.sh                                              # ALL GATES PASS
 ```
-
-Then prove a gate can fail: "salinity map" in a web file of a scratch clone, `claims.py` there prints CLAIMS FAIL; delete the scratch clone.
 
 ## Steps
 
-Unit 1
+Unit 1 (contract, guard, numbers rule, pipeline with a mocked model)
 
-- [ ] tests/contract/test_guard.py first; watch it fail
-- [ ] scripts/guard.py, scripts/install-hooks.sh (chains with the machine's global hook, never replaces it)
-- [ ] scripts/gates.sh with G1 to G4 and --fast
-- [ ] run `bash scripts/gates.sh --fast` bare; commit "Guard, pre-commit hook and fast gates"
+- [ ] guard catches an ElevenLabs-shaped key (test first)
+- [ ] contract: ru and zh languages; additive seller keys (transcript_ar, description, intro, quotes, made_by)
+- [ ] onboard/numbers.py: Arabic price words and digits to a value, or nothing (test first)
+- [ ] onboard/pipeline.py: transcript to draft, quote checks, translation number checks, catalogue, approve gate (test first)
+- [ ] commit
 
-Unit 2
+Unit 2 (real calls, stand-in data)
 
-- [ ] scripts/build.py, smoke.py, routes.txt, offline_check.py, offline_selectors.txt, claims.py, numbers.py
-- [ ] tests/contract/test_claims.py; scripts/README.md
-- [ ] gates.sh to G9; run bare; commit "Build, browser gates, claims and numbers stub"
-- [ ] scratch-clone proof that claims can fail
-- [ ] closeout, hand-off line with the routes and selectors interface
+- [ ] onboard/providers.py: Scribe, Gemini, eleven_v4, spend cap and cost log
+- [ ] stand-in voice note (STAND-IN, invented seller) with eleven_v4; invented product photos drawn by code
+- [ ] one real run; recorded model outputs committed; replay test byte-identical
+- [ ] funnel.standin takes S-00 from the approved voice catalogue; G4 green
+- [ ] commit
+
+Unit 3 (shop page)
+
+- [ ] seven languages, RTL for ar and ur, voice clip, listen button with committed eleven_v4 audio
+- [ ] tests (server and browser), phone-size screenshots looked at
+- [ ] presenter read-back page behind PRESENTER_CODE if time allows
+- [ ] gates, push dev, closeout

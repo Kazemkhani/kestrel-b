@@ -20,6 +20,7 @@ KEY_HEADER = "-----BEGIN " + "PRIVATE KEY-----\nabc\n-----END " + "PRIVATE KEY--
 REAL_LOOKING = "9715" + "01234567"
 SPACED_MOBILE = "+971 5" + "0 123 4567"
 API_KEY = "AI" + "za" + "B" * 35
+ELEVENLABS_KEY = "s" + "k_" + "0123456789abcdef" * 3
 SERVICE_ACCOUNT = '{"type": "service_account", "private' + '_key": "x", "client' + '_email": "a@b.iam"}'
 
 
@@ -63,6 +64,8 @@ def test_clean_tree_passes(repo):
         ("web/page2.html", f"<p>call {SPACED_MOBILE}</p>", "phone"),
         ("server/config.py", f'KEY = "{API_KEY}"', "API key"),
         ("creds/sa.json", SERVICE_ACCOUNT, "service-account"),
+        ("onboard/config.py", f'XI = "{ELEVENLABS_KEY}"', "ElevenLabs key"),
+        ("var-not/log.txt", f"xi-api-key: {ELEVENLABS_KEY}", "ElevenLabs key"),
         (".env", "OFFLINE=1\n", ".env"),
         ("private/registry.json", "{}", "private/"),
         ("var/events/e.json", "{}", "var/"),
