@@ -126,3 +126,19 @@ Open:
 - LIBRARIES.md did not exist in the repository; the library list is shipping/LIBRARIES.md (root files are Lane 1's).
 Commits: 4624e93..a3c0112
 Hand-off: 2026-12-10 10:30 TO LANE 1: /ship-quote merged into dev. Please add `/ship-quote` and `/ship-quote?town=ghayathi&city=dubai&kg=2` to scripts/routes.txt and the carrier variable names in shipping/README.md to .env.example.
+
+## What delivery costs: Gulf destinations, the art-directed page, Arabic, tied into the shop (wp/ship-quote-gcc), 2026-12-10 21:50 UAE, Lane 4 (Syed)
+Verified (with proof):
+- `uv run pytest -q --ignore=tests/web` -> 407 passed; `uv run pytest -q tests/web` -> 42 passed (design rules at 390x844 and 1440x900 for shipping in English and Arabic, shop, home)
+- new tests: each carrier's request for a parcel abroad (Aramex EXP/PPX with a customs value, DHL customs declarable, FedEx one commodity in DHS, UPS ship-to country), every destination's country, the Arabic page right to left with every price "سعر تجريبي", the language switch keeping the question, the customs and duties lines only abroad, destinations grouped by country, weight chips, errors in the page language, the shop link in its language and from her town, the home step keeping the reader's language
+- screenshots looked at: /ship-quote English and Arabic at 390 and 1440, the shop's delivery section in English and Arabic, the home page's step 6 in Arabic; zero console errors, no sideways scroll
+- design references regenerated for ship, ship-ar (new), shop-en, shop-ar, home, home-ar only; the sellers references were restored and still pass
+- `bash scripts/gates.sh` -> ALL GATES PASS (G9 NOT YET ON); G8 review list unchanged at 32 items
+Rejected:
+- An SVG data URI for the select's chevron: test_shop_brand allows only the site's own files in shop.css. Drawn with two borders instead.
+- A number field for the weight: five chips are easier on a phone; a weight typed into the address (2.5) gets its own chip.
+- A declared-value field on the form: one more field for every seller, for a number only Aramex and FedEx ask for. A stated 100 AED assumption instead, in the About panel.
+Open:
+- Still no carrier keys, so every price is an example response; untested whether each sandbox accepts the Gulf request shapes.
+- New machine translations for a native speaker: the shipping page's Arabic and the shop's "What delivery costs" link in hi, ur, ml, ru, zh.
+Hand-off: 2026-12-10 21:50 TO LANE 1: /ship-quote redesigned in the brand, Arabic at ?lang=ar, Gulf destinations, linked from the shop. Please add /ship-quote?town=liwa&city=riyadh&kg=2&lang=ar to scripts/routes.txt and the carrier variable names (shipping/README.md) to .env.example.
