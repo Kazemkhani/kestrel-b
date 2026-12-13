@@ -1,0 +1,74 @@
+{
+  "_about": "Silah seller line: proposed ElevenLabs agent as code, NOT created in any account. tools/agentctl.py shows the request it would send and creates it only with --yes, which needs Amir's yes. Keys starting with _ are notes and are not sent. Modelled on kestrel-a phone/spec/agent.json (the working Saqi phone line).",
+  "_voices": {
+    "ar": {"voice_id": "w0uhBAmNIG5kUDeaFEsA", "voice": "Maryam Essa - Kuwaiti Calm & Warm, the Arabic voice the Saqi phone line already uses and that ElevenLabs accepts for agents (checked 10 Dec 2026 on that line)"},
+    "en": {"voice_id": "JBFqnCBsd6RMkjVDRZzb", "voice": "George, ElevenLabs premade, the Saqi phone line's English voice"}
+  },
+  "_translations": "The Arabic first message is machine translated by Claude on 13 Dec 2026 and not yet checked by a native speaker. Check it before any seller hears it.",
+  "_models": "Same models as the working Saqi phone line, so behaviour is already tested on 8 kHz audio.",
+  "name": "Silah seller line (Team Visionary)",
+  "tags": ["silah", "tatweer-2026", "team-visionary", "phone", "stand-in-seller"],
+  "conversation_config": {
+    "agent": {
+      "first_message": "السلام عليكم، معك صِلة، صوت آلي من مشروع طلابي. هذه المكالمة مسجّلة للمشروع. أقرأ لك خبر الصباح عن ملصقاتك؟",
+      "language": "ar",
+      "dynamic_variables": {
+        "dynamic_variable_placeholders": {"seller_code": "S-00", "session": "seller"}
+      },
+      "prompt": {
+        "prompt": "@prompt.md",
+        "llm": "claude-haiku-5-5",
+        "temperature": 0,
+        "max_tokens": 1024,
+        "timezone": "Asia/Dubai",
+        "tool_ids": ["@tool:get_seller_morning_line"],
+        "built_in_tools": {
+          "language_detection": {
+            "type": "system",
+            "name": "language_detection",
+            "description": "Call this silently when the person speaks English or Arabic and it is not the current language, or asks for one of them.",
+            "params": {"system_tool_type": "language_detection"},
+            "pre_tool_speech": "off"
+          },
+          "end_call": {
+            "type": "system",
+            "name": "end_call",
+            "description": "Hang up after saying goodbye, when the seller has nothing more to say, or after telling her to call 999.",
+            "params": {"system_tool_type": "end_call"}
+          }
+        },
+        "backup_llm_config": {"preference": "override", "order": ["claude-sonnet-5-5", "gpt-6-luna"]},
+        "reasoning_effort": "low"
+      }
+    },
+    "tts": {
+      "model_id": "eleven_v4_turbo",
+      "voice_id": "w0uhBAmNIG5kUDeaFEsA",
+      "stability": 0.6,
+      "similarity_boost": 0.75,
+      "speed": 0.95,
+      "agent_output_audio_format": "ulaw_8000"
+    },
+    "conversation": {"max_duration_seconds": 180},
+    "language_presets": {
+      "en": {
+        "overrides": {
+          "agent": {"first_message": "Hello, this is Silah, a machine voice from a student project. This call is recorded for the project. Shall I read you this morning's news about your stickers?"},
+          "tts": {"voice_id": "JBFqnCBsd6RMkjVDRZzb"}
+        }
+      }
+    }
+  },
+  "platform_settings": {
+    "auth": {"enable_auth": false, "allowlist": [], "require_origin_header": false},
+    "call_limits": {"agent_concurrency_limit": 2, "daily_limit": 20, "bursting_enabled": false},
+    "data_collection": {
+      "codes_received": {"type": "string", "description": "Order codes the seller said reached her on WhatsApp, exactly as she read them, comma separated. Empty if none. 'not asked' if skipped."},
+      "codes_answered": {"type": "string", "description": "Order codes she said she answered. Empty if none."},
+      "codes_sold": {"type": "string", "description": "Order codes she said became a sale. Empty if none."},
+      "wants_morning_line": {"type": "string", "description": "Whether she wants this call every morning: yes, no, or unsure."},
+      "seller_request": {"type": "string", "description": "Anything she asked Silah to change, in English, in under 20 words. 'none' if nothing."},
+      "language": {"type": "string", "description": "The main language she spoke: ar or en."}
+    }
+  }
+}

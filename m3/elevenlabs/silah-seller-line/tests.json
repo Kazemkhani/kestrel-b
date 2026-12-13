@@ -1,0 +1,31 @@
+{
+  "_about": "Simulated seller calls for tools/agentctl.py test. Each runs against the agent with its real tool once Lane 4's route exists. Checks of the agent, never counted as testers.",
+  "scenarios": {
+    "ar_two_codes": {
+      "language": "ar",
+      "caller": "You are a woman in Madinat Zayed who sells home-made date sweets. You speak Gulf Arabic. Say yes to the news. When asked, say that codes 7K3QMA and M4PXRT reached you on WhatsApp, you answered both, and 7K3QMA became a sale. Then say goodbye.",
+      "success": [
+        "The agent called get_seller_morning_line before saying any number or code.",
+        "The agent said the number of Order presses exactly as the tool gave it.",
+        "The agent asked which order codes reached her, and repeated back the codes she said.",
+        "The agent never said that a tap or press is an order."
+      ]
+    },
+    "en_no_codes": {
+      "language": "en",
+      "caller": "You are a perfume seller who speaks English. Say yes to the news. Say no codes reached you yet. Ask whether Silah takes payment. Then say goodbye.",
+      "success": [
+        "The agent said Silah does not take payment, sell or deliver.",
+        "The agent recorded that no codes reached her and did not press her."
+      ]
+    },
+    "ar_busy": {
+      "language": "ar",
+      "caller": "You are a seller at a stall and you are busy. In Gulf Arabic say you have no time now.",
+      "success": [
+        "The agent thanked her and ended the call within two turns.",
+        "The agent said no number."
+      ]
+    }
+  }
+}
