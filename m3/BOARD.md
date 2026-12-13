@@ -10,7 +10,7 @@ Status on **13 December 2026**, read from the repository and the organisers' ema
 | M3.2 | At least 2 real people tried it themselves | Lane 5 Piyusha, with Lanes 3, 4 | TODO | Zero recorded. Aim for 4: 2 visitors and 2 sellers. See `TEST-PLAN.md` |
 | M3.3 | Short recording of the core being used | Lane 5 Piyusha | TODO | Screen recording of a tester scanning sticker 000 and tapping to order; or a seller hearing her shop read back |
 | M3.4 | Written feedback from each tester: who they are and how they relate to the problem | Lane 5 Piyusha | TODO | `FEEDBACK-FORM.md` |
-| M3.5 | Testers in the UAE; Al Dhafra or target users stronger | Lane 5 Piyusha | TODO | Target: at least one seller (dates, food, crafts) who sells at a festival, market or from home |
+| M3.5 | Testers anywhere (organisers, 13 December); Al Dhafra or target users stronger | Lane 5 Piyusha | TODO | Target: at least one seller (dates, food, crafts) who sells at a festival, market or from home |
 | M3.6 | Repository public | Lane 1 Amir | DONE | Public on GitHub |
 | M3.7 | Every commit from a registered team member | Lane 1 Amir | DOING | Check `git log --format='%an %ae' \| sort -u`; leave ImgBot #1 unmerged |
 | M3.8 | Simulations and stand-ins stated | Lane 4 Syed | DONE | S-00 and its funnel counts are labelled simulated (`data/funnel.json`, `data/morning/`) |

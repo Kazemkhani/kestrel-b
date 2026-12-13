@@ -6,16 +6,18 @@ Goal: by **15 December 2026, 21:00 UAE time**, at least **2 real people** have t
 
 | Counts | Does not count |
 |---|---|
-| Anyone in the UAE who is not on the team | A teammate |
+| Anyone outside the team, anywhere | A teammate |
 | Strongest: a seller who sells dates, food, perfume or crafts at a festival, market, stall or from home, especially in Al Dhafra | Someone who only watched |
 | Strong: someone who has bought from a festival or market stall and wanted to buy again | A simulated agent test |
-| Fine: anyone in the UAE who buys from small sellers on WhatsApp | Someone outside the UAE |
+| Fine: anyone, anywhere, who buys from small sellers on WhatsApp | Someone whose session left no record |
+
+The organisers wrote on 13 December that testers can be anywhere, and can test in person, on a video call or by a live link.
 
 ### Where to find them
 
 1. Home sellers in the team's families and friends (many sell food or perfume on WhatsApp). Ask through the person you know.
 2. Stall holders at markets the team can reach this week, through someone who knows them.
-3. Visitors: anyone in the UAE who has bought at a festival or market.
+3. Visitors: anyone, anywhere, who has bought at a festival or market.
 
 **Recruitment message** (send it yourself, to someone you know):
 

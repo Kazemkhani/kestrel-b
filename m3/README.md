@@ -10,14 +10,21 @@ Milestone 3 is pass or fail. The organisers asked for three things:
 
 The code is not the risk. **Testers, recordings and written feedback are the risk**, and on 13 December we have none recorded. Read `RUN-PLAN.md` first.
 
+## The form (organisers, 13 December)
+
+Each track has its own form, in English. It asks for three things: the repository; what works and who tested it (2 or more real people outside the team, a role is enough, and what we learned); and a link that shows it working (a video, a live demo or a page in the repository). Testers can be anywhere. Any team member can submit, and the last save counts, so one named person saves each form.
+
 ## Start here
+
+Each teammate: open `PROMPTS.md` and take your block.
+
 
 | If you are | Read | Then do |
 |---|---|---|
 | Anyone on the team | `RUN-PLAN.md` | Take your rows for today |
 | Recruiting or running a tester | `TEST-PLAN.md`, `FEEDBACK-FORM.md` | Book a tester, run the session, file the record |
 | Thinking about a phone line for sellers | `TWILIO.md`, `AGENT.md` | Read the suggestions; nothing is created without Amir's yes |
-| Submitting (Lane 1 only) | `SUBMISSION.md`, `BOARD.md` | Tick every row, then submit on the dashboard |
+| Submitting (one named person per track) | `SUBMISSION.md`, `BOARD.md` | Tick every row, then submit on the dashboard |
 
 ## Files
 
@@ -31,6 +38,7 @@ The code is not the risk. **Testers, recordings and written feedback are the ris
 | `elevenlabs/silah-seller-line/` | That agent as code (agent, prompt, webhook tool, tests). Not created in any account. |
 | `RUN-PLAN.md` | Hour by hour plan to 15 December 23:59, then to 19 December, with risks and fallbacks |
 | `SUBMISSION.md` | Draft text for the Milestone 3 dashboard |
+| `PROMPTS.md` | One paste-in prompt per teammate, working from main |
 | `.env.example` | Names of the variables the agent tool reads. Never values. |
 | `tools/agentctl.py` | Shows, and only with `--yes` creates, the seller line agent and runs its simulated tests |
 | `tools/pack.py` | Rebuilds `dist/silah-m3-pack.zip` |
