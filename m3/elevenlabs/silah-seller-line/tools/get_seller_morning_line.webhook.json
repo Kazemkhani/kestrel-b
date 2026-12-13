@@ -1,0 +1,18 @@
+{
+  "_about": "Webhook tool for the Silah seller line. The route does not exist yet: Lane 4 adds it to server/ (spec in m3/AGENT.md section 4). Read only; it never writes a confirmation.",
+  "type": "webhook",
+  "name": "get_seller_morning_line",
+  "description": "Today's morning line for the seller: how many times Order was pressed since yesterday, the order codes not yet confirmed as received, and the exact sentence to say. Call it before saying any number or code.",
+  "response_timeout_secs": 15,
+  "api_schema": {
+    "url": "{BASE_URL}/api/agent/tools/get_seller_morning_line",
+    "method": "GET",
+    "query_params_schema": {
+      "properties": {
+        "seller": {"type": "string", "dynamic_variable": "seller_code", "description": "The seller code, for example S-00"},
+        "lang": {"type": "string", "description": "ar or en, the language the seller is speaking"}
+      },
+      "required": ["seller", "lang"]
+    }
+  }
+}
