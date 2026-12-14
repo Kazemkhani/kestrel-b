@@ -238,3 +238,32 @@ def test_readme_names_every_key_variable_and_libraries_md_names_httpx():
         for name in carrier.env:
             assert f"`{name}`" in readme
     assert "httpx" in (ROOT / "shipping" / "LIBRARIES.md").read_text(encoding="utf-8")
+
+
+# --- sandbox budget -----------------------------------------------------
+
+
+def test_each_carrier_is_asked_at_most_its_budget_a_minute_and_the_rest_wait():
+    fast, clock = Slow("fast", 0), [0.0]
+    budget = quote.AskBudget(limit=3, window=60.0, clock=lambda: clock[0])
+    weights = [1.0, 1.5, 2.0, 2.5, 3.0]
+    statuses = [
+        run(Parcel(town="liwa", city="dubai", kg=kg), environ={"SLOW_KEY": "x"}, carriers=[fast],
+            cache=QuoteCache(), budget=budget)[0].status
+        for kg in weights
+    ]
+    assert statuses == [OK, OK, OK, ERROR, ERROR]
+    assert fast.calls == 3
+    clock[0] = 61.0
+    again = run(PARCEL, environ={"SLOW_KEY": "x"}, carriers=[fast], cache=QuoteCache(), budget=budget)[0]
+    assert again.status == OK and fast.calls == 4
+
+
+def test_cache_hits_and_fixtures_never_spend_the_budget():
+    fast, cache = Slow("fast", 0), QuoteCache()
+    budget = quote.AskBudget(limit=1)
+    for _ in range(5):
+        assert run(PARCEL, environ={"SLOW_KEY": "x"}, carriers=[fast], cache=cache, budget=budget)[0].status == OK
+    assert fast.calls == 1
+    offline = run(PARCEL, environ={"OFFLINE": "1"}, cache=QuoteCache(), budget=quote.AskBudget(limit=0))
+    assert {q.status for q in offline} == {OK}

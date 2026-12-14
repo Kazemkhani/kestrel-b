@@ -18,9 +18,11 @@ def clean_state(monkeypatch):
             monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("OFFLINE", raising=False)
     quote.CACHE.clear()
+    quote.BUDGET.clear()
     FedEx.tokens.clear()
     UPS.tokens.clear()
     yield
     quote.CACHE.clear()
+    quote.BUDGET.clear()
     FedEx.tokens.clear()
     UPS.tokens.clear()

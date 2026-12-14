@@ -251,3 +251,15 @@ def test_ups_abroad_ships_to_the_other_country():
 def test_every_destination_has_its_country(city, code):
     parcel = Parcel("liwa", city, 1.0)
     assert parcel.country == code and parcel.international == (code != "AE")
+
+
+def test_recorder_keeps_price_and_date_fields_whose_names_only_contain_pin_or_user():
+    from shipping.record import scrub
+
+    body = {"ShippingCharges": "42.00", "shippingDate": "2026-12-14", "opinion": "x", "AccountPin": "1234",
+            "client_id": "abc", "UserName": "me", "ShipperNumber": "999", "TotalNetCharge": 30}
+    clean = scrub(body, set())
+    assert clean["ShippingCharges"] == "42.00" and clean["shippingDate"] == "2026-12-14"
+    assert clean["opinion"] == "x" and clean["TotalNetCharge"] == 30
+    for name in ("AccountPin", "client_id", "UserName", "ShipperNumber"):
+        assert clean[name] == "REDACTED", name

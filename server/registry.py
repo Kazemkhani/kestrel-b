@@ -2,7 +2,9 @@
 
 Reads private/registry.json when OFFLINE=1 (or the file named in
 SILAH_REGISTRY_PATH, used by tests), else gs://$SILAH_PRIVATE_BUCKET/registry.json,
-cached for 60 seconds. Shape: docs/CONTRACT.md section 6.
+cached for 60 seconds. Shape: docs/CONTRACT.md section 6. Online with no
+SILAH_PRIVATE_BUCKET is a setup fault, not an empty registry: it raises
+RegistryUnavailable, so every sticker shows the apology instead of "not in use".
 
 Exposes lookups only. Never logs a value and never returns one to a page:
 the number leaves this module only for the wa.me redirect after a tap.
@@ -44,7 +46,7 @@ def _read_local() -> dict:
 def _read_bucket() -> dict:
     bucket = os.environ.get("SILAH_PRIVATE_BUCKET")
     if not bucket:
-        return EMPTY
+        raise RegistryUnavailable("SILAH_PRIVATE_BUCKET is not set")
     from google.cloud import storage  # imported only when the cloud is used
 
     blob = storage.Client().bucket(bucket).blob("registry.json")

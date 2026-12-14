@@ -34,6 +34,8 @@ How keys are kept out of sight:
 - httpx logs every request URL at INFO. DHL needs the account number in the URL, so a filter on the `httpx` logger replaces it with `REDACTED`.
 - OAuth tokens (FedEx, UPS) are cached under a hash of the client id and secret, never under the keys themselves.
 - The adapters only know the sandbox hosts. Redirects are not followed, so a key is never sent to another address.
+- Each carrier's sandbox is asked at most 30 times a minute from this server (`SANDBOX_ASKS_PER_MINUTE` in `quote.py`; cached answers do not count). Past that the carrier shows "Could not get a test price" until the minute is up, so stepping through every town, city and weight cannot get the keys throttled.
+- `python -m shipping.record` replaces a field only when a whole word of its name names an account or a credential (Account, Pin, Password, User, Client, Secret, Token, Key, shipper number), so a field such as `ShippingCharges` keeps its value.
 - `tests/shipping/test_ship_quote.py` sets distinctive fake keys and checks that none appears in the logs (at DEBUG), in a Quote or on the page, on success and on failure.
 
 ## How it works
@@ -82,4 +84,3 @@ Then run `bash scripts/gates.sh` (G1 checks the new file for keys and phone-shap
 - The endpoint shapes follow each carrier's published documentation; the first live call per carrier should be checked against the adapter's tests.
 - The Arabic on the page, and the "What delivery costs" link in the shop's seven languages, are machine translations, not yet checked by native speakers.
 - Whether each carrier's sandbox quotes a Gulf destination with these request shapes is untested until there are keys.
-- For Lane 1: add the carrier variable names above to `.env.example`, and `/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar&go=1` to `scripts/routes.txt` (G6).

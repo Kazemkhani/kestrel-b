@@ -217,3 +217,28 @@ def test_a_counted_tap_stores_its_code(client):
     before = order.recent_count()
     client.get("/o/000?p=khalas-dates")
     assert order.recent_count() == before + 1
+
+
+@pytest.mark.parametrize("header", [("Sec-Purpose", "prefetch"), ("Sec-Purpose", "prefetch;prerender"), ("Purpose", "prefetch")])
+def test_a_prefetched_tap_shows_the_order_text_but_is_never_counted(client, header, monkeypatch):
+    counted = []
+    monkeypatch.setattr(ratelimit, "count_tap", lambda *a: counted.append(a) or True)
+    r = client.get("/o/000?p=khalas-dates", headers={header[0]: header[1]}, follow_redirects=False)
+    assert r.status_code == 200 and "S00-" in r.text
+    assert counted == []
+    client.get("/o/000?p=khalas-dates", follow_redirects=False)
+    assert len(counted) == 1
+
+
+def test_online_with_no_private_bucket_is_an_apology_never_not_in_use(monkeypatch):
+    monkeypatch.delenv("OFFLINE", raising=False)
+    monkeypatch.delenv("SILAH_REGISTRY_PATH", raising=False)
+    monkeypatch.delenv("SILAH_PRIVATE_BUCKET", raising=False)
+    monkeypatch.setenv("SILAH_VISITOR_KEY", "a key used only by these tests")
+    registry.clear_cache()
+    try:
+        r = TestClient(app).get("/s/005")
+        assert r.status_code == 503
+        assert "not yet in use" not in r.text
+    finally:
+        registry.clear_cache()
