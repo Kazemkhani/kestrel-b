@@ -146,6 +146,12 @@ def _shop_page(n: str, lang: str | None) -> HTMLResponse:
     return page(shop.render_shop(seller, n, shop.pick_lang(lang), fixture))
 
 
+def is_prefetch(request: Request) -> bool:
+    """True when the browser fetched the page ahead of a click (Sec-Purpose or Purpose: prefetch, prerender)."""
+    purpose = (request.headers.get("sec-purpose") or request.headers.get("purpose") or "").lower()
+    return "prefetch" in purpose or "prerender" in purpose
+
+
 @app.get("/o/{n}", response_class=HTMLResponse)
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
     if n not in STICKERS:
@@ -159,8 +165,9 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
     if product is None:
         return page(shop.render_notice("unknown_product", True), 404)
     # Count first. Over a limit the tap is shown but not counted (no event), and its
-    # code is never stored. A limit never stops the page.
-    counted = ratelimit.count_tap(n, vid)
+    # code is never stored. A limit never stops the page. A browser's prefetch or
+    # prerender is not a person pressing Order: it is shown and never counted.
+    counted = not is_prefetch(request) and ratelimit.count_tap(n, vid)
     try:
         code = order.make_order_code(seller["seller_code"], store=counted)
     except Exception:  # the order text is shown even without a code; never an error page
