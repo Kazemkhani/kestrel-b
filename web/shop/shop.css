@@ -3469,3 +3469,151 @@ html[dir="rtl"] .terms {
     padding: 120px max(40px, calc((100% - 760px) / 2)) 80px;
   }
 }
+
+/* The seller's private page (/seller/<token>): her tally on one line, then one row per Silah message with
+   three answers. Rows sit in the same raised list as the products; the chosen answer takes the accent. */
+.seller-page .gloss {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--soft);
+}
+.seller-job {
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+.tally {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tally li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+.tally .num {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  color: var(--palm);
+}
+.tally li:last-child .num {
+  color: var(--accent);
+}
+.tally span {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.tally small,
+.enquiry small {
+  font-size: 11px;
+  color: var(--soft);
+}
+.seller-page .saved {
+  margin-top: 18px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.seller-page .none {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  line-height: 1.8;
+}
+.seller-page .none small {
+  display: block;
+  color: var(--soft);
+}
+.enquiries {
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.enquiry {
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+}
+.enquiry:first-child {
+  border-top: 0;
+}
+.enquiry[data-status="sold"] {
+  background: rgba(72, 110, 78, 0.08);
+}
+.enquiry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.enquiry-head .code {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+.enquiry-when {
+  font-size: 13px;
+  color: var(--soft);
+}
+.enquiry-product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 2px;
+}
+.seller-page + .about .gloss-line {
+  display: block;
+  font-size: 13px;
+  color: var(--soft);
+}
+.confirm-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.confirm-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--paper);
+  color: var(--palm);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--t-quick) var(--ease-out),
+    transform var(--t-tap) var(--ease-out);
+}
+.confirm-button:active {
+  transform: scale(var(--press));
+}
+.confirm-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.confirm-button[aria-pressed="true"] small {
+  color: var(--on-accent);
+  opacity: 0.85;
+}
+/* An English gloss under Arabic sits under it, on the Arabic's side, not across the page. */
+.seller-page .gloss,
+.seller-page + .about .gloss-line {
+  text-align: right;
+}

@@ -78,3 +78,17 @@ def status_for(seller_code: str) -> str | None:
 def number_for(seller_code: str) -> str | None:
     seller = _registry().get("sellers", {}).get(seller_code)
     return seller.get("whatsapp") if seller else None
+
+
+def seller_for_token(token: str | None) -> str | None:
+    """The seller code whose private page token this is, compared in constant time against every seller."""
+    import hmac
+
+    if not token or len(token) != 32 or not token.isalnum():
+        return None
+    found = None
+    for code, entry in sorted(_registry().get("sellers", {}).items()):
+        stored = str((entry or {}).get("token") or "")
+        if len(stored) == 32 and hmac.compare_digest(stored.encode(), token.encode()) and found is None:
+            found = code
+    return found

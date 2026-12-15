@@ -108,7 +108,7 @@ def test_bound_sticker_reads_the_catalogue(client):
     assert 'action="/o/001"' in r.text
 
 
-def test_real_sticker_order_is_not_switched_on_in_unit_1(client):
+def test_a_real_sticker_whose_number_is_the_placeholder_is_an_apology_never_whatsapp(client):
     r = client.get("/o/001?p=khalas-dates", follow_redirects=False)
     assert r.status_code == 503
     assert "wa.me" not in r.text
