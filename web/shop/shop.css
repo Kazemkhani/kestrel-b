@@ -4871,7 +4871,16 @@ body.twin-in-view .dock {
 /* A laptop: the two phones side by side, the words and the shop card beside them */
 @media (min-width: 900px) {
   .twin {
-    padding-top: 64px;
+    padding-top: 40px;
+  }
+  .sp-screen {
+    height: 450px;
+  }
+  .smart-phone {
+    width: 248px;
+  }
+  .sp-scr.lock {
+    padding-top: 56px;
   }
   .twin-in {
     padding: 0 40px;
@@ -4887,9 +4896,9 @@ body.twin-in-view .dock {
   }
   .tw-caps {
     position: static;
-    margin: 22px 0 0;
+    margin: 14px 0 0;
     padding: 0;
-    min-height: 96px;
+    min-height: 88px;
     background: none;
   }
   .twin-stage {
@@ -4939,15 +4948,18 @@ body.twin-in-view .dock {
     margin-top: 4px;
   }
   .tw-ctl {
-    position: static;
-    margin: 0;
-    padding: 18px 0 40px;
-    background: none;
-    gap: 14px;
+    flex-wrap: nowrap;
+    margin: 0 -40px;
+    padding: 12px 40px 14px;
+    gap: 12px;
+  }
+  .tw-ctl .tw-progress {
+    display: none;
   }
   .tw-steps {
-    order: 5;
+    flex: 1;
     gap: 6px;
+    margin-inline-start: 12px;
   }
   .tw-steps li {
     flex: 1;
