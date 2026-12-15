@@ -4699,7 +4699,7 @@ html[dir="rtl"] .twin-h,
 
 /* The controls: back, play, next, the progress thread, and the eight steps */
 .tw-ctl {
-  position: sticky;
+  position: relative;
   bottom: 0;
   z-index: 3;
   display: flex;
@@ -5050,4 +5050,8 @@ body.twin-in-view .dock {
 }
 .page .stall {
   overflow-x: clip;
+}
+/* The controls stay at the bottom of the screen only once the twin fills it (twin.js sets "stick"). */
+.twin.stick .tw-ctl {
+  position: sticky;
 }

@@ -174,6 +174,13 @@
         { threshold: 0.35 },
       ).observe(root.querySelector(".twin-stage") || root);
     }
+    // The controls follow the screen's bottom edge only once the twin's title has scrolled up past the middle.
+    var head = root.querySelector(".twin-head") || root;
+    var stick = function () {
+      root.classList.toggle("stick", head.getBoundingClientRect().bottom < window.innerHeight * 0.5);
+    };
+    window.addEventListener("scroll", stick, { passive: true });
+    stick();
     // While the twin is on screen, the page's own bottom button steps aside for the twin's controls.
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (entries) {

@@ -71,10 +71,10 @@ def test_english_and_arabic_have_the_same_words():
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_home_page_shows_the_twin_under_the_hero_above_the_story(client, lang):
+def test_the_home_page_shows_the_twin_under_the_film_above_the_story(client, lang):
     r = client.get(f"/?lang={lang}")
-    hero, tw, pain = (r.text.index(m) for m in ('data-test="ch-hero"', 'data-test="twin"', 'data-test="ch-pain"'))
-    assert hero < tw < pain
+    film, tw, story = (r.text.index(m) for m in ('data-test="film"', 'data-test="twin"', 'data-test="ch-hero"'))
+    assert film < tw < story
     assert r.text.count('data-test="twin"') == 1
 
 

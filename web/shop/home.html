@@ -23,8 +23,9 @@
   <body class="story">
     {{band}} {{header}}
     <main data-test="home">
-      <!-- The film comes first (server/film.py). The story starts at the hero below it. -->
+      <!-- The film comes first (server/film.py), then the twin (server/twin.py). The story starts at the hero below them. -->
       {{film}}
+      {{twin}}
       <section class="ch hero" data-test="ch-hero" aria-labelledby="hero-h">
         {{hero_mark}}
         <h1 id="hero-h" class="display hero-h">{{hero_h1}}</h1>
@@ -40,7 +41,7 @@
             >{{cta_sellers}}</a
           >
         </div>
-        <a class="cue" href="#twin"
+        <a class="cue" href="#pain"
           ><span>{{cue}}</span
           ><svg viewBox="0 0 12 22" aria-hidden="true" focusable="false">
             <path
@@ -53,8 +54,6 @@
             /></svg
         ></a>
       </section>
-
-      {{twin}}
 
       <section class="ch night pain" id="pain" data-test="ch-pain" data-pin>
         {{tie}}
