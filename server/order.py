@@ -87,6 +87,14 @@ def wa_link(digits: str, text: str) -> str:
     return f"https://wa.me/{digits}?text={quote(text, safe='')}"
 
 
-def on_tap(sticker: str, seller_code: str, product_id: str, order_code: str | None) -> None:
-    """Tap hook. Does nothing until WP-14 logs the tap event."""
+def on_tap(sticker: str, seller_code: str, product_id: str, order_code: str | None, visitor: str | None = None,
+           fixture: bool = False, team_device: bool = False) -> None:
+    """Tap hook: write the tap event (server/events.py). A tap with no order code cannot be joined to the
+    seller's confirmation, so it is not written; the page is served either way."""
+    if order_code is None:
+        return None
+    from server import events
+
+    events.record("tap", sticker, seller_code, product_id=product_id, order_code=order_code, visitor=visitor,
+                  fixture=fixture, team_device=team_device)
     return None
