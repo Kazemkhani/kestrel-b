@@ -159,7 +159,8 @@ def test_the_story_plays_with_motion_and_keeps_the_demo_shop_in_reach(base, brow
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/", wait_until="networkidle")
+    page.goto(base + "/", wait_until="load")  # the film plays and streams, so the network is never idle
+    page.wait_for_timeout(1500)
     assert page.evaluate("document.documentElement.classList.contains('motion')")
     page.wait_for_timeout(2600)
     assert page.locator("[data-dock]").get_attribute("class") == "dock"

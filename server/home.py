@@ -13,7 +13,7 @@ import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, catalogue, order, shop
+from server import brand, catalogue, film, order, shop
 
 HOME_LANGS = ("en", "ar")
 EXAMPLE_CODE = "S00-7KQ4PM"  # an example in the real code shape; never stored
@@ -275,6 +275,7 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
         "band": shop.band(fixture),
         "header": header(lang, w),
+        "film": film.block(lang),
         "hero_mark": brand.hero_mark(),
         "voice_quote": esc(all_words["voice_quote_ar"]),
         "wave": WAVE,

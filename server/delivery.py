@@ -14,8 +14,8 @@ import re
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-MEDIA = re.compile(r"(\.(mp3|m4a|wav|ogg|webm|aac|jpe?g|png|webp|avif|woff2|ico)$)|^/m/")
-LONG = re.compile(r"^/shop/(fonts|art|photo|vendor)/")
+MEDIA = re.compile(r"(\.(mp3|m4a|mp4|wav|ogg|webm|aac|jpe?g|png|webp|avif|woff2|ico)$)|^/m/")
+LONG = re.compile(r"^/shop/(fonts|art|photo|vendor|film)/")
 SHORT = re.compile(r"^/shop/[^/]+\.(css|js)$|^/shop/brand/")
 
 
@@ -32,7 +32,7 @@ class Delivery:
         cache = "public, max-age=86400" if LONG.match(path) else "public, max-age=300" if SHORT.match(path) else None
 
         async def send_with_cache(message: Message) -> None:
-            if cache and message["type"] == "http.response.start" and message.get("status") == 200:
+            if cache and message["type"] == "http.response.start" and message.get("status") in (200, 206):
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"cache-control"]
                 headers.append((b"cache-control", cache.encode()))
                 message = {**message, "headers": headers}

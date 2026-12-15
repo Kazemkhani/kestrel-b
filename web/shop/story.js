@@ -208,20 +208,36 @@
     });
   }
 
-  // The thumb's button: shown once the first screen's button has gone, hidden again at the last one.
+  // The thumb's button: shown once the hero's button has scrolled past, hidden again at the last one.
   function dock() {
     var bar = document.querySelector("[data-dock]");
     var first = document.querySelector("[data-hero-cta]");
     var last = document.querySelector("[data-end-cta]");
     if (!bar || !first || !last) return;
     var seen = { first: true, last: false };
+    var firstInView = true;
+    var queued = false;
     function update() {
+      // Not reached yet (the film sits above it) counts as not gone: the dock waits until it has scrolled past.
+      seen.first = firstInView || first.getBoundingClientRect().top > 0;
       bar.classList.toggle("show", !seen.first && !seen.last);
     }
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () {
+          queued = false;
+          update();
+        });
+      },
+      { passive: true },
+    );
     watch(
       first,
       function (v) {
-        seen.first = v;
+        firstInView = v;
         update();
       },
       0,
