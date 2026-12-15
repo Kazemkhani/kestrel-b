@@ -1,11 +1,11 @@
-"""Pre-generate the stand-in shop page read aloud, one file per visitor language.
+"""Pre-generate the sample shop introduced aloud, one file per visitor language.
 
     export ELEVENLABS_API_KEY=$(security find-generic-password -s elevenlabs-api -w)   # this shell only
     uv run python scripts/listen_audio.py [--lang ar --lang en ...]
 
 For the stand-in seller S-00 (fixtures/bundle/sellers/S-00.json), writes
-web/shop/standin/S-00/listen-<lang>.mp3 with ElevenLabs eleven_v4 in a premade
-voice, and listen.json with the SHA-256 of the exact words each file says
+web/shop/standin/S-00/listen-<lang>.mp3 with ElevenLabs eleven_v4 (Arabic in the
+Gulf voice-library voice "Latifa", the other languages in the premade voice "Bella"), and listen.json with the SHA-256 of the exact words each file says
 (server/shop.py listen_text). The page shows the button only while those words
 are still the page's words. No call is ever made from the page.
 """
@@ -25,9 +25,9 @@ from onboard import providers  # noqa: E402
 from server import catalogue, shop  # noqa: E402
 
 OUT = ROOT / "web" / "shop" / "standin" / "S-00"
-# ElevenLabs premade voice "River" (the platform's stock voice), listed by GET /v1/voices on 10 Dec 2026.
-VOICE_ID = "SAz9YHcvj6GT2YYXdXww"
-VOICE_NAME = "River (ElevenLabs premade voice)"
+# Listed by GET /v1/voices on 16 Dec 2026: "Latifa" (voice library, Gulf Arabic) and "Bella" (premade, warm).
+VOICES = {"ar": ("LEqoCOGNjyExRiRUZhkv", "Latifa (ElevenLabs voice library)")}
+DEFAULT_VOICE = ("hpp4J3VqNfWAUOO0d1Us", "Bella (ElevenLabs premade voice)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,16 +40,16 @@ def main(argv: list[str] | None = None) -> int:
     manifest.update(
         {
             "fixture": True,
-            "note": "STAND-IN: the stand-in shop page read aloud by a machine voice. Not a seller's voice.",
+            "note": "The sample shop (Umm Hamad's Dates, invented) introduced aloud in each language by an ElevenLabs voice.",
             "model": providers.TTS_MODEL,
-            "voice": VOICE_NAME,
+            "voice": {lang: VOICES.get(lang, DEFAULT_VOICE)[1] for lang in shop.LANGS},
         }
     )
     langs = manifest.setdefault("languages", {})
     for lang in args.lang or shop.LANGS:
         text = shop.listen_text(seller, lang)
         name = f"listen-{lang}.mp3"
-        providers.speak(text, VOICE_ID, lang, OUT / name)
+        providers.speak(text, VOICES.get(lang, DEFAULT_VOICE)[0], lang, OUT / name)
         langs[lang] = {"file": name, "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(), "characters": len(text)}
         print(f"{lang}: {len(text)} characters -> {name}")
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")

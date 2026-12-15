@@ -28,14 +28,14 @@ def test_bare_page_is_the_form(client):
         assert town in r.text
 
 
-def test_quotes_offline_label_every_price_and_show_the_band(client):
+def test_quotes_offline_label_every_price(client):
     r = client.get("/ship-quote", params={"go": "1", "town": "liwa", "city": "dubai", "kg": "2"})
     assert r.status_code == 200
     prices = r.text.count('data-test="price"')
     assert prices == 4
     assert r.text.count('data-test="test-price"') == prices
     assert r.text.count(">test price</span>") == prices
-    assert BAND in r.text
+    assert BAND not in r.text  # no band on any page since 16 Dec 2026
     assert "not live" in r.text
     assert r.headers["cache-control"] == "no-store"
 
@@ -77,7 +77,7 @@ def test_page_asks_for_nothing_from_another_address(client):
 
 def test_page_carries_the_footer_and_says_silah_does_not_carry_parcels(client):
     html = client.get("/ship-quote").text
-    assert "Not a service of any government body, the festival or the sponsor." in html
+    assert "Made for the Tatweer Hackathon." in html
     assert "Silah does not book, carry or take payment for parcels." in html
 
 
@@ -152,11 +152,11 @@ def test_a_bad_value_is_explained_in_the_page_language(client):
 
 def test_the_shop_links_to_what_delivery_costs_in_its_language(client):
     en = client.get("/s/000?lang=en").text
-    assert re.search(r'href="/ship-quote\?lang=en" data-test="ship-link">What delivery costs', en)
+    assert re.search(r'href="/ship-quote\?town=liwa&amp;lang=en" data-test="ship-link">See delivery prices', en)
     ar = client.get("/s/000?lang=ar").text
-    assert 'href="/ship-quote?lang=ar" data-test="ship-link"' in ar
+    assert 'href="/ship-quote?town=liwa&amp;lang=ar" data-test="ship-link"' in ar
     hi = client.get("/s/000?lang=hi").text
-    assert 'href="/ship-quote?lang=en" data-test="ship-link"' in hi
+    assert 'href="/ship-quote?town=liwa&amp;lang=en" data-test="ship-link"' in hi
 
 
 def test_the_shop_link_starts_from_her_town_when_it_is_known():
@@ -169,7 +169,7 @@ def test_the_shop_link_starts_from_her_town_when_it_is_known():
 
 def test_home_shipping_step_keeps_the_reader_language(client):
     assert 'href="/ship-quote?town=liwa&amp;city=dubai&amp;kg=2&amp;lang=ar"' in client.get("/?lang=ar").text
-    assert "or to a neighbouring country" in client.get("/").text
+    assert "Prices from four carriers, for one parcel." in client.get("/").text
 
 
 def test_a_link_only_fills_in_the_form_and_prices_wait_for_the_button(client):

@@ -50,16 +50,16 @@ def test_the_stand_in_shop_renders_in_each_language(client, lang):
 
 
 @pytest.mark.parametrize("lang", ["en", "hi", "ur", "ml", "ru", "zh"])
-def test_every_translated_page_says_it_is_machine_translated(client, lang):
+def test_every_language_shows_her_shop_with_no_notes(client, lang):
     r = client.get(f"/s/000?lang={lang}")
-    assert 'data-test="mt-note"' in r.text
-    assert "Machine translated, not yet checked by a native speaker" in r.text
+    assert 'data-test="mt-note"' not in r.text
+    assert shop.esc(shop.pick(standin()["stall_name"], lang)) in r.text
 
 
-def test_the_voice_clip_is_her_original_audio_and_labelled_as_a_stand_in(client):
+def test_the_voice_clip_is_her_original_audio(client):
     r = client.get("/s/000?lang=en")
     assert 'src="/shop/standin/S-00/voice.mp3"' in r.text
-    assert "STAND-IN voice note: a machine voice (ElevenLabs), not a real seller" in r.text
+    assert "In her own voice" in r.text
     clip = client.get("/shop/standin/S-00/voice.mp3")
     assert clip.status_code == 200
     assert clip.content == (ROOT / "fixtures" / "inputs" / "voice" / "S-00" / "voice-note.mp3").read_bytes()
@@ -73,7 +73,7 @@ def test_the_listen_audio_matches_the_words_on_the_page(client, lang):
     assert entry["text_sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest(), "listen audio is stale: run scripts/listen_audio.py"
     r = client.get(f"/s/000?lang={lang}")
     assert f'data-src="/{folder}/{entry["file"]}"' in r.text
-    assert shop.esc(shop.strings(lang)["listen_label"]) in r.text
+    assert shop.esc(shop.strings(lang)["listen_button"]) in r.text
     assert client.get(f"/{folder}/{entry['file']}").status_code == 200
 
 
@@ -116,14 +116,14 @@ def live(tmp_path, monkeypatch, client):
     draft = pipeline.make_draft(
         seller_code="S-01",
         audio_path=d / "voice-note.mp3",
-        photo_paths=[d / "photo-1.png"],
+        photo_paths=[d / "photo-1.jpg"],
         models=providers.Replay(record),
         market={"name_en": "Test market", "name_ar": "سوق", "town": "none"},
         stall_kind="dates",
         date="2026-12-12",
         work_dir=tmp_path / "work",
         voice_playable=False,
-        stall_name={"ar": "الكشك S-00، سوق تجريبي"},
+        stall_name={"ar": "تمور أم حمد، ليوا"},
     )
     return draft, tmp_path
 
@@ -155,7 +155,7 @@ def test_after_approval_the_page_shows_her_entry_and_only_named_media(client, li
 def test_a_price_she_did_not_say_carries_no_estimate_line():
     product = next(p for p in standin()["products"] if p["price"]["value"] is None)
     html = shop.price_html(product["price"], "en")
-    assert "Price not stated by the seller: ask her" in html
+    assert "Ask for the price" in html
     assert "estimate:" not in html
 
 

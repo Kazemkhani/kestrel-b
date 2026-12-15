@@ -69,22 +69,15 @@ def open_page(browser, base, width, height, locale="en-GB"):
 
 @pytest.mark.parametrize("width,height", VIEWPORTS)
 @pytest.mark.parametrize("lang", ["en", "ar", "hi", "ur", "ml", "ru", "zh"])
-def test_shop_page_shows_the_band_and_the_button(browser, base, width, height, lang):
+def test_shop_page_shows_her_shop_the_button_and_one_footer_line(browser, base, width, height, lang):
     context, page, problems = open_page(browser, base, width, height)
     page.goto(f"{base}/s/000?lang={lang}")
-    band = page.locator("[data-test=band]")
-    assert band.is_visible()
-    assert BAND in band.inner_text()
-    box = band.bounding_box()
-    assert box["height"] >= 16
-    assert float(band.evaluate("e => getComputedStyle(e).fontSize").rstrip("px")) >= 16
+    assert page.locator("[data-test=band]").count() == 0
+    assert page.locator("[data-test=stall-name]").is_visible()
     assert page.locator("[data-test=order-button]").is_visible()
-    assert page.locator("[data-test=price]").count() == 3
-    estimate_px = page.locator(".estimate").first.evaluate("e => getComputedStyle(e).fontSize")
-    assert float(estimate_px.rstrip("px")) >= 14
+    assert page.locator("[data-test=price]").count() == 4
     assert page.locator("html").get_attribute("dir") == ("rtl" if lang in ("ar", "ur") else "ltr")
-    if lang != "en":
-        assert page.locator("[data-test=mt-note]").is_visible()
+    assert page.locator("[data-test=foot]").count() == 1
     assert page.locator("[data-test=voice-audio]").count() == 1
     assert page.locator("[data-test=listen-button]").is_visible()
     no_sideways_scroll = page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
@@ -103,7 +96,7 @@ def test_order_button_shows_the_arabic_order_text_not_whatsapp(browser, base, la
     assert message.is_visible()
     assert "السلام عليكم" in message.inner_text()
     assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}", message.inner_text())
-    assert page.locator("[data-test=band]").is_visible()
+    assert page.locator("[data-test=band]").count() == 0
     assert "wa.me" not in page.content()
     assert problems == []
     context.close()
@@ -118,27 +111,22 @@ def test_phone_in_arabic_opens_the_arabic_page(browser, base):
     context.close()
 
 
-@pytest.mark.parametrize("lang", ["en", "ar"])
-def test_where_this_price_comes_from_opens_without_picking_the_product(browser, base, lang):
-    context, page, problems = open_page(browser, base, 390, 844)
-    page.goto(f"{base}/s/000?lang={lang}")
-    first, second = page.locator("[data-test=price-why]").nth(0), page.locator("[data-test=price-why]").nth(1)
-    assert page.locator("[data-test=price-why]").count() == 3
-    assert not second.locator(".source").is_visible()  # folded by default
-    second.locator("summary").click()
-    assert second.locator(".source").is_visible()
-    assert second.locator(".estimate").is_visible()
-    assert not first.locator(".source").is_visible()  # only the one she opened
-    checked = page.locator("input[name=p]:checked")
-    assert checked.count() == 1 and checked.get_attribute("value") == page.locator("input[name=p]").first.get_attribute("value")
-    assert problems == []
-    context.close()
-
-
-def test_the_english_page_shows_one_machine_translation_note(browser, base):
-    context, page, problems = open_page(browser, base, 390, 844)
-    page.goto(f"{base}/s/000?lang=en")
-    assert page.get_by_text("Machine translated, not yet checked by a native speaker").count() == 1
-    assert page.locator("[data-test=mark]").is_visible()
-    assert problems == []
+def test_the_twin_steps_by_hand_and_switches_his_language(browser, base):
+    """The twin on its own page: the next button moves a step; on the shop step his language changes on a tap."""
+    context = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-GB", reduced_motion="reduce")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{base}/twin")
+    twin = page.locator("[data-twin]")
+    assert twin.get_attribute("data-step") == "1"  # reduced motion: nothing plays by itself
+    page.locator("[data-next]").click()
+    assert twin.get_attribute("data-step") == "2"
+    page.locator("[data-go='5']").click()
+    assert page.locator(".sp-shop[data-blang=ml]").is_visible()
+    page.locator("[data-blang-chip=hi]").click()
+    assert page.locator(".sp-shop[data-blang=hi]").is_visible()
+    assert not page.locator(".sp-shop[data-blang=ml]").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    assert errors == []
     context.close()

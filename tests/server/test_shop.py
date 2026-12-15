@@ -1,4 +1,4 @@
-"""WP-13 unit 1: the stand-in shop page /s/000 and its demo-order page /o/000."""
+"""WP-13 unit 1: the sample shop page /s/000 (Umm Hamad's Dates, Liwa, invented) and its order page /o/000."""
 
 import re
 from pathlib import Path
@@ -10,7 +10,9 @@ from server import order, ratelimit, registry, visitor
 from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
-BAND = "STAND-IN DATA, NOT A RESULT"
+BAND = "STAND-IN DATA, NOT A RESULT"  # removed from every page on 16 Dec 2026 (owner's decision)
+NAME = "Um Hamad Dates, Liwa"
+SAMPLE = "Sample shop, made for the Tatweer Hackathon."
 LONG_DIGITS = re.compile(r"[0-9]{9,}")
 
 
@@ -26,31 +28,36 @@ def client(monkeypatch):
     ratelimit.reset()
 
 
-def test_s_000_answers_with_the_stand_in_band(client):
+def test_s_000_is_the_sample_shop_with_no_band_and_one_footer_line(client):
     r = client.get("/s/000")
     assert r.status_code == 200
-    assert BAND in r.text
+    assert BAND not in r.text
     assert 'data-test="shop"' in r.text
+    assert r.text.count('data-test="foot"') == 1
+    assert SAMPLE in r.text
 
 
-def test_s_000_in_english_shows_prices_as_labelled_estimates(client):
+def test_s_000_in_english_reads_like_a_real_shop(client):
     r = client.get("/s/000?lang=en")
     assert 'lang="en"' in r.text
-    assert "Stall S-00" in r.text
-    assert "35 AED" in r.text
-    assert "estimate:" in r.text
-    assert "STAND-IN:" in r.text
-    assert "Silah connects you with the seller. It does not sell, deliver or take payment." in r.text
-    assert "Student prototype for the Tatweer Hackathon, Edition 2." in r.text
+    assert NAME in r.text
+    for price in ("35 AED", "30 AED", "20 AED", "Ask for the price"):
+        assert price in r.text
+    seen = re.sub(r"<[^>]+>", " ", r.text)  # the words a visitor sees, not file paths
+    for gone in ("S-00", "Stall S-00", "Stand-in", "STAND-IN", "Experimental Market", "estimate:", "not by the seller",
+                 "machine voice", "ElevenLabs", "demo", "About this prototype"):
+        assert gone not in seen, gone
+    assert "Hear this shop in your language" in r.text
 
 
-def test_s_000_in_arabic_is_right_to_left_and_labelled_as_a_draft(client):
+def test_s_000_in_arabic_is_right_to_left(client):
     r = client.get("/s/000?lang=ar")
     assert 'lang="ar"' in r.text
     assert 'dir="rtl"' in r.text
     assert "اطلب عبر واتساب" in r.text
-    assert "Machine translated, not yet checked by a native speaker" in r.text
-    assert BAND in r.text
+    assert "تمور أم حمد، ليوا" in r.text
+    assert "متجر نموذجي، صُنع لهاكاثون تطوير." in r.text
+    assert BAND not in r.text
 
 
 def test_order_button_goes_to_the_tap_route_never_to_whatsapp(client):
@@ -68,8 +75,10 @@ def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
     r = client.get("/o/000?p=khalas-dates", follow_redirects=False)
     assert r.status_code == 200
     assert "wa.me" not in r.text
-    assert BAND in r.text
-    assert "In the real flow, WhatsApp opens here with this message:" in r.text
+    assert BAND not in r.text
+    assert "Your order is ready to send." in r.text
+    assert NAME in r.text
+    assert "رأيت منتجاتكم في ليوا" in r.text
     assert "السلام عليكم" in r.text
     assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}(?![2-9A-Z])", r.text)
     assert not LONG_DIGITS.search(r.text)
@@ -98,14 +107,15 @@ def test_closed_seller_shows_closed_never_another_seller(client):
     r = client.get("/s/002")
     assert r.status_code == 200
     assert "This seller's page is closed" in r.text
-    assert "Stall S-00" not in r.text
+    assert NAME not in r.text
 
 
 def test_bound_sticker_reads_the_catalogue(client):
     r = client.get("/s/001")
     assert r.status_code == 200
-    assert "Stall S-00" in r.text
+    assert NAME in r.text
     assert 'action="/o/001"' in r.text
+    assert SAMPLE not in r.text  # a sticker in use is not the sample shop
 
 
 def test_a_real_sticker_whose_number_is_the_placeholder_is_an_apology_never_whatsapp(client):

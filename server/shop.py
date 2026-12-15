@@ -29,7 +29,6 @@ def esc(text: str) -> str:
 
 
 SLOT = re.compile(r"\{\{(\w+)\}\}")
-BAND_EN = "STAND-IN DATA, NOT A RESULT"
 
 # The mark, the header and the "About this prototype" panel come from server/brand.py, which reads the one
 # swappable brand folder (web/shop/brand/). MARK stays here as the header mark for older callers.
@@ -62,41 +61,14 @@ def template(name: str) -> str:
 
 
 def band(show: bool) -> str:
-    if not show:
-        return ""
-    ar = strings("ar")["band"]
-    return (
-        f'<p class="band" data-test="band" role="status">{BAND_EN} '
-        f'<span lang="ar" dir="rtl">{esc(ar)}</span></p>'
-    )
+    """No band on any page (owner's decision, 16 Dec 2026): the one honesty line is the footer."""
+    return ""
 
 
-def footer(lang: str = "en") -> str:
-    en, ar = strings("en"), strings("ar")
-    extra = ""
-    if lang not in ("en", "ar"):
-        s = strings(lang)
-        extra = f'<p lang="{lang}" dir="{s["dir"]}">{esc(s["footer"])}</p>'
-    return (
-        '<footer class="foot">'
-        f'<p lang="en" dir="ltr">{esc(en["footer"])}</p>'
-        f'<p lang="ar" dir="rtl">{esc(ar["footer"])}</p>'
-        f"{extra}"
-        "</footer>"
-    )
-
-
-def notes(lang: str, standin: bool, seller: dict | None = None) -> str:
-    s = strings(lang)
-    parts = []
-    translated = lang in ((seller or {}).get("machine_translated_languages") or [])
-    if (s.get("machine_translated") and not s.get("checked_by_role")) or translated:
-        en_note = strings("en")["mt_note"]
-        own = "" if lang == "en" else f" <span>{esc(s['mt_note'])}</span>"  # English says it once
-        parts.append(f'<p class="mt" data-test="mt-note"><span lang="en" dir="ltr">{esc(en_note)}</span>{own}</p>')
-    if standin:
-        parts.append(f'<p class="standin">{esc(s["standin_note"])}</p>')
-    return "\n".join(parts)
+def footer(lang: str = "en", sample: bool = False) -> str:
+    """The one small line at the foot of every page, in the page's language. The sample shop says it is one."""
+    s = strings(lang if lang in LANGS else "en")
+    return f'<footer class="foot" data-test="foot"><p>{esc(s["footer_sample" if sample else "footer"])}</p></footer>'
 
 
 def lang_links(path: str, lang: str) -> str:
@@ -124,29 +96,8 @@ def price_span(price: dict, lang: str) -> str:
     return f'<span class="price{" none" if none else ""}" data-test="price"><bdi>{esc(price_text(price, lang))}</bdi></span>'
 
 
-def price_why(price: dict, lang: str) -> str:
-    """The price's estimate line and source, folded behind one small disclosure (always in the page)."""
-    s = strings(lang)
-    none = price.get("value") is None
-    why = []
-    if price.get("kind") == "simulated" and not none:  # no value, nothing estimated
-        why.append(
-            f'<span class="estimate">{esc(s["estimate"])} '
-            f'<span lang="en" dir="ltr">{esc(price.get("assumption", ""))}</span></span>'
-        )
-    why.append(
-        f'<span class="source">{esc(s["source"])} '
-        f'<span lang="en" dir="ltr">{esc(price.get("source", ""))}</span></span>'
-    )
-    return (
-        f'<details class="why" data-test="price-why"><summary>{esc(s["price_why"])}</summary>'
-        + "".join(why)
-        + "</details>"
-    )
-
-
 def price_html(price: dict, lang: str) -> str:
-    return f"{price_span(price, lang)}\n{price_why(price, lang)}"
+    return price_span(price, lang)
 
 
 def pick(texts: dict | None, lang: str) -> str:
@@ -174,11 +125,12 @@ def listen_text(seller: dict, lang: str) -> str:
     comma = {"ar": "، ", "ur": "، ", "zh": "，"}.get(lang, ", ")
     for product in seller.get("products", []):
         unit = product_unit(product, lang)
-        lines.append(f"{product_name(product, lang)}{comma + unit if unit else ''}: {price_text(product['price'], lang)}.")
+        price = product["price"]
+        said = s["price_not_stated"] if price.get("value") is None else f"{number_text(price['value'])} {s['currency_spoken']}"
+        lines.append(f"{product_name(product, lang)}{comma + unit if unit else ''}: {said}.")
     delivery = pick(seller.get("delivery"), lang)
     if delivery:
         lines.append(f"{s['delivery_heading']}: {delivery}")
-    lines.append(s["connects"])
     return "\n".join(lines)
 
 
@@ -201,9 +153,10 @@ def listen_html(seller: dict, lang: str) -> str:
     return (
         '<section class="listen" data-test="listen">'
         f'<button type="button" class="listen-button" data-test="listen-button" aria-pressed="false" data-src="{escape(src)}">'
-        f"{esc(s['listen_button'])}</button>"
+        '<span class="listen-icon" aria-hidden="true"><svg viewBox="0 0 20 20" focusable="false">'
+        '<path class="i-play" d="M6 4.2v11.6L15.5 10z"/><path class="i-pause" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/></svg></span>'
+        f"<span>{esc(s['listen_button'])}</span></button>"
         f'<audio preload="none" src="{escape(src)}" data-test="listen-audio"></audio>'
-        f'<span class="small">{esc(s["listen_label"])}</span>'
         "</section>"
     )
 
@@ -212,11 +165,9 @@ def voice_html(seller: dict, lang: str, standin: bool) -> str:
     if not (seller.get("voice_playable") is True and seller.get("voice_note")):
         return ""  # she did not agree that visitors may hear her voice: her words show as text only
     s = strings(lang)
-    label = s["voice_label_standin"] if standin else s["voice_label_seller"]
     return (
         '<section class="voice" data-test="voice">'
         f"<h2>{esc(s['voice_heading'])}</h2>"
-        f'<p class="small">{esc(label)}</p>'
         f'<audio controls preload="none" src="/{escape(seller["voice_note"])}" data-test="voice-audio" lang="ar"></audio>'
         "</section>"
     )
@@ -241,20 +192,16 @@ def product_html(product: dict, lang: str, checked: bool) -> str:
         f'<span class="unit">{esc(unit)}</span>'
         f"{price_span(product['price'], lang)}"
         "</span></label>"
-        f"{price_why(product['price'], lang)}"
         "</div>"
     )
 
 
-def about_link(lang: str) -> str:
-    return f'<a class="bar-link" href="#about">{esc(strings(lang)["about_link"])}</a>'
-
-
-def shop_about(lang: str, standin: bool, seller: dict | None, extra: list[str] | None = None) -> str:
-    """The page's honesty notes, gathered in one calm panel (always in the page, never folded away)."""
-    s = strings(lang)
-    lines = notes(lang, standin, seller).split("\n") + (extra or []) + [f'<p class="connects">{esc(s["connects"])}</p>']
-    return brand.about(s["about_title"], lines, lang, s["dir"])
+# The sample shop's own picture: Umm Hamad at her stall, a still from the team's clay film (she is its seller).
+STALL_PIC = (
+    '<figure class="stall-pic"><img src="/shop/art/umm-hamad-stall-640.webp" srcset="/shop/art/umm-hamad-stall-640.webp 640w, '
+    '/shop/art/umm-hamad-stall-1200.webp 1200w" sizes="(min-width: 600px) 560px, 100vw" width="1200" height="900" '
+    'alt="" decoding="async" fetchpriority="high"></figure>'
+)
 
 
 def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
@@ -263,7 +210,6 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
     about = pick(seller.get("description") or seller.get("intro"), lang)
     if not about:  # an entry from before voice to shop
         about = seller.get("intro_ar") if lang == "ar" else seller.get("intro_en") or seller.get("intro_ar") or ""
-    words_note = s["about_note_standin"] if standin else s["words_note"]
     market = seller.get("market", {})
     products = seller.get("products", [])
     return fill(
@@ -271,16 +217,15 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
         {
             "lang": lang,
             "dir": s["dir"],
-            "title": esc(f"{s['title']}: {pick(seller.get('stall_name'), lang)}"),
+            "title": esc(pick(seller.get("stall_name"), lang)),
             "styles": brand.styles(s["dir"]),
-            "band": band(fixture),
-            "header": brand.header(f"/?lang={'ar' if lang in ('ar', 'ur') else 'en'}", about_link(lang)),
+            "band": "",
+            "header": brand.header(f"/?lang={'ar' if lang in ('ar', 'ur') else 'en'}"),
             "lang_links": lang_links(f"/s/{sticker}", lang),
+            "stall_pic": STALL_PIC if standin else "",
             "stall_name": esc(pick(seller.get("stall_name"), lang)),
-            "market": esc(market.get("name_ar") if lang in ("ar", "ur") else market.get("name_en", "")),
             "listen": listen_html(seller, lang) if standin else "",
             "words_heading": esc(s["words_heading"]),
-            "words_note": esc(words_note),
             "intro": esc(about),
             "voice": voice_html(seller, lang, standin),
             "order_action": f"/o/{sticker}",
@@ -288,12 +233,9 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "products": "\n".join(product_html(p, lang, i == 0) for i, p in enumerate(products)),
             "order_button": esc(s["order_button"]),
             "delivery_heading": esc(s["delivery_heading"]),
-            "delivery": esc(s["quote_open"] + pick(seller.get("delivery"), lang) + s["quote_close"]),
-            "her_words_mark": esc(s["her_words_mark"]),
+            "delivery": esc(pick(seller.get("delivery"), lang)),
             "ship_link": ship_link(market, lang),
-            "still_caption": esc(s["still_caption"]),
-            "about": shop_about(lang, standin, seller),
-            "footer": footer(lang),
+            "footer": footer(lang, sample=standin),
         },
     )
 
@@ -315,40 +257,38 @@ def ship_link(market: dict, lang: str) -> str:
     return f'<a class="quiet-link ship-link" href="/ship-quote?{escape(urlencode(query))}" data-test="ship-link">{text}</a>'
 
 
-def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, order_code: str | None) -> str:
+def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, order_code: str | None,
+                      shop_name: str = "") -> str:
+    """The sample shop's tap: the order as WhatsApp opens it, ready to send (sticker 000 never opens WhatsApp)."""
     s = strings(lang)
     if order_code:
         message_html = esc(message_ar).replace(esc(order_code), f'<bdi class="nowrap">{esc(order_code)}</bdi>', 1)
         code_line = f'{esc(s["demo_code"])} <bdi class="code">{esc(order_code)}</bdi>'
     else:
         message_html = esc(message_ar)
-        code_line = esc(s["no_code"])
-    heading_en = (
-        ""
-        if lang == "en"
-        else f'<p class="demo-heading-en" lang="en" dir="ltr">{esc(strings("en")["demo_heading"])}</p>'
+        code_line = ""
+    gloss = "" if lang == "ar" else (
+        f'<p class="gloss" lang="en" dir="ltr"><span class="small">{esc(strings("en")["demo_gloss"])}</span> {esc(gloss_en)}</p>'
     )
     return fill(
         template("demo-order.html"),
         {
             "lang": lang,
             "dir": s["dir"],
-            "title": esc(s["title"]),
+            "title": esc(s["demo_heading"]),
             "styles": brand.styles(s["dir"]),
-            "band": band(True),
-            "header": brand.header(f"/?lang={'ar' if lang in ('ar', 'ur') else 'en'}", about_link(lang)),
+            "band": "",
+            "header": brand.header(f"/?lang={'ar' if lang in ('ar', 'ur') else 'en'}"),
             "demo_heading": esc(s["demo_heading"]),
-            "demo_heading_en": heading_en,
-            "thread_to": esc(s["thread_to"]),
+            "demo_sub": esc(s["demo_sub"]),
+            "shop_name": esc(shop_name),
             "message_ar": message_html,
-            "demo_gloss": esc(s["demo_gloss"]),
-            "gloss_en": esc(gloss_en),
+            "gloss": gloss,
             "code_line": code_line,
+            "demo_next": esc(s["demo_next"]),
             "back_href": f"/s/{sticker}?lang={lang}",
             "back": esc(s["back"]),
-            "order_still_caption": esc(s["order_still_caption"]),
-            "about": shop_about(lang, True, None, [f'<p class="note">{esc(s["demo_note"])}</p>']),
-            "footer": footer(),
+            "footer": footer(lang, sample=True),
         },
     )
 
@@ -358,7 +298,7 @@ def render_notice(key: str, fixture: bool) -> str:
         template("notice.html"),
         {
             "styles": brand.STYLES,
-            "band": band(fixture),
+            "band": "",
             "header": brand.header(),
             "text_en": esc(strings("en")[key]),
             "text_ar": esc(strings("ar")[key]),

@@ -13,7 +13,7 @@ import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, catalogue, film, order, shop
+from server import brand, catalogue, film, order, shop, twin
 
 HOME_LANGS = ("en", "ar")
 EXAMPLE_CODE = "S00-7KQ4PM"  # an example in the real code shape; never stored
@@ -123,7 +123,7 @@ def ship_rows(w: dict, lang: str = "en") -> str:
             continue
         rows.append(
             f'<li><span class="c">{esc(quote.carrier)}</span><span class="v"><bdi>{esc(price_text(quote.price_aed, lang))}</bdi></span>'
-            f'<span class="t">{esc(w["ship_tag"])}, {esc(w["ship_example"])}</span></li>'
+            f'<span class="t">{esc(w["ship_tag"])}</span></li>'
         )
     return "".join(rows)
 
@@ -232,9 +232,8 @@ def stamps(lang: str, all_words: dict) -> str:
 
 
 def about(w: dict, sources: dict, lang: str) -> str:
-    """The honesty notes, small and calm, and every source of the page together in one drawer, numbered as the
-    small marks beside the numbers."""
-    lines = [f"<p>{esc(line)}</p>" for line in w["about"]]
+    """Every source of the page together in one small drawer at the foot, numbered as the small marks beside the
+    numbers. No notes panel: the one honesty line is the footer (owner's decision, 16 Dec 2026)."""
     links = "".join(
         f'<li><a href="{attr(sources[key])}" rel="noopener" target="_blank">{esc(text)}</a></li>'
         for key, text in w["sources_lines"]
@@ -243,7 +242,10 @@ def about(w: dict, sources: dict, lang: str) -> str:
         f'<details class="sources" id="sources" data-test="sources"><summary>{esc(w["sources_drawer"])}'
         f' <span class="count">{len(w["sources_lines"])}</span></summary><ol>{links}</ol></details>'
     )
-    return brand.about(w["about_title"], lines, lang, "rtl" if lang == "ar" else "ltr", drawer)
+    return (
+        f'<section class="about sources-only" id="about" data-test="about" lang="{lang}" '
+        f'dir="{"rtl" if lang == "ar" else "ltr"}"><div class="about-in">{drawer}</div></section>'
+    )
 
 
 def render_home(fixture: bool, lang: str | None = None) -> str:
@@ -295,7 +297,8 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "fn_keep": fn("keep", w, sources),
         "fn_dalma": fn("dalma", w, sources),
         "about": about(w, sources, lang),
-        "footer": shop.footer(),
+        "twin": twin.render_twin(lang),
+        "footer": shop.footer(lang),
     }
     for key, text in w.items():
         if isinstance(text, str) and key not in values:
@@ -322,7 +325,7 @@ def render_sellers(fixture: bool, lang: str | None = None) -> str:
         "steps": steps,
         "terms": terms,
         "about": about(w, sources, lang),
-        "footer": shop.footer(),
+        "footer": shop.footer(lang),
     }
     for key in ("sellers_title", "sellers_h1", "sellers_sub", "sellers_back", "cta"):
         values[key] = esc(w[key])

@@ -28,7 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 import shipping
-from server import catalogue, events, home, live, order, ratelimit, registry, seller as seller_page, shop, team, visitor
+from server import catalogue, events, home, live, order, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
 from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,6 +73,12 @@ def home_page(lang: str | None = None) -> HTMLResponse:
     """The story (web/shop/home.html): the tie, the pain, the product shown, where the AI is, why it matters, and
     one call to action. English or Arabic (?lang=ar), with the stand-in band while the bundle is a fixture."""
     return HTMLResponse(home.render_home(bundle_is_fixture(), lang))
+
+
+@app.get("/twin", response_class=HTMLResponse)
+def twin_page(lang: str | None = None) -> HTMLResponse:
+    """The digital twin on its own page: one order, seen from her basic phone and her customer's smartphone."""
+    return HTMLResponse(twin.render_page(lang))
 
 
 @app.get("/sellers", response_class=HTMLResponse)
@@ -222,7 +228,8 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
         unit=(product.get("unit_label") or {}).get("en", ""),
         code=code,
     )
-    return page(shop.render_demo_order(n, shop.pick_lang(lang), message, gloss, code))
+    shown = shop.pick_lang(lang)
+    return page(shop.render_demo_order(n, shown, message, gloss, code, shop.pick(seller.get("stall_name"), shown)))
 
 
 WHATSAPP_DIGITS = re.compile(r"^[1-9][0-9]{7,14}$")

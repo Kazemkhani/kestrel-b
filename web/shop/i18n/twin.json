@@ -1,0 +1,227 @@
+{
+  "note": "Words of the digital twin (home page and /twin). English and Arabic. The Arabic is a draft for a native speaker to check. The transcript lines are the seller's own words from the sample shop's voice note; Silah's lines follow plan/PHONE-FIRST-SELLER.md.",
+  "en": {
+    "title": "See it from both sides.",
+    "sub": "Her phone, and her customer's. Press play, or tap a step.",
+    "page_title": "Silah: both sides of one order",
+    "seller_label": "Umm Hamad",
+    "seller_kind": "Basic phone. No internet.",
+    "buyer_label": "Her customer",
+    "buyer_kind": "Smartphone, at home.",
+    "today": "Works today",
+    "coming": "Coming",
+    "play": "Play",
+    "pause": "Pause",
+    "prev": "Back",
+    "next": "Next",
+    "steps_label": "Steps",
+    "caller": "Silah",
+    "incoming": "Calling…",
+    "in_call": "On a call",
+    "answer": "Answer",
+    "published": "Shop is live",
+    "langs7": "7 languages",
+    "new_orders": "2 new orders",
+    "accepted_short": "Accepted",
+    "tally": "Silah counts every scan and every order.",
+    "scan_hint": "Point at the sticker",
+    "sent": "Sent",
+    "steps": [
+      [
+        "Silah calls Umm Hamad.",
+        "Her phone is basic. No app, no internet.",
+        "coming"
+      ],
+      [
+        "She says what she sells, and the prices.",
+        "In her own words, in Arabic.",
+        "coming"
+      ],
+      [
+        "Her words become a shop in seven languages.",
+        "She hears it read back and says yes first.",
+        "today"
+      ],
+      [
+        "A week later, he scans the sticker on the box.",
+        "The sticker went home on every box.",
+        "today"
+      ],
+      [
+        "Her shop opens in his language.",
+        "Tap Malayalam, Hindi or Urdu.",
+        "today"
+      ],
+      [
+        "He taps Order. WhatsApp opens, in Arabic.",
+        "Silah writes the order for her. He just sends it.",
+        "today"
+      ],
+      [
+        "Silah calls her: two new orders.",
+        "She says yes with her voice.",
+        "coming"
+      ],
+      [
+        "He sees: accepted.",
+        "She will call him about delivery.",
+        "coming"
+      ]
+    ],
+    "say": [
+      [
+        "her",
+        1,
+        "Hello?"
+      ],
+      [
+        "silah",
+        2,
+        "Hello, this is Silah, an AI assistant. This call is recorded. What do you sell, and for how much?"
+      ],
+      [
+        "her",
+        2,
+        "Khalas dates from our farm, the one-kilo box for thirty-five dirhams. And Fard, the box for thirty."
+      ],
+      [
+        "silah",
+        3,
+        "Here is your shop, read back to you. Shall I publish it?"
+      ],
+      [
+        "her",
+        3,
+        "Yes, publish it."
+      ],
+      [
+        "silah",
+        7,
+        "You have two new orders. First: one box of Khalas dates, thirty-five dirhams. Can you do it?"
+      ],
+      [
+        "her",
+        7,
+        "Yes, I can."
+      ]
+    ],
+    "cta": "See her shop"
+  },
+  "ar": {
+    "title": "شاهدها من الجهتين.",
+    "sub": "هاتفها، وهاتف زبونها. اضغط تشغيل، أو اختر خطوة.",
+    "page_title": "صِلة: طلب واحد من الجهتين",
+    "seller_label": "أم حمد",
+    "seller_kind": "هاتف بسيط. بلا إنترنت.",
+    "buyer_label": "زبونها",
+    "buyer_kind": "هاتف ذكي، في البيت.",
+    "today": "يعمل اليوم",
+    "coming": "قريباً",
+    "play": "تشغيل",
+    "pause": "إيقاف",
+    "prev": "السابق",
+    "next": "التالي",
+    "steps_label": "الخطوات",
+    "caller": "صِلة",
+    "incoming": "يتصل…",
+    "in_call": "في مكالمة",
+    "answer": "رد",
+    "published": "المتجر منشور",
+    "langs7": "٧ لغات",
+    "new_orders": "طلبان جديدان",
+    "accepted_short": "تم القبول",
+    "tally": "صِلة تحسب كل مسح وكل طلب.",
+    "scan_hint": "وجّه الكاميرا إلى الملصق",
+    "sent": "أُرسلت",
+    "steps": [
+      [
+        "صِلة تتصل بأم حمد.",
+        "هاتفها بسيط. بلا تطبيق ولا إنترنت.",
+        "coming"
+      ],
+      [
+        "تقول ماذا تبيع، وبكم.",
+        "بكلامها هي، بالعربية.",
+        "coming"
+      ],
+      [
+        "كلامها يصير متجراً بسبع لغات.",
+        "تسمعه أولاً وتقول نعم قبل النشر.",
+        "today"
+      ],
+      [
+        "بعد أسبوع، يمسح الملصق على العلبة.",
+        "الملصق راح البيت مع كل علبة.",
+        "today"
+      ],
+      [
+        "يفتح متجرها بلغته.",
+        "اختر المليالامية أو الهندية أو الأردية.",
+        "today"
+      ],
+      [
+        "يضغط اطلب. يفتح واتساب بالعربية.",
+        "صِلة تكتب الطلب لها. هو يرسله فقط.",
+        "today"
+      ],
+      [
+        "صِلة تتصل بها: طلبان جديدان.",
+        "تقول نعم بصوتها.",
+        "coming"
+      ],
+      [
+        "يرى: تم القبول.",
+        "ستتصل به لترتيب التوصيل.",
+        "coming"
+      ]
+    ],
+    "say": [
+      [
+        "her",
+        1,
+        "ألو؟"
+      ],
+      [
+        "silah",
+        2,
+        "مرحباً، معك صِلة، مساعد ذكي، والمكالمة مسجلة. شو تبيعين، وبكم؟"
+      ],
+      [
+        "her",
+        2,
+        "عندنا تمر خلاص من مزرعتنا، العلبة كيلو بخمسة وثلاثين درهم. وتمر فرض، العلبة بثلاثين."
+      ],
+      [
+        "silah",
+        3,
+        "هذا متجرك، قرأته لك. أنشره؟"
+      ],
+      [
+        "her",
+        3,
+        "إي، انشره."
+      ],
+      [
+        "silah",
+        7,
+        "عندك طلبان جديدان. الأول: علبة تمر خلاص، بخمسة وثلاثين درهم. تقدرين؟"
+      ],
+      [
+        "her",
+        7,
+        "إي نعم، أقدر."
+      ]
+    ],
+    "cta": "شاهد متجرها"
+  },
+  "accepted": {
+    "ml": "ഓർഡർ സ്വീകരിച്ചു. ഡെലിവറിക്കായി അവർ നിങ്ങളെ വിളിക്കും.",
+    "hi": "ऑर्डर स्वीकार हुआ। डिलीवरी के लिए वह आपको फ़ोन करेंगी।",
+    "ur": "آرڈر قبول ہو گیا۔ ترسیل کے لیے وہ آپ کو فون کریں گی۔"
+  },
+  "buyer_langs": [
+    "ml",
+    "hi",
+    "ur"
+  ]
+}

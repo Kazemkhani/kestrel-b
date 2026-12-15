@@ -11,20 +11,16 @@
 <script src="/shop/shop.js" defer></script>
 </head>
 <body>
-{{band}}
 {{header}}
 <main class="page" data-test="shop">
 <nav class="langs" aria-label="Language" data-test="langs">{{lang_links}}</nav>
 <header class="stall">
-<p class="market">{{market}}</p>
+{{stall_pic}}
 <h1 data-test="stall-name">{{stall_name}}</h1>
-</header>
-{{listen}}
-<section class="words">
 <h2 class="sr">{{words_heading}}</h2>
-<blockquote data-test="description">{{intro}}</blockquote>
-<p class="small">{{words_note}}</p>
-</section>
+<p class="stall-about" data-test="description">{{intro}}</p>
+{{listen}}
+</header>
 <form class="order" action="{{order_action}}" method="get" data-test="order-form">
 <h2>{{choose}}</h2>
 <div class="list">
@@ -37,15 +33,10 @@
 </form>
 <section class="delivery">
 <h2>{{delivery_heading}}</h2>
-<p data-test="delivery">{{delivery}} <span class="small">{{her_words_mark}}</span></p>
+<p data-test="delivery">{{delivery}}</p>
 {{ship_link}}
 </section>
 {{voice}}
-<figure class="still">
-<img src="/shop/art/stall-thread-640.webp" srcset="/shop/art/stall-thread-640.webp 640w, /shop/art/stall-thread-1200.webp 1200w" sizes="(min-width: 600px) 560px, calc(100vw - 32px)" width="1200" height="518" alt="" loading="lazy" decoding="async">
-<figcaption>{{still_caption}}</figcaption>
-</figure>
-{{about}}
 </main>
 {{footer}}
 </body>

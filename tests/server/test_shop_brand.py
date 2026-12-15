@@ -1,6 +1,5 @@
-"""The brand pass on the shop pages: the mark, one machine-translation note on the
-English page, the price provenance folded behind "Where this price comes from",
-and fonts served from this site only."""
+"""The brand pass on the shop pages: the mark, prices shown plainly (no notes), and fonts served from this
+site only."""
 
 import re
 from pathlib import Path
@@ -28,39 +27,19 @@ def client(monkeypatch):
     ratelimit.reset()
 
 
-def test_the_english_page_says_machine_translated_once(client):
-    r = client.get("/s/000?lang=en")
-    assert r.text.count('data-test="mt-note"') == 1
-    assert r.text.count(MT_EN) == 1
-
-
-@pytest.mark.parametrize("lang", ["ar", "hi", "ur", "ml", "ru", "zh"])
-def test_other_languages_keep_the_note_in_english_and_their_own_language(client, lang):
-    r = client.get(f"/s/000?lang={lang}")
-    assert r.text.count('data-test="mt-note"') == 1
-    assert r.text.count(MT_EN) == 1
-    assert shop.esc(shop.strings(lang)["mt_note"]) in r.text
-
-
 @pytest.mark.parametrize("lang", LANGS)
-def test_every_price_has_its_provenance_behind_one_closed_disclosure(client, lang):
+def test_the_shop_shows_prices_plainly_with_no_notes(client, lang):
+    """16 Dec 2026, owner's decision: no notes panel, no provenance fold and no machine-translation note on the
+    shop; the one honesty line is the footer. Each price still sits inside its product's label."""
     r = client.get(f"/s/000?lang={lang}")
     products = catalogue.standin_seller()["products"]
-    blocks = re.findall(r'<details class="why" data-test="price-why">(.*?)</details>', r.text, re.S)
-    assert len(blocks) == len(products)
-    assert "<details open" not in r.text  # folded until the visitor asks
-    summary = f"<summary>{shop.esc(shop.strings(lang)['price_why'])}</summary>"
-    for product, block in zip(products, blocks):
-        assert block.startswith(summary)
-        assert 'class="source"' in block
-        assert shop.esc(product["price"]["source"]) in block
-        estimated = product["price"].get("kind") == "simulated" and product["price"].get("value") is not None
-        assert ('class="estimate"' in block) == estimated
-    # the price itself stays outside the fold, and the fold sits outside the label
+    assert MT_EN not in r.text
+    assert "<details" not in r.text
+    assert 'data-test="about"' not in r.text
     assert r.text.count('data-test="price"') == len(products)
     for row in re.findall(r'<div class="product">(.*?)</div>', r.text, re.S):
         label = re.search(r"<label .*?</label>", row, re.S).group(0)
-        assert "<details" not in label and 'data-test="price"' in label
+        assert 'data-test="price"' in label
 
 
 @pytest.mark.parametrize("path", ["/s/000?lang=en", "/s/000?lang=ar", "/o/000?lang=en", "/s/999"])

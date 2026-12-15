@@ -3617,3 +3617,1425 @@ html[dir="rtl"] .terms {
 .seller-page + .about .gloss-line {
   text-align: right;
 }
+
+/* =====================================================================================
+   THE REAL SHOP (16 Dec 2026): her picture, her name, her words, a warm "listen", her products.
+   No band, no notes: the one honesty line is the footer.
+   ===================================================================================== */
+
+.page .stall {
+  padding-block: 0 26px;
+}
+.stall-pic {
+  margin: 0 calc(-1 * max(16px, calc(50vw - 284px))) 20px;
+}
+.stall-pic img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: 50% 58%;
+  background: #2a2f4a;
+}
+@media (min-width: 640px) {
+  .stall-pic {
+    margin: 0 0 22px;
+    padding-top: 22px;
+  }
+  .stall-pic img {
+    border-radius: var(--r-picture);
+  }
+}
+html.motion .stall-pic img {
+  animation: stall-in var(--t-calm) var(--ease-out) both;
+}
+@keyframes stall-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+.stall-about {
+  margin: 10px 0 0;
+  font-size: 18px;
+  line-height: 1.55;
+  max-width: 34em;
+}
+html[dir="rtl"] .stall-about {
+  font-size: 19px;
+  line-height: 1.8;
+}
+.page .stall .listen {
+  margin-top: 18px;
+  padding: 0;
+  border: 0;
+}
+.listen-button {
+  gap: 12px;
+  padding: 6px 20px 6px 6px;
+  border: 0;
+  background: var(--palm);
+  color: var(--paper);
+  box-shadow: var(--shadow);
+}
+html[dir="rtl"] .listen-button {
+  padding: 6px 6px 6px 20px;
+}
+.listen-button::before,
+.listen-button::after,
+.listen-button[aria-pressed="true"]::after {
+  content: none;
+  display: none;
+}
+.listen-button:hover {
+  background: #0f2f29;
+}
+.listen-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--sand-light);
+  color: var(--palm);
+}
+.listen-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.listen-icon .i-pause,
+.listen-button[aria-pressed="true"] .i-play {
+  display: none;
+}
+.listen-button[aria-pressed="true"] .i-pause {
+  display: inline;
+}
+.listen-button[aria-pressed="true"] .listen-icon::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid var(--sand-light);
+  animation: listen-ring 1.6s var(--ease-out) infinite;
+}
+@keyframes listen-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.pick {
+  grid-template-columns: 24px 76px 1fr;
+}
+.photo {
+  width: 76px;
+  height: 76px;
+  border-radius: 14px;
+}
+@media (max-width: 360px) {
+  .pick {
+    grid-template-columns: 22px 60px 1fr;
+  }
+  .photo {
+    width: 60px;
+    height: 60px;
+  }
+}
+.page .voice audio {
+  margin-top: 4px;
+}
+.foot {
+  text-align: center;
+  font-size: 13px;
+  padding-bottom: 32px;
+}
+
+/* The order: WhatsApp opening with her message, ready to send. */
+.demo-heading {
+  font-size: clamp(28px, 8vw, 40px);
+  letter-spacing: -0.01em;
+  margin-top: 22px;
+}
+.demo-sub {
+  margin: 0;
+  color: var(--soft);
+  font-size: 17px;
+}
+.page .thread {
+  padding: 0;
+  overflow: hidden;
+  background: #ece3d4;
+  border: 0;
+  box-shadow: var(--shadow-lift);
+}
+.page .thread-top {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--palm);
+  color: var(--paper);
+  border: 0;
+}
+.page .thread-top small {
+  color: var(--night-soft);
+}
+.chat-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 30% 40% at 40% 45%, var(--sand-light) 0 40%, transparent 42%),
+    var(--sand);
+}
+.thread-body {
+  padding: 22px 14px 18px;
+  background-image: radial-gradient(rgba(25, 63, 56, 0.07) 1.2px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.thread-send {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px 12px;
+}
+.send-field {
+  flex: 1;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--raised);
+}
+.send-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.send-btn svg {
+  width: 20px;
+  height: 20px;
+}
+html[dir="rtl"] .send-btn svg {
+  transform: scaleX(-1);
+}
+html.motion .send-btn {
+  animation: send-pulse 1.8s var(--ease-out) 1.2s 3;
+}
+@keyframes send-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(72, 110, 78, 0.45);
+  }
+  60% {
+    box-shadow: 0 0 0 12px rgba(72, 110, 78, 0);
+  }
+}
+.page .gloss {
+  margin: 0 0 6px;
+  font-style: normal;
+  color: var(--soft);
+  font-size: 15px;
+}
+.demo-next {
+  margin: 14px 0 6px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+/* =====================================================================================
+   THE DIGITAL TWIN (16 Dec 2026, server/twin.py, twin.js): one order from both phones.
+   Her basic phone (a call screen) and her customer's smartphone, side by side on a laptop,
+   stacked on a phone, with the step caption kept in view at the top and the controls at the bottom.
+   ===================================================================================== */
+
+.twin {
+  --tw-ink: var(--palm);
+  position: relative;
+  background:
+    radial-gradient(120% 60% at 50% 100%, rgba(226, 173, 124, 0.34), transparent 70%),
+    var(--paper);
+  color: var(--tw-ink);
+  padding: 44px 0 0;
+  overflow: clip;
+}
+.twin-in {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.twin-h {
+  margin: 0;
+  font-size: clamp(34px, 9vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+html[dir="rtl"] .twin-h,
+.twin[dir="rtl"] .twin-h {
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.twin-sub {
+  margin: 10px 0 0;
+  font-size: 17px;
+  color: var(--soft);
+}
+
+/* What shows at each step: everything with data-on is hidden unless the step is in its list. */
+.twin [data-on] {
+  display: none;
+}
+.twin[data-step="1"] [data-on~="1"],
+.twin[data-step="2"] [data-on~="2"],
+.twin[data-step="3"] [data-on~="3"],
+.twin[data-step="4"] [data-on~="4"],
+.twin[data-step="5"] [data-on~="5"],
+.twin[data-step="6"] [data-on~="6"],
+.twin[data-step="7"] [data-on~="7"],
+.twin[data-step="8"] [data-on~="8"] {
+  display: var(--d, block);
+}
+
+/* The caption: one line, large, with its Works today / Coming tag. Kept in view while scrolling the phones. */
+.tw-caps {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 22px -16px 0;
+  padding: 12px 16px 12px;
+  min-height: 118px;
+  background: linear-gradient(var(--paper) 82%, rgba(247, 243, 236, 0));
+}
+.tw-cap {
+  animation: tw-rise var(--t-calm) var(--ease-out) both;
+}
+.tw-cap-t {
+  margin: 0;
+  font-size: clamp(24px, 6.4vw, 40px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.twin[dir="rtl"] .tw-cap-t {
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.tw-cap-s {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.tw-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-end: 6px;
+  padding: 2px 10px 3px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.tw-tag.today {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.tw-tag.today::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sand-light);
+}
+.tw-tag.coming {
+  background: transparent;
+  color: var(--sand-ink);
+  box-shadow: inset 0 0 0 1.5px var(--sand-ink);
+}
+
+@keyframes tw-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes tw-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* The stage */
+.twin-stage {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 6px 0 20px;
+}
+.tw-side {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition:
+    opacity var(--t-calm) var(--ease-out),
+    filter var(--t-calm) var(--ease-out);
+}
+.tw-side figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.tw-side figcaption b {
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+.tw-side figcaption span {
+  font-size: 14px;
+  color: var(--soft);
+}
+/* The side that is not acting rests, a little quieter. */
+.twin[data-acting="seller"] .buyer,
+.twin[data-acting="buyer"] .seller {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
+/* On a phone the resting side shrinks, so the side that acts fills the screen under the caption. */
+@media (max-width: 899px) {
+  .twin[data-acting="seller"] .buyer,
+  .twin[data-acting="buyer"] .seller {
+    zoom: 0.5;
+  }
+  .twin[data-acting] .tw-side figcaption b {
+    font-size: 18px;
+  }
+  .twin[data-acting="seller"] .buyer figcaption,
+  .twin[data-acting="buyer"] .seller figcaption {
+    zoom: 1.6;
+  }
+}
+
+/* What is said on the calls: speech bubbles over her phone */
+.tw-says {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 360px;
+  margin-bottom: 12px;
+}
+.tw-say {
+  --d: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 10px 14px 11px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  font-size: 17px;
+  line-height: 1.55;
+  max-width: 92%;
+  animation: tw-pop 560ms var(--ease-out) both;
+}
+.tw-say [lang="ar"] {
+  font-family: var(--font-body-ar);
+  font-size: 18px;
+  line-height: 1.75;
+}
+.tw-say.her {
+  align-self: flex-end;
+  border-radius: 18px 18px 6px 18px;
+  background: var(--sand-light);
+  animation-delay: 1.3s;
+}
+.tw-who {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sand-ink);
+}
+.tw-say.her .tw-who {
+  color: var(--palm);
+  opacity: 0.8;
+}
+.tw-gloss {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+/* Her basic phone: a candy bar in clay, small screen, keypad */
+.basic-phone {
+  direction: ltr;
+  position: relative;
+  width: 178px;
+  padding: 22px 16px 18px;
+  border-radius: 38px 38px 46px 46px;
+  background: linear-gradient(160deg, #2d4f47, var(--palm) 60%);
+  box-shadow:
+    inset 0 -6px 0 rgba(0, 0, 0, 0.2),
+    inset 0 3px 0 rgba(255, 255, 255, 0.08),
+    var(--shadow-lift);
+}
+.bp-ear {
+  display: block;
+  width: 36px;
+  height: 5px;
+  margin: 0 auto 12px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.bp-screen {
+  position: relative;
+  height: 128px;
+  border-radius: 10px;
+  background: #cfe0c8;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  color: #17302a;
+}
+.bp-scr {
+  --d: flex;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  animation: tw-rise 300ms var(--ease-out) both;
+}
+.bp-scr b {
+  font-size: 19px;
+  line-height: 1.15;
+}
+.bp-ring {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+}
+.bp-ring svg {
+  width: 18px;
+  height: 18px;
+}
+.twin.live .bp-ring {
+  animation: tw-ring 1.1s steps(6, end) infinite;
+}
+@keyframes tw-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(-14deg);
+  }
+  40% {
+    transform: rotate(14deg);
+  }
+  60% {
+    transform: rotate(-8deg);
+  }
+}
+.bp-soft {
+  position: absolute;
+  bottom: 4px;
+  inset-inline: 8px;
+  display: flex;
+  justify-content: flex-start;
+  font-size: 11px;
+}
+.bp-soft i {
+  font-style: normal;
+  font-weight: 600;
+}
+.bp-top {
+  position: absolute;
+  top: 6px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.bp-timer {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.bp-live {
+  --d: inline-flex;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 12px;
+  animation: tw-pop 500ms var(--ease-out) 1.6s both;
+}
+.bp-live svg {
+  width: 13px;
+  height: 13px;
+}
+.bp-scr.idle .bp-live {
+  animation-delay: 0.2s;
+}
+.bp-clock {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.bp-name {
+  font-family: var(--font-body-ar);
+  font-size: 13px;
+}
+.bp-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 14px 4px 12px;
+}
+.bp-nav i {
+  display: block;
+  width: 34px;
+  height: 14px;
+  border-radius: 7px;
+}
+.bp-nav .bp-call {
+  background: #6f9c6f;
+}
+.bp-nav .bp-end {
+  background: #c46a4a;
+}
+.bp-nav .bp-pad {
+  width: 40px;
+  height: 26px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.twin[data-step="1"].live .bp-call,
+.twin[data-step="7"].live .bp-call {
+  animation: tw-glow 1.1s ease-in-out infinite;
+}
+@keyframes tw-glow {
+  50% {
+    box-shadow: 0 0 0 5px rgba(111, 156, 111, 0.35);
+  }
+}
+.bp-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px 10px;
+}
+.bp-keys i {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(247, 243, 236, 0.75);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* Step 3: her shop appears, made from her words */
+.tw-card {
+  --d: block;
+  width: min(100%, 300px);
+  margin-top: 14px;
+  padding: 14px 16px 12px;
+  border-radius: var(--r-surface);
+  background: var(--raised);
+  box-shadow: var(--shadow-lift);
+  animation: tw-pop 600ms var(--ease-out) 2.2s both;
+}
+.tw-card b {
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+.tw-card ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.tw-card li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-top: 1px dotted var(--line);
+}
+.tw-card li bdi {
+  font-family: var(--font-display);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.tw-chips i {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  font-size: 12px;
+  font-style: normal;
+}
+.twin.live .tw-chips i {
+  animation: tw-rise 300ms var(--ease-out) both;
+}
+.tw-chips i:nth-child(2) { animation-delay: 2.4s; }
+.tw-chips i:nth-child(3) { animation-delay: 2.5s; }
+.tw-chips i:nth-child(4) { animation-delay: 2.6s; }
+.tw-chips i:nth-child(5) { animation-delay: 2.7s; }
+.tw-chips i:nth-child(6) { animation-delay: 2.8s; }
+.tw-chips i:nth-child(7) { animation-delay: 2.9s; }
+
+/* The thread between the two phones, with the counts */
+.tw-tie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 320px;
+}
+.tw-tie svg {
+  width: 96px;
+  height: 32px;
+  transform: rotate(90deg);
+  overflow: visible;
+}
+.tw-thread {
+  fill: none;
+  stroke: var(--sand);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-dasharray: 4 6;
+}
+.twin.playing .tw-thread {
+  animation: tw-flow 1.2s linear infinite;
+}
+@keyframes tw-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.tw-knot {
+  fill: var(--sand-ink);
+}
+.tw-tally {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--palm);
+  color: var(--paper);
+  font-size: 14px;
+  text-align: center;
+  animation: tw-pop 500ms var(--ease-out) 1s both;
+}
+
+/* The customer's smartphone */
+.smart-phone {
+  position: relative;
+  width: 268px;
+  padding: 10px;
+  border-radius: 44px;
+  background: #1d2a27;
+  box-shadow:
+    inset 0 0 0 2px #3a4a46,
+    var(--shadow-lift);
+}
+.sp-notch {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 2;
+  width: 74px;
+  height: 20px;
+  margin-left: -37px;
+  border-radius: 12px;
+  background: #0d1412;
+}
+.sp-screen {
+  position: relative;
+  height: 520px;
+  border-radius: 35px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.sp-scr {
+  --d: flex;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  animation: tw-rise 380ms var(--ease-out) both;
+}
+.sp-scr.lock {
+  align-items: center;
+  padding-top: 70px;
+  background:
+    radial-gradient(70% 40% at 50% 100%, rgba(226, 173, 124, 0.55), transparent),
+    linear-gradient(#1f3d4f, #193f38);
+  color: var(--paper);
+}
+.sp-clock {
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1;
+}
+.sp-date {
+  margin-top: 6px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+.sp-scr.scan {
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #23302c;
+  color: var(--paper);
+}
+.sp-view {
+  position: relative;
+  width: 200px;
+  height: 200px;
+}
+.sp-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform: rotate(-6deg);
+}
+.twin.live .sp-view img {
+  animation: tw-focus 900ms steps(6, end) both;
+}
+@keyframes tw-focus {
+  from {
+    filter: blur(6px);
+    transform: rotate(-6deg) scale(1.12);
+  }
+}
+.sp-brackets {
+  position: absolute;
+  inset: -14px;
+  border: 3px solid transparent;
+  border-image: linear-gradient(var(--sand-light), var(--sand-light)) 30%;
+  border-image-width: 22px;
+}
+.sp-line {
+  position: absolute;
+  inset-inline: -6px;
+  top: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sand-light);
+  box-shadow: 0 0 14px var(--sand-light);
+}
+.twin.live .sp-line {
+  animation: tw-scan 1.6s var(--ease-in-out) infinite alternate;
+}
+@keyframes tw-scan {
+  to {
+    top: 100%;
+  }
+}
+.sp-hint {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.sp-scr.shop {
+  padding: 46px 14px 14px;
+  gap: 10px;
+}
+.sp-langs {
+  display: flex;
+  gap: 6px;
+}
+.sp-lang {
+  flex: 1;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--palm);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color var(--t-quick) var(--ease-out);
+}
+.sp-lang.on {
+  background: var(--palm);
+  border-color: var(--palm);
+  color: var(--paper);
+  font-weight: 600;
+}
+.sp-shop {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.sp-screen[data-blang="ml"] .sp-shop[data-blang="ml"],
+.sp-screen[data-blang="hi"] .sp-shop[data-blang="hi"],
+.sp-screen[data-blang="ur"] .sp-shop[data-blang="ur"],
+.sp-screen:not([data-blang]) .sp-shop:first-of-type {
+  display: flex;
+  animation: tw-rise 300ms var(--ease-out) both;
+}
+.sp-name {
+  margin: 4px 0 8px;
+  padding: 12px 12px 14px;
+  border-radius: 14px;
+  background: var(--sand-light);
+  border-bottom: 2px dashed var(--sand-ink);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sp-shop ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+}
+.sp-shop li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 6px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.sp-shop li.on {
+  background: rgba(226, 173, 124, 0.32);
+}
+.sp-shop li img {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.sp-shop .n {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sp-shop .p {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.sp-order {
+  display: block;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-display);
+  font-weight: 600;
+  text-align: center;
+}
+.twin.live[data-step="5"] .sp-order {
+  animation: tw-glow-btn 1.4s ease-in-out 1.6s infinite;
+}
+@keyframes tw-glow-btn {
+  50% {
+    box-shadow: 0 0 0 6px rgba(72, 110, 78, 0.25);
+  }
+}
+.sp-scr.chat {
+  background: #ece3d4;
+}
+.sp-chat-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 44px 14px 12px;
+  background: var(--palm);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+.sp-chat-top .chat-avatar {
+  width: 30px;
+  height: 30px;
+}
+.sp-chat-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 14px 12px;
+  background-image: radial-gradient(rgba(25, 63, 56, 0.07) 1.2px, transparent 1.3px);
+  background-size: 14px 14px;
+}
+.sp-msg {
+  position: relative;
+  margin: 0;
+  padding: 10px 12px 22px;
+  border-radius: 14px 14px 4px 14px;
+  background: #dbe7d6;
+  font-family: var(--font-body-ar);
+  font-size: 15px;
+  line-height: 1.75;
+  animation: tw-pop 520ms var(--ease-out) 0.4s both;
+}
+.sp-ticks {
+  position: absolute;
+  left: 10px;
+  bottom: 6px;
+  width: 16px;
+  color: #8a9a92;
+}
+.twin[data-step="7"] .sp-ticks {
+  color: #2f8bcf;
+}
+.sp-ticks svg {
+  display: block;
+  width: 16px;
+  height: 9px;
+}
+.sp-chat-send {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px 16px;
+}
+.sp-chat-send span {
+  flex: 1;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--raised);
+}
+.sp-chat-send i {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.twin.live[data-step="6"] .sp-chat-send i {
+  animation: tw-glow-btn 1.2s ease-in-out infinite;
+}
+.sp-scr.accepted {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: var(--paper);
+}
+.sp-ok {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  animation: tw-pop 600ms var(--ease-out) 0.3s both;
+}
+.sp-ok svg {
+  width: 40px;
+  height: 40px;
+}
+.sp-scr.accepted b {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.sp-acc {
+  display: none;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.sp-screen[data-blang="ml"] .sp-acc[data-blang="ml"],
+.sp-screen[data-blang="hi"] .sp-acc[data-blang="hi"],
+.sp-screen[data-blang="ur"] .sp-acc[data-blang="ur"],
+.sp-screen:not([data-blang]) .sp-acc:first-of-type {
+  display: block;
+}
+
+/* The controls: back, play, next, the progress thread, and the eight steps */
+.tw-ctl {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(247, 243, 236, 0.96);
+  border-top: 1px solid var(--line);
+}
+.tw-arrow,
+.tw-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  min-height: 48px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--palm);
+  font: inherit;
+  font-family: var(--font-display);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--t-tap) var(--ease-out);
+}
+.tw-arrow:active,
+.tw-play:active,
+.tw-step:active {
+  transform: scale(var(--press, 0.97));
+}
+.tw-arrow svg {
+  width: 20px;
+  height: 20px;
+}
+.tw-arrow.next svg,
+.twin[dir="rtl"] .tw-arrow.prev svg {
+  transform: scaleX(-1);
+}
+.twin[dir="rtl"] .tw-arrow.next svg {
+  transform: none;
+}
+.tw-play {
+  padding: 0 20px 0 14px;
+  border: 0;
+  background: var(--palm);
+  color: var(--paper);
+}
+.tw-play svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.tw-play .i-pause,
+.tw-play[aria-pressed="true"] .i-play {
+  display: none;
+}
+.tw-play[aria-pressed="true"] .i-pause {
+  display: inline;
+}
+.tw-progress {
+  flex: 1;
+  height: 4px;
+  min-width: 40px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.tw-progress i {
+  display: block;
+  height: 100%;
+  background: var(--sand);
+  transform: scaleX(0.125);
+  transform-origin: left;
+  transition: transform var(--t-calm) var(--ease-out);
+}
+.twin[dir="rtl"] .tw-progress i {
+  transform-origin: right;
+}
+.tw-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tw-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 36px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--palm);
+  font: inherit;
+  cursor: pointer;
+}
+.tw-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--raised);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color var(--t-quick) var(--ease-out),
+    color var(--t-quick) var(--ease-out);
+}
+.tw-step.coming .tw-dot {
+  border-style: dashed;
+  border-color: var(--sand-ink);
+}
+.tw-step[aria-current="step"] .tw-dot {
+  background: var(--palm);
+  border-color: var(--palm);
+  color: var(--paper);
+}
+/* On a phone the steps are dots; their words are read out by screen readers and shown in the caption. */
+.tw-step-t,
+.tw-step .tw-tag {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* Without the script, every step's words are listed. */
+.twin:not(.live) .tw-steps {
+  flex-direction: column;
+  align-items: stretch;
+}
+.twin:not(.live) .tw-step {
+  flex-direction: row;
+  text-align: start;
+}
+.twin:not(.live) .tw-step-t {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  white-space: normal;
+}
+.twin:not(.live) .tw-arrow,
+.twin:not(.live) .tw-play,
+.twin:not(.live) .tw-progress {
+  display: none;
+}
+.story .tw-ctl {
+  bottom: 0;
+}
+body.twin-in-view .dock {
+  transform: translateY(110%);
+  visibility: hidden;
+}
+
+/* A laptop: the two phones side by side, the words and the shop card beside them */
+@media (min-width: 900px) {
+  .twin {
+    padding-top: 64px;
+  }
+  .twin-in {
+    padding: 0 40px;
+  }
+  .twin-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .twin-h {
+    font-size: 52px;
+  }
+  .tw-caps {
+    position: static;
+    margin: 22px 0 0;
+    padding: 0;
+    min-height: 96px;
+    background: none;
+  }
+  .twin-stage {
+    grid-template-columns: 1.35fr 130px 1fr;
+    align-items: end;
+    gap: 0;
+    padding: 10px 0 24px;
+  }
+  .tw-side {
+    max-width: none;
+  }
+  .tw-side.seller {
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .tw-tie {
+    align-self: center;
+  }
+  .tw-tie svg {
+    width: 140px;
+    height: 46px;
+    transform: none;
+  }
+  .tw-side.seller {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr;
+    column-gap: 28px;
+    align-items: end;
+  }
+  .tw-side.seller figcaption {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .tw-side.seller .basic-phone {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .tw-side.seller .tw-says {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    max-width: 380px;
+    margin: 0;
+  }
+  .tw-card {
+    margin-top: 4px;
+  }
+  .tw-ctl {
+    position: static;
+    margin: 0;
+    padding: 18px 0 40px;
+    background: none;
+    gap: 14px;
+  }
+  .tw-steps {
+    order: 5;
+    gap: 6px;
+  }
+  .tw-steps li {
+    flex: 1;
+    display: flex;
+  }
+  .tw-step {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+    text-align: center;
+  }
+  .tw-step-t {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--soft);
+  }
+  .tw-step[aria-current="step"] .tw-step-t {
+    color: var(--palm);
+    font-weight: 600;
+  }
+}
+
+/* The twin's own page */
+.twin-page .twin {
+  padding-top: 20px;
+}
+.twin-page .foot {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-say.her,
+  .bp-live,
+  .tw-card,
+  .tw-tally {
+    animation: none;
+  }
+}
+.about.sources-only .sources {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+/* A phone: the call's words a little smaller, so the words and her handset share the screen. */
+@media (max-width: 899px) {
+  .twin {
+    padding-top: 32px;
+  }
+  .tw-caps {
+    min-height: 0;
+    margin-top: 10px;
+  }
+  .tw-say {
+    padding: 8px 12px 9px;
+    font-size: 15px;
+  }
+  .tw-say [lang="ar"] {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .tw-gloss {
+    font-size: 13px;
+  }
+  .tw-side figcaption {
+    margin-bottom: 8px;
+  }
+  .twin[data-acting="seller"] .seller .basic-phone {
+    zoom: 0.86;
+  }
+  .tw-ctl {
+    gap: 8px;
+    padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .tw-arrow,
+  .tw-play {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tw-dot {
+    width: 30px;
+    height: 30px;
+  }
+}
+.page .stall {
+  overflow-x: clip;
+}

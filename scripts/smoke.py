@@ -5,9 +5,8 @@ Usage: uv run python scripts/smoke.py
 Starts the server with OFFLINE=1 on a free port, opens every route in
 scripts/routes.txt at 1280x720 and 390x844, and fails on any console error,
 any failed request, any response of 400 or more, or any request to another
-address. On HTML pages it checks that "STAND-IN DATA, NOT A RESULT" is
-visible when data/meta.json says "fixture": true and absent when it says
-false. Screenshots go to var/screens/ (gitignored) for a person to open.
+address. On HTML pages it checks that the removed stand-in band never comes
+back and that the page ends with its one footer line. Screenshots go to var/screens/ (gitignored) for a person to open.
 
 Prints SMOKE OK <n> page views, or one SMOKE FAIL line per problem.
 """
@@ -114,12 +113,11 @@ def main() -> int:
                     if response is None:
                         errors.append("no response")
                     elif "text/html" in (response.headers.get("content-type") or ""):
-                        band = page.get_by_text(BAND)
-                        shown = band.count() > 0 and band.first.is_visible()
-                        if fixture and not shown:
-                            errors.append("stand-in band not visible while data/meta.json says fixture true")
-                        if not fixture and band.count():
-                            errors.append("stand-in band shown while data/meta.json says fixture false")
+                        # No band on any page (owner's decision, 16 Dec 2026); every page ends with one footer line.
+                        if page.get_by_text(BAND).count():
+                            errors.append("the removed stand-in band came back")
+                        if page.locator("[data-test=foot]").count() != 1:
+                            errors.append("the page has no footer line, or more than one")
                     page.screenshot(path=str(SCREENS / f"{slug(route)}-{width}x{height}.png"), full_page=True)
                     problems += [f"{where}: {e}" for e in errors]
                     views += 1

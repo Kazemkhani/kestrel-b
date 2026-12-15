@@ -1,0 +1,12 @@
+{
+  "model": "gemini-2.5-flash-image (Vertex AI)",
+  "made_on": "2026-12-16",
+  "note": "Clay-style pictures of invented products for the demo seller; not photographs.",
+  "style": "Handmade claymation stop-motion miniature product photo: plasticine clay with visible thumbprints, soft warm studio light, shallow depth of field, plain warm cream paper background (#F7F3EC), centred, square 1:1, no text, no letters, no labels, no logos, no people. ",
+  "pictures": {
+    "photo-1.jpg": "An open kraft-paper box holding neat rows of glossy golden-amber Khalas dates, a small green palm frond beside it.",
+    "photo-2.jpg": "An open kraft-paper box holding rows of dark brown, almost black, slightly wrinkled Fard dates.",
+    "photo-3.jpg": "A small glass bottle of dark date syrup with a cork stopper, a wooden honey spoon dripping syrup beside it.",
+    "photo-4.jpg": "A shallow white bowl of round golden fried luqaimat dumplings drizzled with dark date syrup and sesame seeds."
+  }
+}

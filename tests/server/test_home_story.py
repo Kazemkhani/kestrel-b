@@ -1,5 +1,5 @@
 """The story pages (/ and /sellers) and the shared brand: what each screen must say and link to, in English
-and Arabic; the honesty notes gathered in one panel; numbers with their sources; the AI named where it is;
+and Arabic; one footer line and the sources drawer; numbers with their sources; the AI named where it is;
 and the delivery rules (gzip for text, a day's cache for fonts and pictures)."""
 
 import gzip
@@ -37,7 +37,7 @@ def test_the_story_has_its_six_chapters_in_order(client, lang):
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_one_call_to_action_the_demo_shop_and_sellers_second(client, lang):
+def test_one_call_to_action_her_shop_and_sellers_second(client, lang):
     text = re.sub(r"\s+", " ", client.get(f"/?lang={lang}").text)
     assert f'href="/s/000?lang={lang}" data-test="home-shop"' in text
     assert f'href="/s/000?lang={lang}" data-test="home-shop-end"' in text
@@ -50,28 +50,30 @@ def test_the_home_page_says_where_the_ai_is_and_that_silah_only_connects(client)
     r = client.get("/")
     assert "AI turns her voice note into a shop in seven languages." in r.text
     assert "Every price is checked against her own words." in r.text
-    assert "The AI never writes a number." in r.text
-    assert "Silah connects you with the seller. It does not sell, deliver or take payment." in r.text
+    assert "The AI never makes up a price." in r.text
+    assert "Silah connects buyer and seller. It never takes payment." in r.text
 
 
 def test_the_visitor_number_carries_its_source_beside_it_and_in_the_panel(client):
     r = client.get("/")
     sources = home.words()["sources"]
     assert "700,000+" in r.text and "in 23 days" in r.text
-    assert r.text.count(f'href="{sources["visitors"]}"') == 2  # beside the number, and in About this prototype
+    assert r.text.count(f'href="{sources["visitors"]}"') == 2  # beside the number, and in the Sources drawer
     for key in ("liwa", "dhafra", "dates", "dalma", "yasat"):
         assert f'href="{sources[key]}"' in r.text
 
 
 @pytest.mark.parametrize("path", ["/", "/?lang=ar", "/sellers", "/sellers?lang=ar"])
-def test_the_honesty_notes_sit_in_one_panel_with_the_band(client, path):
+def test_no_band_no_notes_one_footer_line_and_the_sources_drawer(client, path):
+    """16 Dec 2026, owner's decision: no band, no notes panel; one small footer line. Sources stay, in a drawer."""
     r = client.get(path)
-    assert r.text.count('data-test="about"') == 1
-    assert BAND in r.text
-    assert "Student prototype for the Tatweer Hackathon, Edition 2." in r.text
-    lang = "ar" if "ar" in path else "en"
-    for line in home.words()[lang]["about"]:
-        assert line.replace("'", "&#x27;") in r.text or line in r.text
+    assert BAND not in r.text
+    assert "About this prototype" not in r.text and "عن هذا النموذج التجريبي" not in r.text
+    assert r.text.count('data-test="foot"') == 1
+    assert r.text.count('data-test="sources"') == 1
+    seen = re.sub(r"<[^>]+>", " ", r.text)
+    for gone in ("stand-in", "Stand-in", "demo", "S-00", "تجريبي"):
+        assert gone not in seen, gone
 
 
 def test_the_story_shows_the_products_real_output(client):
@@ -82,10 +84,10 @@ def test_the_story_shows_the_products_real_output(client):
     assert "35 AED" in r.text and "35 درهم" in r.text
     for carrier in ("Aramex", "DHL Express", "FedEx", "UPS"):
         assert carrier in r.text
-    assert r.text.count("test price, example response, not live") == 4
+    assert r.text.count('<span class="t">estimate</span>') == 4
 
 
-def test_the_stand_in_voice_quote_is_the_voice_notes_own_words():
+def test_the_voice_quote_is_the_voice_notes_own_words():
     script = json.loads((ROOT / "fixtures/inputs/voice/S-00/script.json").read_text(encoding="utf-8"))["text_ar"]
     assert home.words()["voice_quote_ar"].rstrip(".") in script
 

@@ -30,16 +30,18 @@ REFERENCE = Path(__file__).resolve().parent / "screens"
 SIZES = {"phone": (390, 844), "desk": (1440, 900)}
 BUDGET = 600 * 1024
 PAGES = {
-    "home": ("/", "Silah connects you with the seller"),
-    "home-ar": ("/?lang=ar", "صِلة تصلك بالبائعة"),
+    "home": ("/", "Silah connects buyer and seller"),
+    "home-ar": ("/?lang=ar", "صِلة تصل الزبون بالبائعة"),
+    "twin": ("/twin", "See it from both sides."),
+    "twin-ar": ("/twin?lang=ar", "شاهدها من الجهتين."),
     "sellers": ("/sellers", "Your stall, on every box."),
     "sellers-ar": ("/sellers?lang=ar", "بسطتك، على كل علبة."),
     "ship": ("/ship-quote?town=liwa&city=dubai&kg=2&go=1", "Silah does not book, carry or take payment for parcels."),
     "ship-ar": ("/ship-quote?town=ghayathi&city=riyadh&kg=2&lang=ar&go=1", "صِلة لا تحجز الطرود"),
-    "shop-en": ("/s/000?lang=en", "Where this price comes from"),
-    "shop-ar": ("/s/000?lang=ar", "Machine translated, not yet checked by a native speaker"),
-    "order-en": ("/o/000?p=khalas-dates&lang=en", "STAND-IN DATA, NOT A RESULT"),
-    "order-ar": ("/o/000?p=khalas-dates&lang=ar", "STAND-IN DATA, NOT A RESULT"),
+    "shop-en": ("/s/000?lang=en", "Hear this shop in your language"),
+    "shop-ar": ("/s/000?lang=ar", "متجر نموذجي، صُنع لهاكاثون تطوير."),
+    "order-en": ("/o/000?p=khalas-dates&lang=en", "Your order is ready to send."),
+    "order-ar": ("/o/000?p=khalas-dates&lang=ar", "طلبك جاهز للإرسال."),
 }
 # The order page makes a fresh order code on every tap, or none once a visitor is over the tap limit, so its
 # text and height change by design: its layout rules are checked, its picture is not compared.
@@ -152,7 +154,7 @@ def test_page_meets_the_design_rules(base, browser, name, size):
     assert problem is None, problem
 
 
-def test_the_story_plays_with_motion_and_keeps_the_demo_shop_in_reach(base, browser):
+def test_the_story_plays_with_motion_and_keeps_her_shop_in_reach(base, browser):
     """With motion on, a phone: the mark ties itself, the pain beats change as you scroll, the car moves frame
     by frame, the thumb's button appears after the first screen and the page never scrolls sideways."""
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="en-GB")

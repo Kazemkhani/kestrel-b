@@ -70,6 +70,8 @@ Written Wednesday 9 December 2026. Every screen, every pitch line, every README,
 
 ## 4. Labels that must appear on screen
 
+**Changed 16 December 2026 (Amir, owner):** the band, the notes panel and the machine-translation and provenance notes are removed from every visitor page; each page carries one small footer line instead ("Sample shop, made for the Tatweer Hackathon." on the sample shop and its order page, "Made for the Tatweer Hackathon." elsewhere). The table below stays the rule for pitch documents, the console and any recorded result.
+
 | Situation                            | Words                                                                                                                        |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
 | Bundle is a fixture                  | STAND-IN DATA, NOT A RESULT                                                                                                  |

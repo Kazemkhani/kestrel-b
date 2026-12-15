@@ -17,6 +17,8 @@
 /shop/standin/S-00/voice.mp3
 # The story pages (wp/immersive, 10 Dec): the home page in Arabic, the sellers page, shipping test prices, the story script and its library
 /?lang=ar
+/twin
+/twin?lang=ar
 /sellers
 /sellers?lang=ar
 /ship-quote?town=liwa&city=dubai&kg=2
