@@ -398,3 +398,26 @@ def publish(draft: dict, *, approve: bool, sha: str, private_dir: Path, work_dir
 
 
 _approve_entry = approve  # publish() takes an argument named approve
+
+
+CORRECTABLE = {"stall_name", "description", "intro", "intro_en", "intro_ar", "delivery"}
+CORRECTABLE_PRODUCT = {"names", "unit_label"}
+
+
+def apply_corrections(entry: dict, corrections: dict) -> dict:
+    """The seller's wording corrections at approval: her shop's name, description and delivery line, and a
+    product's name or unit, per language. Never a price, a quote of her words, or anything else."""
+    out = json.loads(json.dumps(entry))
+    for key, value in corrections.items():
+        if key in CORRECTABLE:
+            out[key] = {**out.get(key, {}), **value} if isinstance(value, dict) else value
+        elif key == "products":
+            by_id = {p["product_id"]: p for p in out["products"]}
+            for pid, fields in value.items():
+                for field, texts in fields.items():
+                    if field not in CORRECTABLE_PRODUCT:
+                        raise OnboardError(f"a correction may not change {field}")
+                    by_id[pid][field] = {**by_id[pid].get(field, {}), **texts}
+        elif key != "note":
+            raise OnboardError(f"a correction may not change {key}")
+    return out

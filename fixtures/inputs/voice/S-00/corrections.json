@@ -1,0 +1,46 @@
+{
+  "note": "The seller's corrections at approval (16 Dec 2026): what she asked to change in the machine wording before publishing. Applied on top of the replayed pipeline output (tests/onboard/test_standin_replay.py). Prices and her quoted words are never corrected here.",
+  "stall_name": {
+    "en": "Umm Hamad's Dates, Liwa",
+    "hi": "उम्म हमद के खजूर, लीवा",
+    "ml": "ഉമ്മു ഹമദിന്റെ ഈന്തപ്പഴം, ലിവ",
+    "ur": "ام حمد کی کھجوریں، لیوا"
+  },
+  "description": {
+    "ar": "تمر خلاص وفرض من مزرعة عائلتها في ليوا، ودبس تمر، ولقيمات طازجة على الطلب.",
+    "en": "Khalas and Fard dates from her family farm in Liwa, date syrup, and fresh luqaimat to order.",
+    "hi": "लीवा में उनके पारिवारिक खेत के खलास और फ़र्द खजूर, खजूर का शीरा, और ऑर्डर पर ताज़ा लुकैमात।",
+    "ml": "ലിവയിലെ കുടുംബ ഫാമിൽ നിന്നുള്ള ഖലാസ്, ഫർദ് ഈന്തപ്പഴങ്ങൾ, ഈന്തപ്പഴ സിറപ്പ്, ഓർഡർ അനുസരിച്ച് പുതിയ ലുഖൈമാത്ത്.",
+    "ru": "Финики халас и фард с её семейной фермы в Ливе, финиковый сироп и свежий лукаймат на заказ.",
+    "ur": "لیوا میں ان کے خاندانی فارم کی خلاص اور فرض کھجوریں، کھجور کا شیرہ، اور آرڈر پر تازہ لقیمات۔",
+    "zh": "她在利瓦的家庭农场出产的哈拉斯和法尔德椰枣、椰枣糖浆，以及现做的洛克麦特，可预订。"
+  },
+  "intro": {
+    "ar": "تمر خلاص وفرض من مزرعة عائلتها في ليوا، ودبس تمر، ولقيمات طازجة على الطلب.",
+    "en": "Khalas and Fard dates from her family farm in Liwa, date syrup, and fresh luqaimat to order.",
+    "hi": "लीवा में उनके पारिवारिक खेत के खलास और फ़र्द खजूर, खजूर का शीरा, और ऑर्डर पर ताज़ा लुकैमात।",
+    "ml": "ലിവയിലെ കുടുംബ ഫാമിൽ നിന്നുള്ള ഖലാസ്, ഫർദ് ഈന്തപ്പഴങ്ങൾ, ഈന്തപ്പഴ സിറപ്പ്, ഓർഡർ അനുസരിച്ച് പുതിയ ലുഖൈമാത്ത്.",
+    "ru": "Финики халас и фард с её семейной фермы в Ливе, финиковый сироп и свежий лукаймат на заказ.",
+    "ur": "لیوا میں ان کے خاندانی فارم کی خلاص اور فرض کھجوریں، کھجور کا شیرہ، اور آرڈر پر تازہ لقیمات۔",
+    "zh": "她在利瓦的家庭农场出产的哈拉斯和法尔德椰枣、椰枣糖浆，以及现做的洛克麦特，可预订。"
+  },
+  "intro_en": "Khalas and Fard dates from her family farm in Liwa, date syrup, and fresh luqaimat to order.",
+  "intro_ar": "تمر خلاص وفرض من مزرعة عائلتها في ليوا، ودبس تمر، ولقيمات طازجة على الطلب.",
+  "products": {
+    "date-syrup": {
+      "names": {
+        "en": "Date syrup"
+      }
+    },
+    "khalas-dates": {
+      "unit_label": {
+        "en": "1 kg box"
+      }
+    },
+    "fard-dates": {
+      "unit_label": {
+        "en": "1 kg box"
+      }
+    }
+  }
+}

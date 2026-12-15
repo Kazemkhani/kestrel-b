@@ -3626,34 +3626,67 @@ html[dir="rtl"] .terms {
 .page .stall {
   padding-block: 0 26px;
 }
+/* Her picture: a square from the film's full-resolution frame, in a paper frame stitched like the felt sticker. */
+.page .stall {
+  padding-block: 24px 28px;
+}
 .stall-pic {
-  margin: 0 calc(-1 * max(16px, calc(50vw - 284px))) 20px;
+  position: relative;
+  width: min(72vw, 42svh, 360px);
+  margin: 0 auto 20px;
+  padding: 8px;
+  border-radius: 30px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lift);
+}
+.stall-pic::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 26px;
+  border: 2px dashed var(--sand);
+  pointer-events: none;
 }
 .stall-pic img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: 50% 58%;
+  aspect-ratio: 1;
+  border-radius: 22px;
   background: #2a2f4a;
 }
-@media (min-width: 640px) {
-  .stall-pic {
-    margin: 0 0 22px;
-    padding-top: 22px;
-  }
-  .stall-pic img {
-    border-radius: var(--r-picture);
-  }
-}
-html.motion .stall-pic img {
+html.motion .stall-pic {
   animation: stall-in var(--t-calm) var(--ease-out) both;
 }
 @keyframes stall-in {
   from {
     opacity: 0;
-    transform: scale(1.03);
+    transform: translateY(10px) rotate(-1.5deg);
+  }
+}
+/* A laptop: the picture beside her name, her words and the Listen button (about 40 : 60). */
+@media (min-width: 900px) {
+  .page .stall:has(.stall-pic) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+    gap: 48px;
+    align-items: center;
+    padding-inline: max(40px, calc(50vw - 520px));
+    padding-block: 40px 44px;
+  }
+  .stall:has(.stall-pic) .stall-pic {
+    width: 100%;
+    max-width: 400px;
+    margin: 0;
+    justify-self: end;
+    transform: rotate(-1.5deg);
+  }
+  .stall:has(.stall-pic) h1,
+  html[dir="rtl"] .stall:has(.stall-pic) h1 {
+    font-size: clamp(44px, 4.4vw, 64px);
+  }
+  html[dir="rtl"] .stall:has(.stall-pic) .stall-about {
+    font-size: 21px;
   }
 }
 .stall-about {

@@ -196,10 +196,12 @@ def product_html(product: dict, lang: str, checked: bool) -> str:
     )
 
 
-# The sample shop's own picture: Umm Hamad at her stall, a still from the team's clay film (she is its seller).
+# The sample shop's own picture: Umm Hamad at her stall, a still from the team's clay film (she is its seller),
+# cropped square from the full-resolution frame so her whole head and the box show, sharp at twice the size.
 STALL_PIC = (
-    '<figure class="stall-pic"><img src="/shop/art/umm-hamad-stall-640.webp" srcset="/shop/art/umm-hamad-stall-640.webp 640w, '
-    '/shop/art/umm-hamad-stall-1200.webp 1200w" sizes="(min-width: 600px) 560px, 100vw" width="1200" height="900" '
+    '<figure class="stall-pic"><img src="/shop/art/umm-hamad-shop-800.webp" srcset="/shop/art/umm-hamad-shop-480.webp 480w, '
+    '/shop/art/umm-hamad-shop-800.webp 800w, /shop/art/umm-hamad-shop-1200.webp 1200w" '
+    'sizes="(min-width: 900px) 400px, (min-width: 600px) 360px, 72vw" width="1200" height="1200" '
     'alt="" decoding="async" fetchpriority="high"></figure>'
 )
 

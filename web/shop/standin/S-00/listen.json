@@ -2,39 +2,39 @@
   "fixture": true,
   "languages": {
     "ar": {
-      "characters": 292,
+      "characters": 290,
       "file": "listen-ar.mp3",
-      "text_sha256": "c2aadc447653c3db7311f293987f9409c387e98785ca6cc6da36aaceb3ac6228"
+      "text_sha256": "bf9cc6f839af1285bd0f56e2612e6af326241cdaf0e144f9a6a34949f7f3a6d3"
     },
     "en": {
-      "characters": 371,
+      "characters": 341,
       "file": "listen-en.mp3",
-      "text_sha256": "8652722cbd90548dcc6e89adad4b07fc09b01809ebe34a303c830411e790a7d1"
+      "text_sha256": "85c4272a9fd7f4eeb786a850e9d0fdd4a5604bcadf5638bf05b4b527fc83c858"
     },
     "hi": {
-      "characters": 318,
+      "characters": 313,
       "file": "listen-hi.mp3",
-      "text_sha256": "8875583acdca99fd7d2f0a57b5d8d1a7687dda52762ef72f5820dd423b7b8e5f"
+      "text_sha256": "f09fae6e7f8c01a629a7817bbaf1f17e47c6830550d9d5a940c4a30f6e9b48a1"
     },
     "ml": {
-      "characters": 398,
+      "characters": 369,
       "file": "listen-ml.mp3",
-      "text_sha256": "16e1363adeab22f34768b2502b1e2665089ec53ecf29132e64e5a027cf60ad7c"
+      "text_sha256": "f7ced143f127befe64c11f189d189613d4f94ec9e0434b4c81946da7372417e5"
     },
     "ru": {
-      "characters": 384,
+      "characters": 367,
       "file": "listen-ru.mp3",
-      "text_sha256": "a6e98470c3c745640fe8785e497bbb0ffb359049b0ac9edda975b19a1e130290"
+      "text_sha256": "e04216d9e154ae921afa5a36c19447d5d4bd30efca961b154f38d60a1d091087"
     },
     "ur": {
-      "characters": 317,
+      "characters": 313,
       "file": "listen-ur.mp3",
-      "text_sha256": "a5eabdf3e09c4653b62b936bddd9a2e1d7bd0abd614e2db44c21b012cb5e0061"
+      "text_sha256": "a4859068d5d2862e15cf10dde2f49c892794faa93c06ad46592bc0d56c837df3"
     },
     "zh": {
-      "characters": 157,
+      "characters": 152,
       "file": "listen-zh.mp3",
-      "text_sha256": "28136cee015c77ff78546c4a418f1f3b33f2c314f2e7a07ce37ae35fbdc50ecb"
+      "text_sha256": "4186f66825d387f76105363c50101acb9be337983ae900c37494c1947495e833"
     }
   },
   "model": "eleven_v4",

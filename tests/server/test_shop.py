@@ -11,7 +11,7 @@ from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
 BAND = "STAND-IN DATA, NOT A RESULT"  # removed from every page on 16 Dec 2026 (owner's decision)
-NAME = "Um Hamad Dates, Liwa"
+NAME = "Umm Hamad's Dates, Liwa"
 SAMPLE = "Sample shop, made for the Tatweer Hackathon."
 LONG_DIGITS = re.compile(r"[0-9]{9,}")
 

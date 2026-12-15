@@ -35,13 +35,25 @@ def replay(tmp_path):
     return draft
 
 
-def test_replay_gives_the_committed_catalogue_byte_for_byte(tmp_path):
+def test_replay_and_her_corrections_give_the_committed_catalogue_byte_for_byte(tmp_path):
     draft = replay(tmp_path)
     entry = pipeline.approve(
         draft, approve=True, sha=draft["read_back_sha256"], when="2026-12-16T00:15:00+04:00", media_base="shop/standin/S-00"
     )
+    corrections = json.loads((D / "corrections.json").read_text(encoding="utf-8"))  # her wording fixes at approval
+    entry = pipeline.apply_corrections(entry, corrections)
     text = json.dumps(entry, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     assert text == (D / "catalogue.json").read_text(encoding="utf-8")
+
+
+def test_a_correction_never_changes_a_price():
+    import pytest
+
+    entry = json.loads((D / "catalogue.json").read_text(encoding="utf-8"))
+    with pytest.raises(pipeline.OnboardError):
+        pipeline.apply_corrections(entry, {"products": {"khalas-dates": {"price": {"value": 1}}}})
+    with pytest.raises(pipeline.OnboardError):
+        pipeline.apply_corrections(entry, {"transcript_ar": "x"})
 
 
 def test_the_stand_in_price_she_did_not_say_is_null(tmp_path):
