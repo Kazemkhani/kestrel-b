@@ -1,0 +1,30 @@
+{
+  "about": "Example response for a parcel from the UAE to a neighbouring Gulf country, in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record --city riyadh --name ok_abroad",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "Transaction": {
+      "Reference1": "silah-ship-quote",
+      "Reference2": "",
+      "Reference3": "",
+      "Reference4": "",
+      "Reference5": ""
+    },
+    "Notifications": [],
+    "HasErrors": false,
+    "TotalAmount": {
+      "CurrencyCode": "AED",
+      "Value": 96.0
+    },
+    "RateDetails": {
+      "Amount": 82.5,
+      "OtherAmount1": 0,
+      "OtherAmount2": 0,
+      "OtherAmount3": 0,
+      "OtherAmount4": 0,
+      "OtherAmount5": 9.0,
+      "TotalAmountBeforeTax": 91.5,
+      "TaxAmount": 4.5
+    }
+  }
+}

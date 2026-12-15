@@ -2,8 +2,9 @@
 
 Request and response shape: MyDHL API (DHL Express) version 2, "Retrieve
 Rates for a one piece shipment". DHL asks for box sizes, so every request
-uses one small box of 30 x 20 x 15 cm; README.md says so. The cheapest
-product with an AED price is kept.
+uses one small box of 30 x 20 x 15 cm; README.md says so. A parcel to a
+neighbouring country is goods, so it is marked customs declarable. The
+cheapest product with an AED price is kept.
 """
 
 from __future__ import annotations
@@ -32,14 +33,14 @@ class DHL(Carrier):
             "accountNumber": creds["DHL_ACCOUNT_NUMBER"],
             "originCountryCode": COUNTRY,
             "originCityName": parcel.town_name,
-            "destinationCountryCode": COUNTRY,
+            "destinationCountryCode": parcel.country,
             "destinationCityName": parcel.city_name,
             "weight": parcel.kg,
             "length": length,
             "width": width,
             "height": height,
             "plannedShippingDate": ship_date().isoformat(),
-            "isCustomsDeclarable": "false",
+            "isCustomsDeclarable": "true" if parcel.international else "false",
             "unitOfMeasurement": "metric",
         }
 

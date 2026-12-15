@@ -2,8 +2,10 @@
 
 Request and response shape: FedEx Developer Portal, OAuth API and Rates and
 Transit Times API, version 1. One OAuth token (client credentials) is kept
-until shortly before it expires. The cheapest service with an AED total is
-kept; transit time comes as words such as ONE_DAY.
+until shortly before it expires. FedEx writes the UAE dirham as DHS, so a
+total in DHS or AED is read as dirhams. A parcel to a neighbouring country
+carries one commodity line with the stated customs value. The cheapest
+service is kept; transit time comes as words such as ONE_DAY.
 """
 
 from __future__ import annotations
@@ -15,9 +17,10 @@ import httpx
 
 from shipping.carriers.base import NO_SERVICE, Carrier, TokenCache, TokenRefused, as_list, decode, ship_date, to_float
 from shipping.models import Quote
-from shipping.places import COUNTRY, Parcel
+from shipping.places import CONTENTS, COUNTRY, CUSTOMS_VALUE_AED, Parcel
 
 DAY_WORDS = {"ONE": 1, "TWO": 2, "THREE": 3, "FOUR": 4, "FIVE": 5, "SIX": 6, "SEVEN": 7, "EIGHT": 8, "NINE": 9, "TEN": 10}
+DIRHAM = {"AED", "DHS"}  # FedEx's own code for the UAE dirham is DHS
 NO_SERVICE_CODE = re.compile(r"NOSERVICE|NOT\.SERVICED|SERVICE\.NOT\.AVAILABLE|LOCATION\.NOT\.SERVICED", re.I)
 
 
@@ -37,18 +40,32 @@ class FedEx(Carrier):
     tokens = TokenCache()
 
     def body(self, parcel: Parcel, creds: dict[str, str]) -> dict[str, Any]:
+        shipment: dict[str, Any] = {
+            "shipper": {"address": {"city": parcel.town_name, "countryCode": COUNTRY}},
+            "recipient": {"address": {"city": parcel.city_name, "countryCode": parcel.country}},
+            "shipDateStamp": ship_date().isoformat(),
+            "pickupType": "DROPOFF_AT_FEDEX_LOCATION",
+            "rateRequestType": ["ACCOUNT", "LIST"],
+            "preferredCurrency": "DHS",
+            "requestedPackageLineItems": [{"weight": {"units": "KG", "value": parcel.kg}}],
+        }
+        if parcel.international:
+            shipment["customsClearanceDetail"] = {
+                "dutiesPayment": {"paymentType": "RECIPIENT"},
+                "commodities": [
+                    {
+                        "description": CONTENTS,
+                        "quantity": 1,
+                        "quantityUnits": "PCS",
+                        "weight": {"units": "KG", "value": parcel.kg},
+                        "customsValue": {"amount": CUSTOMS_VALUE_AED, "currency": "DHS"},
+                    }
+                ],
+            }
         return {
             "accountNumber": {"value": creds["FEDEX_ACCOUNT_NUMBER"]},
             "rateRequestControlParameters": {"returnTransitTimes": True},
-            "requestedShipment": {
-                "shipper": {"address": {"city": parcel.town_name, "countryCode": COUNTRY}},
-                "recipient": {"address": {"city": parcel.city_name, "countryCode": COUNTRY}},
-                "shipDateStamp": ship_date().isoformat(),
-                "pickupType": "DROPOFF_AT_FEDEX_LOCATION",
-                "rateRequestType": ["ACCOUNT", "LIST"],
-                "preferredCurrency": "AED",
-                "requestedPackageLineItems": [{"weight": {"units": "KG", "value": parcel.kg}}],
-            },
+            "requestedShipment": shipment,
         }
 
     async def token(self, client: httpx.AsyncClient, creds: dict[str, str]) -> str:
@@ -97,7 +114,7 @@ class FedEx(Carrier):
             days_min = transit_days(detail.get("transitTime")) or transit_days(commit.get("minimumTransitTime"))
             days_max = transit_days(detail.get("maximumTransitTime")) or transit_days(commit.get("maximumTransitTime"))
             for rated in as_list(reply.get("ratedShipmentDetails")):
-                if not isinstance(rated, dict) or str(rated.get("currency", "")).upper() != "AED":
+                if not isinstance(rated, dict) or str(rated.get("currency", "")).upper() not in DIRHAM:
                     continue
                 price = to_float(rated.get("totalNetCharge"))
                 if price is not None and price > 0:

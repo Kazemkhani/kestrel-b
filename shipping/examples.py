@@ -3,7 +3,7 @@
 Each file holds {"about", "recorded", "http_status", "body"}. The body goes
 through the carrier's own parse(), so a fixture tests the same code a live
 answer does. coverage.json (stand-in, invented) says which towns get the
-not-available example.
+not-available example. A parcel to a neighbouring country gets ok_abroad.
 """
 
 from __future__ import annotations
@@ -33,6 +33,9 @@ def coverage() -> dict[str, frozenset[str]]:
 
 
 def answer(carrier: Carrier, parcel: Parcel) -> Quote:
-    name = "not_available" if parcel.town in coverage().get(carrier.key, frozenset()) else "ok"
+    if parcel.town in coverage().get(carrier.key, frozenset()):
+        name = "not_available"
+    else:
+        name = "ok_abroad" if parcel.international else "ok"
     status, body = load(carrier.key, name)
     return carrier.parse(status, body, FIXTURE)

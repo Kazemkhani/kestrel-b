@@ -2,9 +2,14 @@
 
 Routes: GET /healthz; /version.json (a local placeholder until the deploy
 writes dist/site/version.json); /s/<n>, the one-page shop for sticker n;
-/o/<n>?p=<product>, the tap; /ship-quote, shipping test prices; / and /sellers, the story pages. Sticker 000 is the stand-in seller S-00 and its
-tap shows the demo-order page, never WhatsApp. Static files come from
-dist/site/ when it exists, else web/. WP-14 adds the event logger.
+/o/<n>?p=<product>, the tap, which sends the visitor to the seller's own WhatsApp
+with the order text and its code; /seller/<token>, the seller's private page,
+where she says what happened to each message; /api/live, counts only; /team, to
+mark a teammate's phone; /ship-quote, shipping test prices; / and /sellers, the
+story pages. Sticker 000 is the stand-in seller S-00 and its tap shows the
+demo-order page, never WhatsApp. Scans, language choices, taps and the seller's
+answers are written as events (server/events.py, docs/CONTRACT.md section 5).
+Static files come from dist/site/ when it exists, else web/.
 Run with: OFFLINE=1 uv run uvicorn server.app:app --port 8080
 """
 
@@ -17,11 +22,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from urllib.parse import parse_qs, quote
+
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import shipping
-from server import catalogue, home, order, ratelimit, registry, shop, visitor
+from server import catalogue, events, home, live, order, ratelimit, registry, seller as seller_page, shop, team, visitor
 from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -110,40 +117,74 @@ def resolve(n: str) -> tuple[str, dict | None, bool]:
     return "open", seller, seller.get("fixture") is not False
 
 
-def with_visitor_cookie(response: HTMLResponse, request: Request) -> HTMLResponse:
+def https(request: Request) -> bool:
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+
+
+def visitor_for(request: Request) -> tuple[str | None, str | None]:
+    """(the visitor id for events, a new cookie value to set or None). A browser without a valid cookie gets
+    one now, and this request's events already carry its id, so the first scan joins its later tap."""
+    existing = visitor.verify(request.cookies.get(visitor.COOKIE))
+    if existing is not None:
+        return existing, None
+    value = visitor.issue()
+    return (None if visitor.using_development_key() else value.split(".")[0]), value
+
+
+def with_visitor_cookie(response: HTMLResponse, request: Request, value: str | None = None) -> HTMLResponse:
     """Give the browser a signed visitor id if it has none (see server/visitor.py)."""
-    if visitor.verify(request.cookies.get(visitor.COOKIE)) is None:
-        https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    if value is None and visitor.verify(request.cookies.get(visitor.COOKIE)) is None:
+        value = visitor.issue()
+    if value is not None:
         response.set_cookie(
             visitor.COOKIE,
-            visitor.issue(),
+            value,
             max_age=visitor.MAX_AGE_SECONDS,
             httponly=True,
             samesite="lax",
-            secure=https,
+            secure=https(request),
         )
     return response
 
 
+def is_team(request: Request) -> bool:
+    return team.is_team(request.cookies.get(team.COOKIE))
+
+
 @app.get("/s/{n}", response_class=HTMLResponse)
 def shop_page(request: Request, n: str, lang: str | None = None) -> HTMLResponse:
-    return with_visitor_cookie(_shop_page(n, lang), request)
+    vid, new_cookie = visitor_for(request)
+    response, seller_code, fixture = _shop_page(n, lang)
+    if seller_code is not None and not is_prefetch(request):
+        shown = shop.pick_lang(lang)
+        team_device = is_team(request)
+        events.record("scan", n, seller_code, lang=shown, visitor=vid, fixture=fixture, team_device=team_device)
+        if lang in shop.LANGS:  # the visitor chose a language
+            events.record("lang", n, seller_code, lang=lang, visitor=vid, fixture=fixture, team_device=team_device)
+    return with_visitor_cookie(response, request, new_cookie)
 
 
-def _shop_page(n: str, lang: str | None) -> HTMLResponse:
+def _shop_page(n: str, lang: str | None) -> tuple[HTMLResponse, str | None, bool]:
+    """(page, seller code when a shop was shown, fixture flag)."""
     if n not in STICKERS:
-        return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
+        return page(shop.render_notice("not_found", bundle_is_fixture()), 404), None, True
     try:
         state, seller, fixture = resolve(n)
     except registry.RegistryUnavailable:
-        return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
+        return page(shop.render_notice("sorry", bundle_is_fixture()), 503), None, True
     if state == "unbound":
-        return page(shop.render_notice("not_in_use", fixture))
+        return page(shop.render_notice("not_in_use", fixture)), None, fixture
     if state == "closed":
-        return page(shop.render_notice("closed", fixture))
+        return page(shop.render_notice("closed", fixture)), None, fixture
     if state == "missing":
-        return page(shop.render_notice("sorry", fixture), 503)
-    return page(shop.render_shop(seller, n, shop.pick_lang(lang), fixture))
+        return page(shop.render_notice("sorry", fixture), 503), None, fixture
+    return page(shop.render_shop(seller, n, shop.pick_lang(lang), fixture)), seller["seller_code"], fixture
+
+
+def is_prefetch(request: Request) -> bool:
+    """True when the browser fetched the page ahead of a click (Sec-Purpose or Purpose: prefetch, prerender)."""
+    purpose = (request.headers.get("sec-purpose") or request.headers.get("purpose") or "").lower()
+    return "prefetch" in purpose or "prerender" in purpose
 
 
 @app.get("/o/{n}", response_class=HTMLResponse)
@@ -152,21 +193,23 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
     if n != "000":
-        # WP-13 unit 3 switches on the wa.me redirect for real stickers.
-        return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
+        return real_tap(request, n, p, vid)
     seller = catalogue.standin_seller()
     product = next((x for x in seller["products"] if x["product_id"] == p), None)
     if product is None:
         return page(shop.render_notice("unknown_product", True), 404)
     # Count first. Over a limit the tap is shown but not counted (no event), and its
-    # code is never stored. A limit never stops the page.
-    counted = ratelimit.count_tap(n, vid)
+    # code is never stored. A limit never stops the page. A browser's prefetch or
+    # prerender is not a person pressing Order: it is shown and never counted.
+    counted = not is_prefetch(request) and ratelimit.count_tap(n, vid)
     try:
         code = order.make_order_code(seller["seller_code"], store=counted)
     except Exception:  # the order text is shown even without a code; never an error page
         code = None
     if counted:
-        order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code)
+        order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code,
+                     visitor=visitor.verify(request.cookies.get(visitor.COOKIE)), fixture=True,
+                     team_device=is_team(request))
     message = order.message_ar(
         market=seller["market"]["name_ar"],
         product=shop.product_name(product, "ar"),
@@ -182,10 +225,139 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
     return page(shop.render_demo_order(n, shop.pick_lang(lang), message, gloss, code))
 
 
+WHATSAPP_DIGITS = re.compile(r"^[1-9][0-9]{7,14}$")
+
+
+def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None) -> Response:
+    """A real sticker's tap: count it, write the tap event, and send the visitor to the seller's own WhatsApp
+    with the Arabic order text and its code. The number appears only in this redirect (docs/CONTRACT.md 6)."""
+    try:
+        state, seller, fixture = resolve(n)
+        digits = registry.number_for(seller["seller_code"]) if state == "open" else None
+    except registry.RegistryUnavailable:
+        return page(shop.render_notice("sorry", bundle_is_fixture()), 503)
+    if state == "unbound":
+        return page(shop.render_notice("not_in_use", fixture))
+    if state == "closed":
+        return page(shop.render_notice("closed", fixture))
+    if state != "open":
+        return page(shop.render_notice("sorry", fixture), 503)
+    product = next((x for x in seller.get("products", []) if x.get("product_id") == p), None)
+    if product is None:
+        return page(shop.render_notice("unknown_product", fixture), 404)
+    if not digits or not WHATSAPP_DIGITS.match(str(digits)) or str(digits) == "971000000000":
+        return page(shop.render_notice("sorry", fixture), 503)  # no dialable number: never a dead link
+    counted = not is_prefetch(request) and ratelimit.count_tap(n, aged_vid)
+    try:
+        code = order.make_order_code(seller["seller_code"], store=counted)
+    except Exception:  # the order text is sent even without a code
+        code = None
+    if counted:
+        order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code,
+                     visitor=visitor.verify(request.cookies.get(visitor.COOKIE)), fixture=fixture,
+                     team_device=is_team(request))
+    market = seller.get("market") or {}
+    message = order.message_ar(
+        market=market.get("name_ar", ""),
+        product=shop.product_name(product, "ar"),
+        unit=(product.get("unit_label") or {}).get("ar", ""),
+        code=code,
+    )
+    headers = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}
+    return RedirectResponse(order.wa_link(str(digits), message), status_code=302, headers=headers)
+
+
+PRIVATE_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"}
+ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
+
+
+def seller_for(token: str) -> str | None:
+    return registry.seller_for_token(token)
+
+
+@app.get("/seller/{token}", response_class=HTMLResponse)
+def seller_home(token: str, saved: str | None = None) -> HTMLResponse:
+    """The seller's private page: her Silah messages and what happened to each. Unknown token: the 404 notice."""
+    try:
+        code = seller_for(token)
+    except registry.RegistryUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    if code is None:
+        return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
+    shown = saved if saved and ORDER_CODE.match(saved) else None
+    return HTMLResponse(seller_page.render(token, code, events.all_events(), shown), headers=PRIVATE_HEADERS)
+
+
+@app.post("/seller/{token}/confirm")
+async def seller_confirm(request: Request, token: str) -> Response:
+    """One of her three answers for one of her own order codes, written as a confirm event."""
+    try:
+        code = seller_for(token)
+    except registry.RegistryUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    if code is None:
+        return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
+    body = (await request.body())[:2048].decode("utf-8", "replace")
+    form = {k: v[0] for k, v in parse_qs(body).items()}
+    answer, order_code = form.get("confirm"), form.get("order_code", "")
+    tap = next((r for r in seller_page.enquiries(code, events.all_events()) if r["order_code"] == order_code), None)
+    if answer not in seller_page.CONFIRMS or tap is None:
+        return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 400, headers=PRIVATE_HEADERS)
+    events.record("confirm", tap["sticker"], code, product_id=tap.get("product_id"), order_code=order_code,
+                  confirm=answer, fixture=tap["fixture"])
+    return RedirectResponse(f"/seller/{token}?saved={quote(order_code)}", status_code=303, headers=PRIVATE_HEADERS)
+
+
+@app.get("/api/live")
+def api_live() -> JSONResponse:
+    return JSONResponse(live.snapshot(), headers={"Cache-Control": f"public, max-age={live.CACHE_SECONDS}"})
+
+
+TEAM_FORM = (
+    '<form method="post" action="/team" class="team-form"><label>Presenter code '
+    '<input name="code" type="password" autocomplete="off" required></label> '
+    '<button type="submit" class="order-button">Mark this phone</button></form>'
+)
+
+
+def team_page(message: str, status: int = 200) -> HTMLResponse:
+    html = shop.render_notice("not_found", True).replace(
+        f"<h1>{shop.esc(shop.strings('en')['not_found'])}</h1>", f"<h1>{shop.esc(message)}</h1>{TEAM_FORM}", 1
+    )
+    return HTMLResponse(html, status_code=status, headers=PRIVATE_HEADERS)
+
+
+@app.get("/team", response_class=HTMLResponse)
+def team_get(request: Request) -> HTMLResponse:
+    """Mark a teammate's phone, so its scans and taps are left out of every count."""
+    if is_team(request):
+        return team_page("This phone is marked as a team device. Its events are never counted.")
+    return team_page("Mark this phone as a team device: its scans and taps will never be counted.")
+
+
+@app.post("/team", response_class=HTMLResponse)
+async def team_post(request: Request) -> HTMLResponse:
+    body = (await request.body())[:512].decode("utf-8", "replace")
+    code = (parse_qs(body).get("code") or [""])[0]
+    if visitor.using_development_key() or not team.code_ok(code):
+        return team_page("That code did not work. Nothing was changed.", 403)
+    response = team_page("This phone is marked as a team device. Its events are never counted.")
+    response.set_cookie(team.COOKIE, team.cookie_value(), max_age=team.MAX_AGE_SECONDS, httponly=True,
+                        samesite="lax", secure=https(request))
+    return response
+
+
 @app.get("/ship-quote", response_class=HTMLResponse)
-async def ship_quote(town: str | None = None, city: str | None = None, kg: str | None = None) -> HTMLResponse:
-    """Shipping test prices from four carriers' sandboxes (see shipping/README.md)."""
-    html, status = await shipping.respond(town, city, kg, bundle_is_fixture())
+async def ship_quote(
+    town: str | None = None,
+    city: str | None = None,
+    kg: str | None = None,
+    lang: str | None = None,
+    go: str | None = None,
+) -> HTMLResponse:
+    """Shipping test prices from four carriers' sandboxes, English or Arabic, once the visitor presses the
+    button (go=1); a link without go only fills in the form (see shipping/README.md)."""
+    html, status = await shipping.respond(town, city, kg, bundle_is_fixture(), lang, go)
     return page(html, status)
 
 

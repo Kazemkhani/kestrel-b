@@ -1,0 +1,33 @@
+{
+  "about": "Example response for a parcel from the UAE to a neighbouring Gulf country, in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record --city riyadh --name ok_abroad",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "products": [
+      {
+        "productName": "EXPRESS WORLDWIDE",
+        "productCode": "P",
+        "localProductCode": "P",
+        "networkTypeCode": "TD",
+        "isCustomerAgreement": false,
+        "weight": {
+          "volumetric": 1.8,
+          "provided": 2.0,
+          "unitOfMeasurement": "metric"
+        },
+        "totalPrice": [
+          {
+            "currencyType": "BILLC",
+            "priceCurrency": "AED",
+            "price": 142.5
+          }
+        ],
+        "deliveryCapabilities": {
+          "deliveryTypeCode": "QDDC",
+          "estimatedDeliveryDateAndTime": "2026-12-14T23:59:00",
+          "totalTransitDays": "2"
+        }
+      }
+    ]
+  }
+}

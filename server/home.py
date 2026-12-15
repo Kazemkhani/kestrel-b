@@ -108,10 +108,11 @@ def mini_shops(seller: dict) -> tuple[str, str, str]:
     return "".join(blocks), "".join(chips), "".join(ai_chips)
 
 
-def ship_rows(w: dict) -> str:
+def ship_rows(w: dict, lang: str = "en") -> str:
     """The four carriers' example test prices for one parcel, through the same parsing as a live answer."""
     from shipping import examples
     from shipping.carriers import ALL
+    from shipping.page import price_text
     from shipping.places import parse
 
     parcel = parse(*SHIP_EXAMPLE)
@@ -121,7 +122,7 @@ def ship_rows(w: dict) -> str:
         if quote.price_aed is None:
             continue
         rows.append(
-            f'<li><span class="c">{esc(quote.carrier)}</span><span class="v"><bdi>AED {quote.price_aed:,.2f}</bdi></span>'
+            f'<li><span class="c">{esc(quote.carrier)}</span><span class="v"><bdi>{esc(price_text(quote.price_aed, lang))}</bdi></span>'
             f'<span class="t">{esc(w["ship_tag"])}, {esc(w["ship_example"])}</span></li>'
         )
     return "".join(rows)
@@ -282,7 +283,7 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "lang_chips": ai_chips,
         "order_ar": esc(message).replace(EXAMPLE_CODE, f'<bdi class="nowrap">{EXAMPLE_CODE}</bdi>', 1),
         "order_en": esc(gloss),
-        "ship_rows": ship_rows(w),
+        "ship_rows": ship_rows(w, lang),
         "ai_heard_gloss": f'<span class="heard-gloss" lang="en" dir="ltr">{esc(gloss_heard)}</span>' if gloss_heard else "",
         "events": events(w, sources),
         "leader": leader(lang, all_words),

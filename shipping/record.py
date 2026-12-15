@@ -25,13 +25,25 @@ from shipping.carriers import ALL, BY_KEY, Carrier
 from shipping.examples import FOLDER
 from shipping.places import BadInput, Parcel, parse
 
-ACCOUNT_FIELD = re.compile(r"account|shipper ?number|pin|password|user ?name|client|secret|token", re.I)
+# Matched against whole words of a field name (split at camelCase, _, - and spaces), so "pin" catches
+# AccountPin but never ShippingCharges, and "client" catches client_id but never a price field.
+ACCOUNT_WORDS = {"account", "pin", "password", "passwd", "username", "user", "client", "secret", "token", "key", "apikey"}
+SHIPPER_NUMBER = re.compile(r"shipper ?number", re.I)
+
+
+def is_account_field(name: str) -> bool:
+    """True if a field name names an account or a credential."""
+    text = str(name)
+    if SHIPPER_NUMBER.search(text):
+        return True
+    words = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text).lower()
+    return any(w in ACCOUNT_WORDS for w in re.split(r"[\s_\-.]+", words) if w)
 
 
 def scrub(value: Any, secrets: set[str]) -> Any:
     """Replace every key value, and every field that names an account or credential, with REDACTED."""
     if isinstance(value, dict):
-        return {k: "REDACTED" if ACCOUNT_FIELD.search(str(k)) and isinstance(v, (str, int)) else scrub(v, secrets) for k, v in value.items()}
+        return {k: "REDACTED" if is_account_field(k) and isinstance(v, (str, int)) else scrub(v, secrets) for k, v in value.items()}
     if isinstance(value, list):
         return [scrub(v, secrets) for v in value]
     if isinstance(value, str):
@@ -73,7 +85,7 @@ def main() -> int:
     ap.add_argument("--town", default="liwa")
     ap.add_argument("--city", default="dubai")
     ap.add_argument("--kg", default="2")
-    ap.add_argument("--name", default="ok", choices=("ok", "not_available"))
+    ap.add_argument("--name", default="ok", choices=("ok", "ok_abroad", "not_available"))
     args = ap.parse_args()
     try:
         parcel = parse(args.town, args.city, args.kg)

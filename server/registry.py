@@ -2,7 +2,9 @@
 
 Reads private/registry.json when OFFLINE=1 (or the file named in
 SILAH_REGISTRY_PATH, used by tests), else gs://$SILAH_PRIVATE_BUCKET/registry.json,
-cached for 60 seconds. Shape: docs/CONTRACT.md section 6.
+cached for 60 seconds. Shape: docs/CONTRACT.md section 6. Online with no
+SILAH_PRIVATE_BUCKET is a setup fault, not an empty registry: it raises
+RegistryUnavailable, so every sticker shows the apology instead of "not in use".
 
 Exposes lookups only. Never logs a value and never returns one to a page:
 the number leaves this module only for the wa.me redirect after a tap.
@@ -44,7 +46,7 @@ def _read_local() -> dict:
 def _read_bucket() -> dict:
     bucket = os.environ.get("SILAH_PRIVATE_BUCKET")
     if not bucket:
-        return EMPTY
+        raise RegistryUnavailable("SILAH_PRIVATE_BUCKET is not set")
     from google.cloud import storage  # imported only when the cloud is used
 
     blob = storage.Client().bucket(bucket).blob("registry.json")
@@ -76,3 +78,17 @@ def status_for(seller_code: str) -> str | None:
 def number_for(seller_code: str) -> str | None:
     seller = _registry().get("sellers", {}).get(seller_code)
     return seller.get("whatsapp") if seller else None
+
+
+def seller_for_token(token: str | None) -> str | None:
+    """The seller code whose private page token this is, compared in constant time against every seller."""
+    import hmac
+
+    if not token or len(token) != 32 or not token.isalnum():
+        return None
+    found = None
+    for code, entry in sorted(_registry().get("sellers", {}).items()):
+        stored = str((entry or {}).get("token") or "")
+        if len(stored) == 32 and hmac.compare_digest(stored.encode(), token.encode()) and found is None:
+            found = code
+    return found

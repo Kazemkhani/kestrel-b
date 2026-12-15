@@ -1,0 +1,40 @@
+{
+  "about": "Example response for a parcel from the UAE to a neighbouring Gulf country, in the shape the carrier's sandbox documentation gives. Not recorded from a live call: no sandbox keys were set on 10 December 2026. The price is invented. Replace it with a recording: uv run python -m shipping.record --city riyadh --name ok_abroad",
+  "recorded": null,
+  "http_status": 200,
+  "body": {
+    "transactionId": "example-transaction",
+    "output": {
+      "rateReplyDetails": [
+        {
+          "serviceType": "FEDEX_INTERNATIONAL_PRIORITY",
+          "serviceName": "FedEx International Priority",
+          "packagingType": "YOUR_PACKAGING",
+          "ratedShipmentDetails": [
+            {
+              "rateType": "ACCOUNT",
+              "ratedWeightMethod": "ACTUAL",
+              "totalNetCharge": 128.0,
+              "currency": "DHS"
+            },
+            {
+              "rateType": "LIST",
+              "ratedWeightMethod": "ACTUAL",
+              "totalNetCharge": 139.0,
+              "currency": "DHS"
+            }
+          ],
+          "operationalDetail": {
+            "transitTime": "TWO_DAYS",
+            "maximumTransitTime": "THREE_DAYS"
+          },
+          "commit": {
+            "transitDays": {
+              "minimumTransitTime": "TWO_DAYS"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
