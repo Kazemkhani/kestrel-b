@@ -116,7 +116,8 @@ def _step(record: dict, step: str, by: str) -> None:
 
 
 def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity: int, name: str, phone: str,
-           deliver_to: str, consent: bool, fixture: bool, visitor: str | None = None) -> dict:
+           deliver_to: str, consent: bool, fixture: bool, visitor: str | None = None,
+           origin: str | None = None) -> dict:
     """Store a buyer's request as `waiting`. Raises OrderError with a reason the form can show."""
     if not ORDER_CODE.match(code or "") or not code.startswith(seller_code.replace("-", "") + "-"):
         raise OrderError("bad_code")
@@ -146,9 +147,11 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         raise OrderError("busy")
     hour_ago = clock() - timedelta(hours=1)
     new_visitor = first_seen > hour_ago
-    if new_visitor and sum(1 for o in waiting if o.get("new_visitor")
+    # Fresh identities are limited per network origin (a keyed hash of the address), not in one shared
+    # per-seller bucket, so one sender of fresh cookies cannot lock new buyers on other networks out.
+    if new_visitor and sum(1 for o in waiting if o.get("new_visitor") and o.get("origin") == origin
                            and datetime.fromisoformat(o["created_at"]) > hour_ago) >= NEW_VISITOR_HOURLY:
-        raise OrderError("busy")  # a burst of fresh identities; buyers seen earlier still get through
+        raise OrderError("busy")
     at = now_iso()
     record = {
         "order_code": code,
@@ -173,6 +176,7 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         "fixture": bool(fixture),
         "visitor": visitor,  # the signed cookie's random id (docs/CONTRACT.md section 5), never a person's detail
         "new_visitor": new_visitor,
+        "origin": origin,  # keyed hash of the network address, never the address; deleted with the order
         "history": [],
     }
     _step(record, "waiting", "buyer")

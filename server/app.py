@@ -139,6 +139,17 @@ def visitor_for(request: Request) -> tuple[str | None, str | None]:
     return (None if visitor.using_development_key() else value.split(".")[0]), value
 
 
+def origin_hash(request: Request) -> str | None:
+    """A keyed, truncated hash of the caller's network address, so limits can tell networks apart
+    without storing an address."""
+    import hashlib, hmac, os
+    address = client_address(request)
+    if not address:
+        return None
+    key = (os.environ.get("SILAH_VISITOR_KEY") or "dev").encode()
+    return hmac.new(key, address.encode(), hashlib.sha256).hexdigest()[:16]
+
+
 def client_address(request: Request) -> str | None:
     """The caller's address for the coarse cookie limit only. Never stored.
 
@@ -496,14 +507,15 @@ async def create_order(request: Request) -> Response:
             record = orders.create(code=code, seller_code=seller["seller_code"], sticker=sticker, product=product,
                                    quantity=quantity, name=str(form.get("name") or ""), phone=str(form.get("phone") or ""),
                                    deliver_to=str(form.get("deliver_to") or ""), consent=consent, fixture=fixture,
-                                   visitor=vid)
+                                   visitor=vid, origin=origin_hash(request))
         except orders.OrderError as exc:
             if exc.reason != "bad_code" or product is None:
                 raise
             record = orders.create(code=order.make_order_code(seller["seller_code"]), seller_code=seller["seller_code"],
                                    sticker=sticker, product=product, quantity=quantity, name=str(form.get("name") or ""),
                                    phone=str(form.get("phone") or ""), deliver_to=str(form.get("deliver_to") or ""),
-                                   consent=consent, fixture=fixture, visitor=vid)
+                                   consent=consent, fixture=fixture, visitor=vid,
+                                   origin=origin_hash(request))
     except orders.OrderError as exc:
         if as_json:
             return JSONResponse({"ok": False, "error": exc.reason}, 400, headers=PRIVATE_HEADERS)

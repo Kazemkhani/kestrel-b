@@ -217,3 +217,18 @@ def test_new_visitor_cookies_are_limited_per_address(phone, monkeypatch):
         phone.cookies.clear()
         got.append(visitor.COOKIE in phone.get("/s/091").headers.get("set-cookie", ""))
     assert got == [True, True, False]
+
+
+def test_a_burst_from_one_network_does_not_lock_out_fresh_buyers_on_another(phone):
+    publish_call_shop(phone)
+    phone.headers["x-forwarded-for"] = "203.0.113.5"
+    for _ in range(orders.NEW_VISITOR_HOURLY):
+        phone.cookies.clear()
+        assert place_request(phone, quantity=1)[1].status_code == 303
+    phone.cookies.clear()
+    assert place_request(phone, quantity=1)[1].status_code == 400  # that network's fresh-identity limit
+    phone.headers["x-forwarded-for"] = "198.51.100.7"
+    phone.cookies.clear()
+    code, r = place_request(phone, quantity=1)
+    assert r.status_code == 303 and orders.get(code)["new_visitor"] is True
+    assert "198.51.100.7" not in str(orders.get(code))  # the address itself is never stored
