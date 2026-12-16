@@ -35,9 +35,9 @@ def test_the_call_reads_two_requests_without_any_buyer_detail(phone):
 
 def test_her_spoken_answers_change_the_status(phone):
     a, b = two_requests(phone)
-    r1 = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": a, "status": "accepted",
+    r1 = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": a, "status": "accepted",
                                                "she_said_yes": True, "runner_wanted": False})
-    r2 = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": b, "status": "changed",
+    r2 = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": b, "status": "changed",
                                                "quantity": 2, "she_said_yes": True})
     assert r1.status_code == 200 and r2.status_code == 200
     assert orders.get(a)["status"] == "accepted" and orders.get(a)["quantity_accepted"] == 3
@@ -49,13 +49,13 @@ def test_her_spoken_answers_change_the_status(phone):
 
 def test_accepted_needs_her_own_yes(phone):
     a, _ = two_requests(phone)
-    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": a, "status": "accepted"})
+    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": a, "status": "accepted"})
     assert r.status_code == 400 and orders.get(a)["status"] == "waiting"
 
 
 def test_a_no_declines_politely(phone):
     a, _ = two_requests(phone)
-    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": a, "status": "declined"})
+    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": a, "status": "declined"})
     assert r.status_code == 200 and orders.get(a)["status"] == "declined"
     page = phone.get(f"/o/{a}?lang=en").text
     assert "The seller cannot make this one." in page and 'http-equiv="refresh"' not in page
@@ -63,7 +63,7 @@ def test_a_no_declines_politely(phone):
 
 def test_an_answer_is_given_once_and_only_for_her_own_requests(phone):
     a, _ = two_requests(phone)
-    ok = {"call_token": tok("S-91", "orders"), "order_code": a, "status": "declined"}
+    ok = {"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": a, "status": "declined"}
     assert phone.post(SET, headers=HEADERS, json=ok).status_code == 200
     assert phone.post(SET, headers=HEADERS, json=dict(ok, status="accepted", she_said_yes=True)).status_code == 409
     assert phone.post(SET, headers=HEADERS, json=dict(ok, call_token=tok("S-92", "orders"))).status_code == 404
@@ -71,14 +71,14 @@ def test_an_answer_is_given_once_and_only_for_her_own_requests(phone):
 
 def test_only_2_must_be_fewer_than_asked(phone):
     a, _ = two_requests(phone)
-    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": a, "status": "changed",
+    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": a, "status": "changed",
                                               "quantity": 3, "she_said_yes": True})
     assert r.status_code == 400 and orders.get(a)["status"] == "waiting"
 
 
 def test_a_tool_without_the_key_changes_nothing(phone):
     a, _ = two_requests(phone)
-    r = phone.post(SET, json={"call_token": tok("S-91", "orders"), "order_code": a, "status": "accepted", "she_said_yes": True})
+    r = phone.post(SET, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": a, "status": "accepted", "she_said_yes": True})
     assert r.status_code == 401 and orders.get(a)["status"] == "waiting"
 
 

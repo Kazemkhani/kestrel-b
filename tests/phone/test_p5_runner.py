@@ -13,7 +13,7 @@ SET = "/api/agent/tools/set_order_status"
 def accepted_with_runner(phone, runner=True):
     publish_call_shop(phone)
     code, _ = place_request(phone)
-    phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": code, "status": "accepted",
+    phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True, "order_code": code, "status": "accepted",
                                           "she_said_yes": True, "runner_wanted": runner, "pickup_note": "after Asr"})
     return code
 

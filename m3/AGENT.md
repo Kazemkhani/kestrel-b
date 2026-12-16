@@ -2,6 +2,8 @@
 
 > **Update, 16 December 2026 (plan/PHONE-FIRST-SELLER.md).** The seller line now does three jobs: it builds her shop from one call (`create_draft_shop`, `publish_shop`, WP-P1), reads her new requests and records her own answers (`get_seller_orders`, `set_order_status`, WP-P3), and reads the morning line below. The routes exist in `server/app.py`, behind the header secret `SILAH_AGENT_TOOL_KEY`; the seller is read only from a server-signed `call_token` (`server/call_token.py`), never from the caller. The current agent, prompt and tools are in `elevenlabs/silah-seller-line/`. Still nothing is created in any account without Amir's yes (`coordination/lane-1.md`, 16 Dec).
 
+> **Update, 17 December 2026.** With Amir's yes of 16 Dec the agent exists in ElevenLabs (no number, no call; ids in `var/silah-seller-line.json`). Simulated persona calls (`tools/personas.py`, results in `docs/proof/PHONE-LIVE-TESTS.md`) changed it: the model is now `claude-sonnet-5-5`; the agent asks "Am I speaking with the seller herself?" and `set_order_status` needs `speaking_with_seller` true, so a worker or relative cannot answer for her; it says how Silah got the number and offers to stop; it never hangs up in silence.
+
 The team's ElevenLabs and Twilio phone line works and is tested on the Saqi side. Silah has no phone agent. This file proposes one, as code in `elevenlabs/silah-seller-line/`, so that the team can decide whether to build it. **Nothing here is created in any account.** Creating the agent, assigning a number or placing a call needs Amir's yes.
 
 It is not on the Milestone 3 critical path. Silah's core (sticker, shop page, order text, voice to shop) passes Milestone 3 with real testers alone. Build this after the testers are booked, or after 15 December.

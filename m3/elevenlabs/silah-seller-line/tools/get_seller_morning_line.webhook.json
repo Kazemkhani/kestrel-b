@@ -16,7 +16,7 @@
         "call_token": {
           "type": "string",
           "dynamic_variable": "call_token",
-          "description": "The server-signed token for this call; the server reads the seller from it"
+          "_description": "The server-signed token for this call; the server reads the seller from it"
         }
       },
       "required": [
