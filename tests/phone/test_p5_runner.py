@@ -1,0 +1,88 @@
+"""WP-P5 and WP-P4: a Silah Runner carries an accepted order. After her yes on the call (and her yes to a
+runner), the order appears on runner R-00's page; "Picked up" and "Handed over" show on the buyer's page."""
+
+from __future__ import annotations
+
+from server import orders
+
+from tests.phone.conftest import HEADERS, RUNNER_TOKEN, place_request, publish_call_shop, tok
+
+SET = "/api/agent/tools/set_order_status"
+
+
+def accepted_with_runner(phone, runner=True):
+    publish_call_shop(phone)
+    code, _ = place_request(phone)
+    phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": code, "status": "accepted",
+                                          "she_said_yes": True, "runner_wanted": runner, "pickup_note": "after Asr"})
+    return code
+
+
+def test_an_unknown_runner_token_is_a_404(phone):
+    assert phone.get("/r/" + "x" * 32).status_code == 404
+    assert phone.post("/r/" + "x" * 32 + "/step", data={"order_code": "S91-2345AB", "step": "picked_up"}).status_code == 404
+
+
+def test_a_waiting_order_is_not_on_the_runner_page(phone):
+    publish_call_shop(phone)
+    code, _ = place_request(phone)
+    page = phone.get(f"/r/{RUNNER_TOKEN}?lang=en")
+    assert page.status_code == 200 and code not in page.text and "No pickups right now" in page.text
+    assert page.headers["x-robots-tag"].startswith("noindex")
+
+
+def test_the_accepted_order_appears_on_r00s_page_with_where_and_when(phone):
+    code = accepted_with_runner(phone)
+    assert orders.get(code)["runner"] == "R-00"
+    page = phone.get(f"/r/{RUNNER_TOKEN}?lang=en").text
+    assert code in page and "Liwa market" in page and "after Asr" in page and "Hand over in" in page
+    assert 'href="tel:+15550000009"' in page  # the runner may call the buyer at the handover
+    assert "A Silah Runner will bring it to you." in phone.get(f"/o/{code}?lang=en").text
+
+
+def test_no_runner_unless_she_asked(phone):
+    code = accepted_with_runner(phone, runner=False)
+    assert orders.get(code)["runner"] is None
+    assert code not in phone.get(f"/r/{RUNNER_TOKEN}").text
+    assert "She will contact you about delivery." in phone.get(f"/o/{code}?lang=en").text
+
+
+def test_picked_up_then_handed_over_show_on_the_buyers_page(phone):
+    code = accepted_with_runner(phone)
+    r = phone.post(f"/r/{RUNNER_TOKEN}/step", data={"order_code": code, "step": "picked_up", "lang": "en"},
+                   follow_redirects=False)
+    assert r.status_code == 303
+    buyer = phone.get(f"/o/{code}?lang=en").text
+    assert "Your order is on its way." in buyer and 'data-test="step-picked-up" data-state="done"' in buyer
+    phone.post(f"/r/{RUNNER_TOKEN}/step", data={"order_code": code, "step": "handed_over"})
+    buyer = phone.get(f"/o/{code}?lang=en").text
+    assert "Handed over. Enjoy it." in buyer and 'data-test="step-handed-over" data-state="done"' in buyer
+    assert 'http-equiv="refresh"' not in buyer
+    runner = phone.get(f"/r/{RUNNER_TOKEN}?lang=en").text
+    assert "Handed over so far: 1" in runner and code not in runner.split('data-test="runner-count"')[0]
+    assert orders.buyer(code) is not None  # kept until the 30 days pass, then purged
+
+
+def test_handed_over_needs_picked_up_first(phone):
+    code = accepted_with_runner(phone)
+    r = phone.post(f"/r/{RUNNER_TOKEN}/step", data={"order_code": code, "step": "handed_over"})
+    assert r.status_code == 400 and orders.get(code)["handed_over_at"] is None
+
+
+def test_a_runner_cannot_touch_another_runners_order_or_change_its_status(phone):
+    code = accepted_with_runner(phone)
+    r = phone.post(f"/r/{RUNNER_TOKEN}/step", data={"order_code": code, "step": "accepted"})
+    assert r.status_code == 400
+    record = orders.get(code)
+    record["runner"] = "R-01"
+    from server import private_store
+
+    private_store.put(f"orders/{code}.json", record)
+    assert phone.post(f"/r/{RUNNER_TOKEN}/step", data={"order_code": code, "step": "picked_up"}).status_code == 400
+
+
+def test_the_runner_page_speaks_seven_languages(phone):
+    accepted_with_runner(phone)
+    for lang in ("ar", "en", "hi", "ur", "ml", "ru", "zh"):
+        page = phone.get(f"/r/{RUNNER_TOKEN}?lang={lang}")
+        assert page.status_code == 200 and f'lang="{lang}"' in page.text

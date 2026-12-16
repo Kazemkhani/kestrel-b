@@ -509,6 +509,49 @@ async def create_order(request: Request) -> Response:
     return RedirectResponse(where, status_code=303, headers=PRIVATE_HEADERS)
 
 
+def _runner_page(token: str, lang: str) -> HTMLResponse:
+    try:
+        runner = registry.runner_for_token(token)
+    except registry.RegistryUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    if runner is None:
+        return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
+    try:
+        mine = orders.for_runner(runner)
+        buyers = {r["order_code"]: orders.buyer(r["order_code"]) or {} for r in mine
+                  if r["status"] in ("accepted", "changed") and not r.get("handed_over_at")}
+    except private_store.StoreUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    sellers = {code: catalogue.seller(code) or {} for code in {r["seller_code"] for r in mine}}
+    return HTMLResponse(phone_pages.render_runner(token, runner, mine, sellers, buyers, lang), headers=PRIVATE_HEADERS)
+
+
+@app.get("/r/{token}", response_class=HTMLResponse)
+def runner_home(token: str, lang: str | None = None) -> HTMLResponse:
+    """The Silah Runner's page (WP-P5): today's pickups, each with Picked up, then Handed over."""
+    return _runner_page(token, shop.pick_lang(lang))
+
+
+@app.post("/r/{token}/step")
+async def runner_step(request: Request, token: str) -> Response:
+    try:
+        runner = registry.runner_for_token(token)
+    except registry.RegistryUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    if runner is None:
+        return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
+    form, _ = await read_form_or_json(request, 1024)
+    lang = shop.pick_lang(str(form.get("lang") or ""))
+    try:
+        orders.runner_step(runner=runner, code=str(form.get("order_code") or ""), step=str(form.get("step") or ""))
+    except orders.OrderError as exc:
+        if exc.reason != "done":  # a second tap on the same step is harmless
+            return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 400, headers=PRIVATE_HEADERS)
+    except private_store.StoreUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    return RedirectResponse(f"/r/{token}?lang={lang}", status_code=303, headers=PRIVATE_HEADERS)
+
+
 def _tool(name: str, request: Request, run) -> JSONResponse:
     try:
         agent_tools.check_key(request.headers.get(agent_tools.HEADER))

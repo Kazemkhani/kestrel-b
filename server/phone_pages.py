@@ -185,3 +185,47 @@ def render_status_missing(lang: str) -> str:
 
 # ---------- WP-P5: the Silah Runner's page ----------
 
+def render_runner(token: str, runner: str, records: list[dict], sellers: dict[str, dict], buyers: dict[str, dict],
+                  lang: str) -> str:
+    open_ones = [r for r in records if r["status"] in ("accepted", "changed") and not r.get("handed_over_at")]
+    done = [r for r in records if r.get("handed_over_at")]
+    rows = []
+    for r in open_ones:
+        seller = sellers.get(r["seller_code"]) or {}
+        market = seller.get("market") or {}
+        place = market.get("name_ar") if lang == "ar" else market.get("name_en") or market.get("name_ar") or ""
+        names = r.get("product_names") or {}
+        product = names.get(lang) or names.get("en") or names.get("ar") or r["product_id"]
+        qty = r.get("quantity_accepted") or r["quantity"]
+        buyer = buyers.get(r["order_code"]) or {}
+        call = (f'<a class="ph-call" href="tel:{e(buyer["phone"])}" data-test="call-buyer">{e(t(lang, "r_call"))}</a> '
+                f'<span class="ph-buyer"><bdi>{e(buyer.get("name", ""))}</bdi></span>') if buyer.get("phone") else ""
+        step = "handed_over" if r.get("picked_up_at") else "picked_up"
+        rows.append(
+            f'<li class="pickup" data-test="pickup" data-code="{e(r["order_code"])}">'
+            f'<p class="pickup-code"><bdi class="code">{e(r["order_code"])}</bdi></p>'
+            f'<p class="pickup-what"><bdi>{e(qty)} × {e(product)}</bdi></p>'
+            '<dl class="pickup-where">'
+            f'<dt>{e(t(lang, "r_from"))}</dt><dd>{e(shop.pick(seller.get("stall_name"), lang))}'
+            + (f' · {e(place)}' if place and place not in shop.pick(seller.get("stall_name"), lang) else "") + "</dd>"
+            + (f'<dt>{e(t(lang, "r_when"))}</dt><dd>{e(r["pickup_note"])}</dd>' if r.get("pickup_note") else "")
+            + f'<dt>{e(t(lang, "r_to"))}</dt><dd>{e(t(lang, "town_" + r["deliver_to"]))}</dd></dl>'
+            f'{call}'
+            f'<form method="post" action="/r/{e(token)}/step"><input type="hidden" name="order_code" value="{e(r["order_code"])}">'
+            f'<input type="hidden" name="step" value="{step}"><input type="hidden" name="lang" value="{e(lang)}">'
+            + (f'<p class="pickup-done">✓ {e(t(lang, "r_picked_up"))} <bdi>{e(_hhmm(r["picked_up_at"]))}</bdi></p>' if r.get("picked_up_at") else "")
+            + f'<button type="submit" class="order-button" data-test="{step.replace("_", "-")}">{e(t(lang, "r_" + step))}</button>'
+            "</form></li>"
+        )
+    listing = (f'<ol class="pickups">{"".join(rows)}</ol>' if rows
+               else f'<p class="ph-sub" data-test="no-pickups">{e(t(lang, "r_none"))}</p>')
+    body = (
+        '<section class="ph-runner" data-test="runner">'
+        f'<p class="ph-shop">{e(t(lang, "r_title"))} <bdi>{e(runner)}</bdi></p>'
+        f'<h1 class="ph-title">{e(t(lang, "r_heading"))}</h1>'
+        f'{listing}'
+        f'<p class="ph-count" data-test="runner-count">{e(t(lang, "r_count", n=len(done)))}</p>'
+        f'<p class="ph-note">{e(t(lang, "r_fee"))}</p>'
+        "</section>"
+    )
+    return page(lang, t(lang, "r_title"), body, path=f"/r/{token}")
