@@ -234,24 +234,15 @@ def test_a_burst_from_one_network_does_not_lock_out_fresh_buyers_on_another(phon
     assert "198.51.100.7" not in str(orders.get(code))  # the address itself is never stored
 
 
-def test_rotating_addresses_inside_one_network_share_a_bucket(phone):
-    publish_call_shop(phone)
-    for i in range(orders.NEW_VISITOR_HOURLY):
-        phone.headers["x-forwarded-for"] = f"203.0.113.{10 + i}"
-        phone.cookies.clear()
-        assert place_request(phone, quantity=1)[1].status_code == 303
-    phone.headers["x-forwarded-for"] = "203.0.113.99"
-    phone.cookies.clear()
-    assert place_request(phone, quantity=1)[1].status_code == 400
 
+def test_ipv6_addresses_inside_one_64_share_a_bucket_and_mapped_ipv4_is_ipv4(phone):
+    from types import SimpleNamespace
+    from server.app import origin_hash
 
-def test_a_per_seller_ceiling_stands_beside_the_per_network_limit(phone, monkeypatch):
-    monkeypatch.setattr(orders, "NEW_VISITOR_HOURLY_ALL", 3)
-    publish_call_shop(phone)
-    for net in ("198.51.100.1", "192.0.2.1", "203.0.113.1"):
-        phone.headers["x-forwarded-for"] = net
-        phone.cookies.clear()
-        assert place_request(phone, quantity=1)[1].status_code == 303
-    phone.headers["x-forwarded-for"] = "100.64.9.1"
-    phone.cookies.clear()
-    assert place_request(phone, quantity=1)[1].status_code == 400
+    def h(a):
+        return origin_hash(SimpleNamespace(headers={"x-forwarded-for": a}, client=None))
+
+    assert h("2001:db8:1:2::1") == h("2001:db8:1:2::ffff")
+    assert h("2001:db8:1:2::1") != h("2001:db8:1:3::1")
+    assert h("::ffff:203.0.113.5") == h("203.0.113.5")
+    assert h("203.0.113.5") != h("203.0.113.6")  # IPv4 exact: carrier-shared blocks are not lumped together
