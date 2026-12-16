@@ -7,16 +7,32 @@
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/publish_shop",
     "method": "POST",
-    "request_headers": {"X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"},
+    "request_headers": {
+      "X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"
+    },
     "request_body_schema": {
       "type": "object",
       "description": "Her yes",
       "properties": {
-        "seller_code": {"type": "string", "dynamic_variable": "seller_code", "description": "Her seller code"},
-        "read_back_sha256": {"type": "string", "description": "read_back_sha256 from the last create_draft_shop"},
-        "seller_said_yes": {"type": "boolean", "description": "true only if she clearly said yes to the read-back"}
+        "read_back_sha256": {
+          "type": "string",
+          "description": "read_back_sha256 from the last create_draft_shop"
+        },
+        "seller_said_yes": {
+          "type": "boolean",
+          "description": "true only if she clearly said yes to the read-back"
+        },
+        "call_token": {
+          "type": "string",
+          "dynamic_variable": "call_token",
+          "description": "The server-signed token for this call; the server reads the seller from it"
+        }
       },
-      "required": ["seller_code", "read_back_sha256", "seller_said_yes"]
+      "required": [
+        "call_token",
+        "read_back_sha256",
+        "seller_said_yes"
+      ]
     }
   },
   "pre_tool_speech": "off"

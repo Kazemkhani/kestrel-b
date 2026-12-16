@@ -11,7 +11,8 @@ The ElevenLabs agent (m3/elevenlabs/silah-seller-line/) calls these as webhooks 
 
 Every tool needs the header X-Silah-Agent-Key equal to SILAH_AGENT_TOOL_KEY (a workspace secret in
 ElevenLabs, never in the repository). With no key set the tools are off (503), so nothing answers by
-accident. The seller code comes from the call's dynamic variable, set when the call is started for her.
+accident. The seller comes only from the server-signed call token (dynamic variable call_token, server/call_token.py),
+minted when the call is placed or started for her; a raw seller_code in a request is ignored.
 Nothing here logs a value: no words, no number, no name.
 """
 
@@ -25,7 +26,7 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from server import catalogue, private_store, registry
+from server import call_token, catalogue, private_store, registry
 
 ROOT = Path(__file__).resolve().parent.parent
 UAE = timezone(timedelta(hours=4))
@@ -52,10 +53,16 @@ def check_key(given: str | None) -> None:
         raise ToolError(401, "not allowed")
 
 
-def _seller(code: str | None) -> str:
-    if not isinstance(code, str) or not SELLER_CODE.match(code):
-        raise ToolError(400, "seller must look like S-01")
-    return code
+def _caller(token: str | None, purposes: tuple[str, ...], *, registered: bool = True) -> str:
+    """The seller this call is about, from the server-signed call token alone (server/call_token.py). A raw
+    seller_code from the caller is never trusted. She must be in the private registry and open."""
+    try:
+        seller = call_token.verify(token, purposes)
+    except call_token.BadToken as exc:
+        raise ToolError(403, str(exc)) from None
+    if registered and registry.status_for(seller) != "open":
+        raise ToolError(403, "this seller is not open in the registry")
+    return seller
 
 
 def _lang(lang: str | None) -> str:
@@ -111,9 +118,7 @@ def _quote(x) -> str | None:
 def create_draft_shop(body: dict) -> dict:
     from onboard import pipeline
 
-    seller = _seller(body.get("seller_code"))
-    if seller == "S-00" and body.get("stand_in") is not True:
-        raise ToolError(400, "S-00 is the stand-in seller: pass stand_in true")
+    seller = _caller(body.get("call_token"), ("shop",))
     contact = body.get("contact")
     if contact not in CONTACTS:
         raise ToolError(400, "contact must be whatsapp or silah_call")
@@ -137,7 +142,7 @@ def create_draft_shop(body: dict) -> dict:
             draft = pipeline.make_draft_from_call(
                 seller_code=seller, words_ar=str(body.get("words_ar") or "")[:4000], raw=raw,
                 models=_SafeModels(MODELS["factory"]()), market=market, stall_kind=stall_kind, date=_today(),
-                work_dir=Path(work), standin=body.get("stand_in") is True, order_via=contact,
+                work_dir=Path(work), standin=False, order_via=contact,
             )
     except pipeline.OnboardError as exc:
         raise ToolError(422, str(exc)) from None
@@ -158,7 +163,7 @@ def create_draft_shop(body: dict) -> dict:
 def publish_shop(body: dict) -> dict:
     from onboard import pipeline
 
-    seller = _seller(body.get("seller_code"))
+    seller = _caller(body.get("call_token"), ("shop",))
     if body.get("seller_said_yes") is not True:
         raise ToolError(400, "publish only after she says yes to the read-back")
     stored = private_store.get(f"drafts/{seller}.json")
@@ -187,8 +192,8 @@ def publish_shop(body: dict) -> dict:
 
 # ---------- m3/AGENT.md section 4: the morning line, read only ----------
 
-def get_seller_morning_line(seller: str | None, lang: str | None) -> dict:
-    seller = _seller(seller)
+def get_seller_morning_line(token: str | None, lang: str | None) -> dict:
+    seller = _caller(token, ("morning", "orders"), registered=False)
     lang = _lang(lang)
     if seller != "S-00":  # a caller cannot prove who she is: only the stand-in's line is read (m3/AGENT.md)
         raise ToolError(404, "no morning line for this seller today")

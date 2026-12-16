@@ -443,8 +443,8 @@ async def tool_publish_shop(request: Request) -> JSONResponse:
 
 
 @app.get("/api/agent/tools/get_seller_morning_line")
-def tool_get_seller_morning_line(request: Request, seller: str | None = None, lang: str | None = None) -> JSONResponse:
-    return _tool("get_seller_morning_line", request, lambda: agent_tools.get_seller_morning_line(seller, lang))
+def tool_get_seller_morning_line(request: Request, call_token: str | None = None, lang: str | None = None) -> JSONResponse:
+    return _tool("get_seller_morning_line", request, lambda: agent_tools.get_seller_morning_line(call_token, lang))
 
 
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")

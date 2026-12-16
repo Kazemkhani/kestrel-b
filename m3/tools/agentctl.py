@@ -258,7 +258,8 @@ def cmd_test(args) -> int:
         body = {"type": "simulation", "name": f"silah-seller {n}", "simulation_scenario": s["caller"],
                 "simulation_max_turns": 14, "success_conditions": s["success"],
                 "conversation_initiation_source": "twilio",
-                "dynamic_variables": {"seller_code": "S-00", "call_purpose": s.get("call_purpose", "orders")},
+                "dynamic_variables": {"seller_code": "S-90", "call_purpose": s.get("call_purpose", "orders"),
+                                      "call_token": cfg("SILAH_TEST_CALL_TOKEN")},
                 "tool_mock_config": {"mocking_strategy": "selected", "mocked_tool_ids": []}}
         listing = request("GET", "/v1/convai/agent-testing", params={"search": body["name"], "page_size": 50})
         found = [t["id"] for t in listing.get("tests", []) if t.get("name") == body["name"]]

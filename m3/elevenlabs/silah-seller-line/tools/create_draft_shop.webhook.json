@@ -7,14 +7,21 @@
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/create_draft_shop",
     "method": "POST",
-    "request_headers": {"X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"},
+    "request_headers": {
+      "X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"
+    },
     "request_body_schema": {
       "type": "object",
       "description": "Her shop as she said it",
       "properties": {
-        "seller_code": {"type": "string", "dynamic_variable": "seller_code", "description": "Her seller code"},
-        "words_ar": {"type": "string", "description": "Everything she said about her shop, in Arabic, close to her own words"},
-        "stall_name_quote": {"type": "string", "description": "Her shop's name, an exact piece of words_ar"},
+        "words_ar": {
+          "type": "string",
+          "description": "Everything she said about her shop, in Arabic, close to her own words"
+        },
+        "stall_name_quote": {
+          "type": "string",
+          "description": "Her shop's name, an exact piece of words_ar"
+        },
         "products": {
           "type": "array",
           "description": "Each product she named",
@@ -22,21 +29,75 @@
             "type": "object",
             "description": "One product",
             "properties": {
-              "name_quote": {"type": "string", "description": "The product's name, an exact piece of words_ar"},
-              "unit_quote": {"type": "string", "description": "The unit she said (kilo, box, piece), an exact piece of words_ar"},
-              "price_quote": {"type": "string", "description": "The price as the words she said, an exact piece of words_ar"},
-              "slug_en": {"type": "string", "description": "A short English name, like khalas"}
+              "name_quote": {
+                "type": "string",
+                "description": "The product's name, an exact piece of words_ar"
+              },
+              "unit_quote": {
+                "type": "string",
+                "description": "The unit she said (kilo, box, piece), an exact piece of words_ar"
+              },
+              "price_quote": {
+                "type": "string",
+                "description": "The price as the words she said, an exact piece of words_ar"
+              },
+              "slug_en": {
+                "type": "string",
+                "description": "A short English name, like khalas"
+              }
             },
-            "required": ["name_quote"]
+            "required": [
+              "name_quote"
+            ]
           }
         },
-        "description_quote": {"type": "string", "description": "One short sentence about her shop, an exact piece of words_ar"},
-        "delivery_quote": {"type": "string", "description": "How buyers get it, an exact piece of words_ar"},
-        "contact": {"type": "string", "enum": ["whatsapp", "silah_call"], "description": "whatsapp, or silah_call if Silah should call her with each order"},
-        "stall_kind": {"type": "string", "enum": ["dates", "food", "craft", "other"], "description": "What kind of shop"},
-        "lang": {"type": "string", "enum": ["ar", "en"], "description": "ar, or en if she speaks English"}
+        "description_quote": {
+          "type": "string",
+          "description": "One short sentence about her shop, an exact piece of words_ar"
+        },
+        "delivery_quote": {
+          "type": "string",
+          "description": "How buyers get it, an exact piece of words_ar"
+        },
+        "contact": {
+          "type": "string",
+          "enum": [
+            "whatsapp",
+            "silah_call"
+          ],
+          "description": "whatsapp, or silah_call if Silah should call her with each order"
+        },
+        "stall_kind": {
+          "type": "string",
+          "enum": [
+            "dates",
+            "food",
+            "craft",
+            "other"
+          ],
+          "description": "What kind of shop"
+        },
+        "lang": {
+          "type": "string",
+          "enum": [
+            "ar",
+            "en"
+          ],
+          "description": "ar, or en if she speaks English"
+        },
+        "call_token": {
+          "type": "string",
+          "dynamic_variable": "call_token",
+          "description": "The server-signed token for this call; the server reads the seller from it"
+        }
       },
-      "required": ["seller_code", "words_ar", "products", "contact", "lang"]
+      "required": [
+        "call_token",
+        "words_ar",
+        "products",
+        "contact",
+        "lang"
+      ]
     }
   },
   "pre_tool_speech": "auto"

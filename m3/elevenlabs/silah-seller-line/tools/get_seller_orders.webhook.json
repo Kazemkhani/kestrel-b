@@ -7,13 +7,25 @@
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/get_seller_orders",
     "method": "GET",
-    "request_headers": {"X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"},
+    "request_headers": {
+      "X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"
+    },
     "query_params_schema": {
       "properties": {
-        "seller": {"type": "string", "dynamic_variable": "seller_code", "description": "Her seller code"},
-        "lang": {"type": "string", "description": "ar, or en if she speaks English"}
+        "lang": {
+          "type": "string",
+          "description": "ar, or en if she speaks English"
+        },
+        "call_token": {
+          "type": "string",
+          "dynamic_variable": "call_token",
+          "description": "The server-signed token for this call; the server reads the seller from it"
+        }
       },
-      "required": ["seller", "lang"]
+      "required": [
+        "call_token",
+        "lang"
+      ]
     }
   },
   "pre_tool_speech": "off"

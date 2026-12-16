@@ -8,25 +8,25 @@ import json
 from contract.check import check_seller
 from server import catalogue, private_store
 
-from tests.phone.conftest import CALL, HEADERS, publish_call_shop
+from tests.phone.conftest import CALL, HEADERS, publish_call_shop, shop_call, tok
 
 URL = "/api/agent/tools/create_draft_shop"
 
 
 def test_tools_are_off_without_a_key(phone, monkeypatch):
     monkeypatch.delenv("SILAH_AGENT_TOOL_KEY")
-    r = phone.post(URL, json=CALL, headers=HEADERS)
+    r = phone.post(URL, json=shop_call(), headers=HEADERS)
     assert r.status_code == 503 and r.json()["ok"] is False
 
 
 def test_a_wrong_key_is_refused(phone):
-    r = phone.post(URL, json=CALL, headers={"X-Silah-Agent-Key": "x" * 32})
+    r = phone.post(URL, json=shop_call(), headers={"X-Silah-Agent-Key": "x" * 32})
     assert r.status_code == 401
-    assert phone.post(URL, json=CALL).status_code == 401
+    assert phone.post(URL, json=shop_call()).status_code == 401
 
 
 def test_the_call_makes_a_draft_read_back_in_arabic_with_every_price_from_her_words(phone):
-    r = phone.post(URL, json=CALL, headers=HEADERS)
+    r = phone.post(URL, json=shop_call(), headers=HEADERS)
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["ok"] and body["products_heard"] == 2 and body["ask_price_for"] == []
@@ -41,7 +41,7 @@ def test_the_call_makes_a_draft_read_back_in_arabic_with_every_price_from_her_wo
 
 
 def test_a_price_she_did_not_say_is_never_invented(phone):
-    call = dict(CALL, products=[dict(CALL["products"][0], price_quote="بخمسين درهم")])
+    call = shop_call(products=[dict(CALL["products"][0], price_quote="بخمسين درهم")])
     body = phone.post(URL, json=call, headers=HEADERS).json()
     assert body["ok"] and body["ask_price_for"] == ["خلاص"]
     draft = private_store.get("drafts/S-91.json")["draft"]
@@ -49,29 +49,29 @@ def test_a_price_she_did_not_say_is_never_invented(phone):
 
 
 def test_a_product_not_in_her_words_is_dropped(phone):
-    call = dict(CALL, products=[{"name_quote": "عسل", "price_quote": "بعشرين درهم"}])
+    call = shop_call(products=[{"name_quote": "عسل", "price_quote": "بعشرين درهم"}])
     r = phone.post(URL, json=call, headers=HEADERS)
     assert r.status_code == 422 and r.json()["ok"] is False
 
 
 def test_a_phone_number_in_her_words_never_reaches_the_draft(phone):
-    call = dict(CALL, words_ar=CALL["words_ar"] + " رقمي 0 5 0 1 2 3 4 5 6 7")
+    call = shop_call(words_ar=CALL["words_ar"] + " رقمي 0 5 0 1 2 3 4 5 6 7")
     phone.post(URL, json=call, headers=HEADERS)
     draft = private_store.get("drafts/S-91.json")["draft"]
     assert "1 2 3 4 5" not in draft["transcript_ar"] and "[رقم محذوف]" in draft["transcript_ar"]
 
 
 def test_publish_needs_her_yes(phone):
-    sha = phone.post(URL, json=CALL, headers=HEADERS).json()["read_back_sha256"]
+    sha = phone.post(URL, json=shop_call(), headers=HEADERS).json()["read_back_sha256"]
     r = phone.post("/api/agent/tools/publish_shop", headers=HEADERS,
-                   json={"seller_code": "S-91", "read_back_sha256": sha})
+                   json={"call_token": tok(), "read_back_sha256": sha})
     assert r.status_code == 400 and catalogue.seller("S-91") is None
 
 
 def test_publish_needs_the_hash_of_the_read_back_she_heard(phone):
-    phone.post(URL, json=CALL, headers=HEADERS)
+    phone.post(URL, json=shop_call(), headers=HEADERS)
     r = phone.post("/api/agent/tools/publish_shop", headers=HEADERS,
-                   json={"seller_code": "S-91", "read_back_sha256": "0" * 64, "seller_said_yes": True})
+                   json={"call_token": tok(), "read_back_sha256": "0" * 64, "seller_said_yes": True})
     assert r.status_code == 409 and catalogue.seller("S-91") is None
 
 
@@ -95,9 +95,65 @@ def test_a_whatsapp_seller_keeps_order_on_whatsapp(phone):
     assert "Order on WhatsApp" in page
 
 
-def test_the_stand_in_seller_must_be_marked(phone):
-    r = phone.post(URL, json=dict(CALL, seller_code="S-00"), headers=HEADERS)
-    assert r.status_code == 400
+def test_no_call_token_no_tool(phone):
+    body = shop_call()
+    del body["call_token"]
+    r = phone.post(URL, json=dict(body, seller_code="S-91"), headers=HEADERS)
+    assert r.status_code == 403 and private_store.get("drafts/S-91.json") is None
+
+
+def test_a_forged_or_expired_token_is_refused(phone, monkeypatch):
+    good = tok()
+    forged = good[:-4] + ("0000" if not good.endswith("0000") else "1111")
+    assert phone.post(URL, json=shop_call(call_token=forged), headers=HEADERS).status_code == 403
+    assert phone.post(URL, json=shop_call(call_token="S-91.shop.9999999999." + "0" * 64), headers=HEADERS).status_code == 403
+    from server import call_token
+
+    monkeypatch.setattr(call_token, "clock", lambda: 4_000_000_000)
+    assert phone.post(URL, json=shop_call(call_token=good), headers=HEADERS).status_code == 403
+
+
+def test_a_raw_seller_code_is_ignored_the_token_decides(phone):
+    """A token for S-92 with seller_code S-91 in the body: the draft is S-92's, never S-91's."""
+    r = phone.post(URL, json=dict(shop_call(call_token=tok("S-92")), seller_code="S-91"), headers=HEADERS)
+    assert r.status_code == 200 and r.json()["seller"] == "S-92"
+    assert private_store.get("drafts/S-91.json") is None
+
+
+def test_a_token_for_another_seller_cannot_publish_her_shop(phone):
+    sha = phone.post(URL, json=shop_call(), headers=HEADERS).json()["read_back_sha256"]
+    r = phone.post("/api/agent/tools/publish_shop", headers=HEADERS,
+                   json={"call_token": tok("S-92"), "read_back_sha256": sha, "seller_said_yes": True})
+    assert r.status_code == 404 and catalogue.seller("S-91") is None
+
+
+def test_an_orders_token_cannot_build_or_overwrite_a_shop(phone):
+    publish_call_shop(phone)
+    before = catalogue.seller("S-91")
+    r = phone.post(URL, json=shop_call(call_token=tok("S-91", "orders")), headers=HEADERS)
+    assert r.status_code == 403
+    r = phone.post("/api/agent/tools/publish_shop", headers=HEADERS,
+                   json={"call_token": tok("S-91", "orders"), "read_back_sha256": "0" * 64, "seller_said_yes": True})
+    assert r.status_code == 403 and catalogue.seller("S-91") == before
+
+
+def test_unknown_or_closed_sellers_are_refused(phone, tmp_path):
+    assert phone.post(URL, json=shop_call(call_token=tok("S-55")), headers=HEADERS).status_code == 403
+    import json as _json
+
+    from server import registry
+
+    reg = _json.loads((tmp_path / "registry.json").read_text())
+    reg["sellers"]["S-91"]["status"] = "closed"
+    (tmp_path / "registry.json").write_text(_json.dumps(reg))
+    registry.clear_cache()
+    assert phone.post(URL, json=shop_call(), headers=HEADERS).status_code == 403
+
+
+def test_no_token_key_no_token(phone, monkeypatch):
+    good = tok()
+    monkeypatch.delenv("SILAH_CALL_TOKEN_KEY")
+    assert phone.post(URL, json=shop_call(call_token=good), headers=HEADERS).status_code == 403
 
 
 def test_no_value_is_logged(phone, caplog):
@@ -108,9 +164,11 @@ def test_no_value_is_logged(phone, caplog):
 
 
 def test_the_morning_line_tool_reads_the_stand_in_only(phone):
-    r = phone.get("/api/agent/tools/get_seller_morning_line?seller=S-00&lang=en", headers=HEADERS)
+    r = phone.get(f"/api/agent/tools/get_seller_morning_line?call_token={tok('S-00', 'morning')}&lang=en", headers=HEADERS)
     assert r.status_code == 200 and r.json()["stand_in"] is True and r.json()["say_this"]
-    assert phone.get("/api/agent/tools/get_seller_morning_line?seller=S-91&lang=en", headers=HEADERS).status_code == 404
+    r = phone.get(f"/api/agent/tools/get_seller_morning_line?call_token={tok('S-91', 'morning')}&lang=en", headers=HEADERS)
+    assert r.status_code == 404
+    assert phone.get("/api/agent/tools/get_seller_morning_line?lang=en", headers=HEADERS).status_code == 403
 
 
 def test_the_agent_spec_says_it_is_an_ai_and_recorded_in_its_first_sentence():

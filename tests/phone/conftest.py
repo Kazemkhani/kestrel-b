@@ -8,7 +8,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from server import agent_tools, catalogue, order, ratelimit, registry
+from server import agent_tools, call_token, catalogue, order, ratelimit, registry
 from server.app import app
 
 KEY = "k" * 32
@@ -57,6 +57,7 @@ def phone(tmp_path, monkeypatch):
     monkeypatch.setenv("SILAH_VISITOR_KEY", "a key used only by these tests")
     monkeypatch.setenv("SILAH_REGISTRY_PATH", str(tmp_path / "registry.json"))
     monkeypatch.setenv("SILAH_AGENT_TOOL_KEY", KEY)
+    monkeypatch.setenv("SILAH_CALL_TOKEN_KEY", "c" * 32)
     monkeypatch.delenv("SILAH_PRIVATE_DIR", raising=False)
     monkeypatch.setattr(catalogue, "PRIVATE", tmp_path / "private")
     monkeypatch.setitem(agent_tools.MODELS, "factory", StubModels)
@@ -68,13 +69,26 @@ def phone(tmp_path, monkeypatch):
     ratelimit.reset()
 
 
-def publish_call_shop(client, **over):
+def tok(seller="S-91", purpose="shop"):
+    return call_token.mint(seller, purpose)
+
+
+def shop_call(**over):
+    """The call's body as the agent sends it: the seller only inside the server-signed call token."""
     body = dict(CALL, **over)
+    seller = body.pop("seller_code")
+    if "call_token" not in body:
+        body["call_token"] = tok(seller, "shop")
+    return body
+
+
+def publish_call_shop(client, **over):
+    body = shop_call(**over)
     r = client.post("/api/agent/tools/create_draft_shop", json=body, headers=HEADERS)
     assert r.status_code == 200, r.text
     sha = r.json()["read_back_sha256"]
     r2 = client.post("/api/agent/tools/publish_shop", headers=HEADERS,
-                     json={"seller_code": body["seller_code"], "read_back_sha256": sha, "seller_said_yes": True})
+                     json={"call_token": body["call_token"], "read_back_sha256": sha, "seller_said_yes": True})
     assert r2.status_code == 200, r2.text
     return r2.json()
 

@@ -9,18 +9,18 @@
     "method": "GET",
     "query_params_schema": {
       "properties": {
-        "seller": {
-          "type": "string",
-          "dynamic_variable": "seller_code",
-          "description": "The seller code, for example S-00"
-        },
         "lang": {
           "type": "string",
           "description": "ar or en, the language the seller is speaking"
+        },
+        "call_token": {
+          "type": "string",
+          "dynamic_variable": "call_token",
+          "description": "The server-signed token for this call; the server reads the seller from it"
         }
       },
       "required": [
-        "seller",
+        "call_token",
         "lang"
       ]
     },

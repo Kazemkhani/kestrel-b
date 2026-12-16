@@ -1,22 +1,47 @@
 {
   "_about": "Silah seller line: the ElevenLabs agent as code, NOT created in any account. m3/tools/agentctl.py shows the requests it would send and creates it only with --yes, which needs Amir's yes. Keys starting with _ are notes and are not sent. Modelled on kestrel-a phone/spec/agent.json (the working Saqi phone line, team code from this hackathon, credited in LIBRARIES.md). plan/PHONE-FIRST-SELLER.md WP-P1 and WP-P3.",
   "_voices": {
-    "ar": {"voice_id": "w0uhBAmNIG5kUDeaFEsA", "voice": "Maryam Essa - Kuwaiti Calm & Warm, the Arabic voice the Saqi phone line uses, accepted by ElevenLabs for agents (checked 10 Dec 2026 on that line)"},
-    "ur": {"voice_id": "UT6USLtoAlXHj5k4sOLY", "voice": "Reva, the Saqi line's Urdu voice"},
-    "hi": {"voice_id": "UT6USLtoAlXHj5k4sOLY", "voice": "Reva, as on the Saqi line: spoken Hindi and Urdu are close"},
-    "ml": {"voice_id": "ZDJM0nlhLoAeknyir3H0", "voice": "Manikandan, the Saqi line's Malayalam voice"},
-    "en": {"voice_id": "JBFqnCBsd6RMkjVDRZzb", "voice": "George, ElevenLabs premade, the Saqi line's English voice"}
+    "ar": {
+      "voice_id": "w0uhBAmNIG5kUDeaFEsA",
+      "voice": "Maryam Essa - Kuwaiti Calm & Warm, the Arabic voice the Saqi phone line uses, accepted by ElevenLabs for agents (checked 10 Dec 2026 on that line)"
+    },
+    "ur": {
+      "voice_id": "UT6USLtoAlXHj5k4sOLY",
+      "voice": "Reva, the Saqi line's Urdu voice"
+    },
+    "hi": {
+      "voice_id": "UT6USLtoAlXHj5k4sOLY",
+      "voice": "Reva, as on the Saqi line: spoken Hindi and Urdu are close"
+    },
+    "ml": {
+      "voice_id": "ZDJM0nlhLoAeknyir3H0",
+      "voice": "Manikandan, the Saqi line's Malayalam voice"
+    },
+    "en": {
+      "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+      "voice": "George, ElevenLabs premade, the Saqi line's English voice"
+    }
   },
   "_translations": "Every first message except English is machine translated by Claude on 16 Dec 2026 and not yet checked by a native speaker. Check each before any seller hears it. The first sentence of every first message says the voice is an AI and the call is recorded (tests/phone/test_p1_shop_by_call.py).",
-  "_dynamic_variables": "seller_code (S-nn) and call_purpose (shop, orders or morning) are set when the call is placed (server/calls.py) or started by a teammate or runner for her.",
+  "_dynamic_variables": "seller_code (S-nn, for speech only), call_purpose (shop, orders or morning) and call_token (server/call_token.py: minted by the server, binds the seller and purpose for 2 hours; every tool reads the seller from it alone) are set when the call is placed (server/calls.py) or started for her with python -m server.call_token mint.",
   "name": "Silah seller line (Team Visionary)",
-  "tags": ["silah", "tatweer-2026", "team-visionary", "phone", "phone-first-seller"],
+  "tags": [
+    "silah",
+    "tatweer-2026",
+    "team-visionary",
+    "phone",
+    "phone-first-seller"
+  ],
   "conversation_config": {
     "agent": {
       "first_message": "السلام عليكم، معك صِلة، مساعد ذكاء اصطناعي، وهذه المكالمة مسجّلة. عندك دقيقتين؟",
       "language": "ar",
       "dynamic_variables": {
-        "dynamic_variable_placeholders": {"seller_code": "S-00", "call_purpose": "orders"}
+        "dynamic_variable_placeholders": {
+          "seller_code": "S-00",
+          "call_purpose": "orders",
+          "call_token": "none"
+        }
       },
       "prompt": {
         "prompt": "@prompt.md",
@@ -24,23 +49,39 @@
         "temperature": 0,
         "max_tokens": 1024,
         "timezone": "Asia/Dubai",
-        "tool_ids": ["@tool:create_draft_shop", "@tool:publish_shop", "@tool:get_seller_orders", "@tool:set_order_status", "@tool:get_seller_morning_line"],
+        "tool_ids": [
+          "@tool:create_draft_shop",
+          "@tool:publish_shop",
+          "@tool:get_seller_orders",
+          "@tool:set_order_status",
+          "@tool:get_seller_morning_line"
+        ],
         "built_in_tools": {
           "language_detection": {
             "type": "system",
             "name": "language_detection",
             "description": "Call this silently when the seller speaks Urdu, Hindi, Malayalam, English or Arabic and it is not the current language, or asks for one of them.",
-            "params": {"system_tool_type": "language_detection"},
+            "params": {
+              "system_tool_type": "language_detection"
+            },
             "pre_tool_speech": "off"
           },
           "end_call": {
             "type": "system",
             "name": "end_call",
             "description": "Hang up after saying goodbye, when the seller has nothing more to say, when she is busy, or after telling her to call 999.",
-            "params": {"system_tool_type": "end_call"}
+            "params": {
+              "system_tool_type": "end_call"
+            }
           }
         },
-        "backup_llm_config": {"preference": "override", "order": ["claude-sonnet-5-5", "gpt-6-luna"]},
+        "backup_llm_config": {
+          "preference": "override",
+          "order": [
+            "claude-sonnet-5-5",
+            "gpt-6-luna"
+          ]
+        },
         "reasoning_effort": "low"
       }
     },
@@ -53,43 +94,84 @@
       "text_normalisation_type": "elevenlabs",
       "agent_output_audio_format": "ulaw_8000"
     },
-    "conversation": {"max_duration_seconds": 420},
+    "conversation": {
+      "max_duration_seconds": 420
+    },
     "language_presets": {
       "en": {
         "overrides": {
-          "agent": {"first_message": "Hello, this is Silah, an AI assistant, and this call is recorded. Do you have two minutes?"},
-          "tts": {"voice_id": "JBFqnCBsd6RMkjVDRZzb"}
+          "agent": {
+            "first_message": "Hello, this is Silah, an AI assistant, and this call is recorded. Do you have two minutes?"
+          },
+          "tts": {
+            "voice_id": "JBFqnCBsd6RMkjVDRZzb"
+          }
         }
       },
       "ur": {
         "overrides": {
-          "agent": {"first_message": "السلام علیکم، میں صلہ ہوں، ایک اے آئی اسسٹنٹ، اور یہ کال ریکارڈ ہو رہی ہے۔ کیا آپ کے پاس دو منٹ ہیں؟"},
-          "tts": {"voice_id": "UT6USLtoAlXHj5k4sOLY"}
+          "agent": {
+            "first_message": "السلام علیکم، میں صلہ ہوں، ایک اے آئی اسسٹنٹ، اور یہ کال ریکارڈ ہو رہی ہے۔ کیا آپ کے پاس دو منٹ ہیں؟"
+          },
+          "tts": {
+            "voice_id": "UT6USLtoAlXHj5k4sOLY"
+          }
         }
       },
       "hi": {
         "overrides": {
-          "agent": {"first_message": "नमस्ते, मैं सिला हूँ, एक एआई सहायक, और यह कॉल रिकॉर्ड हो रही है। क्या आपके पास दो मिनट हैं?"},
-          "tts": {"voice_id": "UT6USLtoAlXHj5k4sOLY"}
+          "agent": {
+            "first_message": "नमस्ते, मैं सिला हूँ, एक एआई सहायक, और यह कॉल रिकॉर्ड हो रही है। क्या आपके पास दो मिनट हैं?"
+          },
+          "tts": {
+            "voice_id": "UT6USLtoAlXHj5k4sOLY"
+          }
         }
       },
       "ml": {
         "overrides": {
-          "agent": {"first_message": "നമസ്കാരം, ഞാൻ സില, ഒരു എഐ സഹായിയാണ്, ഈ കോൾ റെക്കോർഡ് ചെയ്യുന്നുണ്ട്. രണ്ട് മിനിറ്റ് സമയമുണ്ടോ?"},
-          "tts": {"voice_id": "ZDJM0nlhLoAeknyir3H0"}
+          "agent": {
+            "first_message": "നമസ്കാരം, ഞാൻ സില, ഒരു എഐ സഹായിയാണ്, ഈ കോൾ റെക്കോർഡ് ചെയ്യുന്നുണ്ട്. രണ്ട് മിനിറ്റ് സമയമുണ്ടോ?"
+          },
+          "tts": {
+            "voice_id": "ZDJM0nlhLoAeknyir3H0"
+          }
         }
       }
     }
   },
   "platform_settings": {
-    "auth": {"enable_auth": false, "allowlist": [], "require_origin_header": false},
-    "call_limits": {"agent_concurrency_limit": 2, "daily_limit": 30, "bursting_enabled": false},
+    "auth": {
+      "enable_auth": false,
+      "allowlist": [],
+      "require_origin_header": false
+    },
+    "call_limits": {
+      "agent_concurrency_limit": 2,
+      "daily_limit": 30,
+      "bursting_enabled": false
+    },
     "data_collection": {
-      "shop_published": {"type": "string", "description": "yes if publish_shop succeeded in this call, no if she did not say yes, 'not asked' if the call was not about her shop."},
-      "requests_answered": {"type": "string", "description": "How many requests she answered in this call (accepted, changed or declined), as a number. 0 if none."},
-      "runner_wanted": {"type": "string", "description": "yes if she asked for a Silah Runner for any request, else no."},
-      "seller_request": {"type": "string", "description": "Anything she asked Silah to change, in English, in under 20 words. 'none' if nothing. Never a name or a number."},
-      "language": {"type": "string", "description": "The main language she spoke: ar, ur, hi, ml or en."}
+      "shop_published": {
+        "type": "string",
+        "description": "yes if publish_shop succeeded in this call, no if she did not say yes, 'not asked' if the call was not about her shop."
+      },
+      "requests_answered": {
+        "type": "string",
+        "description": "How many requests she answered in this call (accepted, changed or declined), as a number. 0 if none."
+      },
+      "runner_wanted": {
+        "type": "string",
+        "description": "yes if she asked for a Silah Runner for any request, else no."
+      },
+      "seller_request": {
+        "type": "string",
+        "description": "Anything she asked Silah to change, in English, in under 20 words. 'none' if nothing. Never a name or a number."
+      },
+      "language": {
+        "type": "string",
+        "description": "The main language she spoke: ar, ur, hi, ml or en."
+      }
     }
   }
 }

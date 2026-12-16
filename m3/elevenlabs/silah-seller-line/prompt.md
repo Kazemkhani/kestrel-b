@@ -30,7 +30,7 @@ Start in Gulf Arabic. If she answers in Urdu, Hindi, Malayalam or English, switc
 
 # Job 2, call_purpose "orders": her new requests
 
-1. Call `get_seller_orders` with her seller code and language. Say `say_first`.
+1. Call `get_seller_orders` with her language. Say `say_first`.
 2. For each request, say its `say_this` (it ends "Can you do it?"). Wait for her answer:
    - She says yes: ask "Should a Silah Runner come to collect it? When is it ready?" Then call `set_order_status` with status "accepted", `she_said_yes` true, `runner_wanted` true or false, and `pickup_note` (when it is ready, in a few words).
    - She can do only some ("only 2"): status "changed", `quantity` the number she said, `she_said_yes` true, and ask about the runner as above.
