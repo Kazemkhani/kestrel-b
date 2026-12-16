@@ -8,7 +8,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from server import agent_tools, call_token, catalogue, order, ratelimit, registry, visitor
+from server import agent_tools, call_token, catalogue, order, orders, ratelimit, registry, visitor
 from server.app import app
 
 KEY = "k" * 32
@@ -62,6 +62,7 @@ def phone(tmp_path, monkeypatch):
     monkeypatch.setattr(catalogue, "PRIVATE", tmp_path / "private")
     monkeypatch.setitem(agent_tools.MODELS, "factory", StubModels)
     monkeypatch.setattr(visitor, "MIN_AGE_SECONDS", 0)  # a request needs an aged cookie; tests age it at once
+    monkeypatch.setattr(orders, "MIN_VIEW_SECONDS", 0)  # and a shop view 30 s before; tests view at once
     registry.clear_cache()
     ratelimit.reset()
     order.clear_recent()
@@ -95,6 +96,7 @@ def publish_call_shop(client, **over):
 
 
 def place_request(client, sticker="091", product="khalas", quantity=3, **form):
+    client.get(f"/s/{sticker}")  # the buyer opens her shop first (a scan with the visitor's id)
     page = client.get(f"/o/{sticker}?p={product}")
     assert page.status_code == 200, page.text
     import re as _re

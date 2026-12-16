@@ -29,6 +29,8 @@ KEEP_BUYER_DAYS = 30
 MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
 MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
+MIN_VIEW_SECONDS = 30  # the visitor must have opened her shop at least this long before the request
+NEW_VISITOR_HOURLY = 5  # per seller: waiting requests in an hour from visitors first seen within the hour
 ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
 SELLER_CODE = re.compile(r"^S-\d\d$")
 RUNNER_CODE = re.compile(r"^R-\d\d$")
@@ -134,11 +136,19 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         raise OrderError("bad_code")
     if not visitor:
         raise OrderError("wait")
+    first_seen = viewed_shop(visitor, seller_code)
+    if first_seen is None:
+        raise OrderError("wait")
     waiting = [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
     if sum(1 for o in waiting if o.get("visitor") == visitor) >= MAX_WAITING_PER_VISITOR:
         raise OrderError("too_many")
     if len(waiting) >= MAX_WAITING_PER_SELLER:
         raise OrderError("busy")
+    hour_ago = clock() - timedelta(hours=1)
+    new_visitor = first_seen > hour_ago
+    if new_visitor and sum(1 for o in waiting if o.get("new_visitor")
+                           and datetime.fromisoformat(o["created_at"]) > hour_ago) >= NEW_VISITOR_HOURLY:
+        raise OrderError("busy")  # a burst of fresh identities; buyers seen earlier still get through
     at = now_iso()
     record = {
         "order_code": code,
@@ -162,6 +172,7 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         "handed_over_at": None,
         "fixture": bool(fixture),
         "visitor": visitor,  # the signed cookie's random id (docs/CONTRACT.md section 5), never a person's detail
+        "new_visitor": new_visitor,
         "history": [],
     }
     _step(record, "waiting", "buyer")
@@ -174,6 +185,22 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
 
 
 READ_MAX = 10  # a call reads at most this many requests
+
+
+def viewed_shop(visitor: str, seller_code: str, now: datetime | None = None) -> datetime | None:
+    """When this visitor id was first seen anywhere, if it opened this seller's shop (a scan or a tap event)
+    at least MIN_VIEW_SECONDS ago; else None. Fresh cookies minted to dodge the per-visitor cap have no view."""
+    from server import events
+
+    now = (now or clock()).astimezone(UAE)
+    seen = [e for e in events.all_events() if e.get("visitor") == visitor]
+    if not seen:
+        return None
+    viewed = [datetime.fromisoformat(e["ts"]) for e in seen
+              if e["seller_code"] == seller_code and e["type"] in ("scan", "tap")]
+    if not viewed or min(viewed) > now - timedelta(seconds=MIN_VIEW_SECONDS):
+        return None
+    return min(datetime.fromisoformat(e["ts"]) for e in seen)
 
 
 def waiting_for(seller_code: str, limit: int | None = None) -> list[dict]:

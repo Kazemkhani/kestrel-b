@@ -133,13 +133,23 @@ def visitor_for(request: Request) -> tuple[str | None, str | None]:
     existing = visitor.verify(request.cookies.get(visitor.COOKIE))
     if existing is not None:
         return existing, None
+    if not ratelimit.allow_mint(client_address(request)):  # coarse: the page is served without a new id
+        return None, None
     value = visitor.issue()
     return (None if visitor.using_development_key() else value.split(".")[0]), value
+
+
+def client_address(request: Request) -> str | None:
+    """The caller's address for the coarse cookie limit only: Cloud Run's first X-Forwarded-For hop. Never stored."""
+    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    return forwarded or (request.client.host if request.client else None)
 
 
 def with_visitor_cookie(response: HTMLResponse, request: Request, value: str | None = None) -> HTMLResponse:
     """Give the browser a signed visitor id if it has none (see server/visitor.py)."""
     if value is None and visitor.verify(request.cookies.get(visitor.COOKIE)) is None:
+        if not ratelimit.allow_mint(client_address(request)):
+            return response
         value = visitor.issue()
     if value is not None:
         response.set_cookie(
@@ -475,8 +485,8 @@ async def create_order(request: Request) -> Response:
     try:
         if product is None:
             raise orders.OrderError("bad_code")
-        limited = ratelimit.count_order(seller["seller_code"], vid)
-        if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored
+        limited = ratelimit.order_room(seller["seller_code"], vid)
+        if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored, nothing spent
             raise orders.OrderError("wait" if limited == "no_visitor" else "busy")
         try:
             record = orders.create(code=code, seller_code=seller["seller_code"], sticker=sticker, product=product,
@@ -498,6 +508,7 @@ async def create_order(request: Request) -> Response:
         return HTMLResponse(html, 400, headers=PRIVATE_HEADERS)
     except private_store.StoreUnavailable:
         return HTMLResponse(shop.render_notice("sorry", fixture), 503, headers=PRIVATE_HEADERS)
+    ratelimit.spend_order(seller["seller_code"], vid)  # only a stored request spends the quota
     try:
         orders.purge()  # buyers' details older than 30 days go, every time a new request arrives
     except Exception:  # noqa: BLE001 - the daily job (python -m server.orders purge) catches up

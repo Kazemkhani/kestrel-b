@@ -126,22 +126,39 @@ _order_day = Limiter(ORDER_VISITOR_PER_DAY, window=86_400.0, max_keys=10_000)
 _order_seller = Limiter(ORDER_SELLER_PER_HOUR, window=3_600.0, max_keys=200)
 
 
-def count_order(seller_code: str, visitor_id: str | None) -> str | None:
-    """None if this request may be stored, else the reason it may not: no_visitor, visitor_limit,
-    seller_limit. The seller's ceiling is checked first, so a full ceiling never spends a visitor's quota."""
+def order_room(seller_code: str, visitor_id: str | None) -> str | None:
+    """None if one more request fits, else why not: no_visitor, seller_limit or visitor_limit. Spends nothing:
+    the quota is spent only by spend_order(), after the request is valid and stored."""
     if visitor_id is None:
         return "no_visitor"
     if not _order_seller.has_room(seller_code):
         return "seller_limit"
     if not (_order_minute.has_room(visitor_id) and _order_day.has_room(visitor_id)):
         return "visitor_limit"
-    _order_minute.allow(visitor_id)
-    _order_day.allow(visitor_id)
-    _order_seller.allow(seller_code)
     return None
 
 
+def spend_order(seller_code: str, visitor_id: str) -> None:
+    _order_minute.allow(visitor_id)
+    _order_day.allow(visitor_id)
+    _order_seller.allow(seller_code)
+
+
+# A coarse limit on new visitor cookies per network address, so one client cannot mint identities without end.
+# The address is hashed and held only in memory, never written (pack 04 section 8).
+MINTS_PER_MINUTE = 120
+_mints = Limiter(MINTS_PER_MINUTE, window=60.0, max_keys=5_000)
+
+
+def allow_mint(address: str | None) -> bool:
+    import hashlib
+
+    key = hashlib.sha256((address or "unknown").encode()).hexdigest()[:16]
+    return _mints.allow(key)
+
+
 def reset_orders() -> None:
+    _mints.reset()
     _order_minute.reset()
     _order_day.reset()
     _order_seller.reset()

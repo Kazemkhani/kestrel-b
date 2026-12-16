@@ -37,9 +37,26 @@ ROOT = Path(__file__).resolve().parent.parent
 RUNNER_TOKEN = "R00" + "x" * 29
 
 
+BUYERS: list[str] = []
+
+
+def make_buyers(n: int) -> None:
+    """Stand-in buyers: signed visitor cookies issued two minutes ago, each with a scan of sticker 001 a minute
+    ago (a request needs an aged cookie and a shop view at least 30 seconds before). Written before the server
+    starts, so its first read of the events sees them."""
+    from datetime import datetime, timedelta
+
+    from server import events
+
+    for _ in range(n):
+        cookie = visitor.issue(now=time.time() - 120)
+        events.record("scan", "001", "S-00", visitor=cookie.split(".")[0], fixture=True,
+                      now=datetime.now(events.UAE) - timedelta(minutes=1))
+        BUYERS.append(cookie)
+
+
 def buyer_cookie() -> dict:
-    """A stand-in buyer's signed visitor cookie, issued a minute ago (a request needs one at least 30 s old)."""
-    return {"Cookie": f"{visitor.COOKIE}={visitor.issue(now=time.time() - 60)}"}
+    return {"Cookie": f"{visitor.COOKIE}={BUYERS.pop(0)}"}
 
 
 def post(base: str, path: str, data: dict, headers: dict | None = None, as_json: bool = False) -> tuple[int, str]:
@@ -90,6 +107,7 @@ def main() -> int:
         os.environ.update(SILAH_PRIVATE_DIR=str(tmp), SILAH_REGISTRY_PATH=str(tmp / "registry.json"),
                           SILAH_AGENT_TOOL_KEY=key, SILAH_CALL_TOKEN_KEY=secrets.token_hex(16),
                           SILAH_VISITOR_KEY=secrets.token_hex(16), SILAH_EVENTS_DIR=str(tmp / "events"), SILAH_SITE="web")
+        make_buyers(4)
         port = free_port()
         base = f"http://127.0.0.1:{port}"
         proc = start_server(port)

@@ -48,7 +48,7 @@ def test_the_buyer_details_are_kept_apart_and_never_in_the_repository(phone, tmp
 
 def test_json_requests_are_answered_with_the_code(phone):
     publish_call_shop(phone)
-    phone.get("/o/091?p=date-syrup")  # the tap gives the browser its signed visitor cookie
+    phone.get("/s/091")  # the shop view gives the browser its signed visitor cookie
     r = phone.post("/api/orders", json={"sticker": "091", "p": "date-syrup", "quantity": 2, "name": "A Buyer",
                                         "phone": LOCAL_TEST, "deliver_to": "ghayathi", "consent": True})
     assert r.status_code == 201 and r.json()["status"] == "waiting"
@@ -154,6 +154,7 @@ def test_one_visitor_cannot_fill_a_sellers_queue(phone):
 def test_the_call_reads_at_most_ten_requests_each_visitors_newest_first(phone, monkeypatch):
     publish_call_shop(phone)
     monkeypatch.setattr(orders, "MAX_WAITING_PER_VISITOR", 50)
+    monkeypatch.setattr(orders, "NEW_VISITOR_HOURLY", 100)
     monkeypatch.setattr(ratelimit._order_minute, "limit", 100)
     monkeypatch.setattr(ratelimit._order_day, "limit", 100)
     flood = [place_request(phone, quantity=1)[0] for _ in range(12)]
@@ -161,3 +162,58 @@ def test_the_call_reads_at_most_ten_requests_each_visitors_newest_first(phone, m
     other = place_request(phone, quantity=2)[0]
     picked = [o["order_code"] for o in orders.waiting_for("S-91", limit=orders.READ_MAX)]
     assert len(picked) == 10 and other in picked and flood[-1] in picked and flood[0] not in picked
+
+
+
+# ---------- the third review: quota spent only on stored requests; fresh identities cannot fill her queue ----------
+
+def test_invalid_submissions_do_not_spend_the_quota(phone):
+    publish_call_shop(phone)
+    for _ in range(3):
+        assert place_request(phone, quantity=1, phone="12")[1].status_code == 400
+    sent = [place_request(phone, quantity=1)[1].status_code for _ in range(3)]
+    assert sent == [303, 303, 303]
+
+
+def test_a_minted_cookie_that_never_opened_her_shop_is_refused(phone):
+    import time as _time
+
+    publish_call_shop(phone)
+    phone.cookies.set(visitor.COOKIE, visitor.issue(now=_time.time() - 120))
+    r = phone.post("/api/orders", json={"sticker": "091", "p": "khalas", "quantity": 1, "name": "A Buyer",
+                                        "phone": "+15550000009", "deliver_to": "liwa", "consent": True})
+    assert r.status_code == 400 and r.json()["error"] == "wait"
+
+
+def test_a_shop_view_seconds_ago_is_not_enough(phone, monkeypatch):
+    publish_call_shop(phone)
+    monkeypatch.setattr(orders, "MIN_VIEW_SECONDS", 30)
+    code, r = place_request(phone)
+    assert r.status_code == 400 and orders.get(code) is None
+
+
+def test_a_burst_of_fresh_identities_cannot_fill_her_queue_but_older_buyers_get_through(phone):
+    import time as _time
+    from datetime import timedelta as _td
+
+    publish_call_shop(phone)
+    for _ in range(orders.NEW_VISITOR_HOURLY):
+        phone.cookies.clear()
+        assert place_request(phone, quantity=1)[1].status_code == 303
+    phone.cookies.clear()
+    assert place_request(phone, quantity=1)[1].status_code == 400  # one fresh identity too many
+    cookie = visitor.issue(now=_time.time() - 3 * 3600)
+    events.record("scan", "091", "S-91", visitor=cookie.split(".")[0], now=orders.clock() - _td(hours=2))
+    phone.cookies.clear()
+    phone.cookies.set(visitor.COOKIE, cookie)
+    code, r = place_request(phone, quantity=1)
+    assert r.status_code == 303 and orders.get(code)["new_visitor"] is False
+
+
+def test_new_visitor_cookies_are_limited_per_address(phone, monkeypatch):
+    monkeypatch.setattr(ratelimit._mints, "limit", 2)
+    got = []
+    for _ in range(3):
+        phone.cookies.clear()
+        got.append(visitor.COOKIE in phone.get("/s/091").headers.get("set-cookie", ""))
+    assert got == [True, True, False]
