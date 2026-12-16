@@ -30,6 +30,7 @@ MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
 MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
 MIN_VIEW_SECONDS = 30  # the visitor must have opened her shop at least this long before the request
+NEW_VISITOR_HOURLY_ALL = 20  # per seller, all networks: a ceiling beside the per-network limit
 NEW_VISITOR_HOURLY = 5  # per seller: waiting requests in an hour from visitors first seen within the hour
 ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
 SELLER_CODE = re.compile(r"^S-\d\d$")
@@ -151,6 +152,9 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
     # per-seller bucket, so one sender of fresh cookies cannot lock new buyers on other networks out.
     if new_visitor and sum(1 for o in waiting if o.get("new_visitor") and o.get("origin") == origin
                            and datetime.fromisoformat(o["created_at"]) > hour_ago) >= NEW_VISITOR_HOURLY:
+        raise OrderError("busy")
+    if new_visitor and sum(1 for o in waiting if o.get("new_visitor")
+                           and datetime.fromisoformat(o["created_at"]) > hour_ago) >= NEW_VISITOR_HOURLY_ALL:
         raise OrderError("busy")
     at = now_iso()
     record = {

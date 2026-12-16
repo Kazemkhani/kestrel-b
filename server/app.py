@@ -146,6 +146,12 @@ def origin_hash(request: Request) -> str | None:
     address = client_address(request)
     if not address:
         return None
+    import ipaddress
+    try:  # one bucket per allocation: IPv4 /24, IPv6 /64, so rotating inside it does not make new buckets
+        ip = ipaddress.ip_address(address)
+        address = str(ipaddress.ip_network(f"{ip}/{24 if ip.version == 4 else 64}", strict=False))
+    except ValueError:
+        pass
     key = (os.environ.get("SILAH_VISITOR_KEY") or "dev").encode()
     return hmac.new(key, address.encode(), hashlib.sha256).hexdigest()[:16]
 
