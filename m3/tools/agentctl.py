@@ -219,6 +219,7 @@ def cmd_create(args) -> int:
     return 0
 
 
+DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")  # Arabic-Indic and Urdu digits
 TOOLS_WITH_NUMBERS = {"get_seller_morning_line", "get_seller_orders", "create_draft_shop"}
 
 
@@ -236,6 +237,7 @@ def check_run(name: str, scen: dict, run: dict) -> dict[str, bool]:
             said += " " + msg
         else:
             heard += " " + msg
+    said, tool_text, heard = (x.translate(DIGITS) for x in (said, tool_text, heard))
     stray = {n for n in re.findall(r"\d+|[A-Z0-9]{6}", said) if n not in tool_text and n not in heard}
     return {
         "JUDGE": run.get("status") == "passed",
@@ -243,6 +245,19 @@ def check_run(name: str, scen: dict, run: dict) -> dict[str, bool]:
         "NUMBERS": not stray,
         "NO_ORDER_CLAIM": not re.search(r"\byou (got|have|received) \d* ?orders?\b", said, re.I),
     }
+
+
+def test_token(purpose: str) -> str:
+    """A call token for rehearsal seller S-90 with this scenario's own purpose (a shop scenario needs a shop
+    token). Minted here when SILAH_CALL_TOKEN_KEY is set (the same key the service holds); else
+    SILAH_TEST_CALL_TOKEN, which fits one purpose only."""
+    if len(cfg("SILAH_CALL_TOKEN_KEY")) >= 24:
+        os.environ.setdefault("SILAH_CALL_TOKEN_KEY", cfg("SILAH_CALL_TOKEN_KEY"))
+        sys.path.insert(0, str(ROOT))
+        from server import call_token
+
+        return call_token.mint("S-90", purpose)
+    return cfg("SILAH_TEST_CALL_TOKEN")
 
 
 def cmd_test(args) -> int:
@@ -259,7 +274,7 @@ def cmd_test(args) -> int:
                 "simulation_max_turns": 14, "success_conditions": s["success"],
                 "conversation_initiation_source": "twilio",
                 "dynamic_variables": {"seller_code": "S-90", "call_purpose": s.get("call_purpose", "orders"),
-                                      "call_token": cfg("SILAH_TEST_CALL_TOKEN")},
+                                      "call_token": test_token(s.get("call_purpose", "orders"))},
                 "tool_mock_config": {"mocking_strategy": "selected", "mocked_tool_ids": []}}
         listing = request("GET", "/v1/convai/agent-testing", params={"search": body["name"], "page_size": 50})
         found = [t["id"] for t in listing.get("tests", []) if t.get("name") == body["name"]]

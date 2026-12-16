@@ -45,7 +45,7 @@
       },
       "prompt": {
         "prompt": "@prompt.md",
-        "llm": "claude-haiku-5-5",
+        "llm": "claude-sonnet-5-5",
         "temperature": 0,
         "max_tokens": 1024,
         "timezone": "Asia/Dubai",
@@ -69,7 +69,7 @@
           "end_call": {
             "type": "system",
             "name": "end_call",
-            "description": "Hang up after saying goodbye, when the seller has nothing more to say, when she is busy, or after telling her to call 999.",
+            "description": "Hang up only after she has said goodbye, asked to stop, is busy, or after telling her to call 999. Never in the same turn as reading a request or a read-back: wait for her answer first. Always say your goodbye aloud first, in her language; never hang up in silence.",
             "params": {
               "system_tool_type": "end_call"
             }
@@ -78,8 +78,8 @@
         "backup_llm_config": {
           "preference": "override",
           "order": [
-            "claude-sonnet-5-5",
-            "gpt-6-luna"
+            "gemini-3.5-flash",
+            "claude-haiku-5-5"
           ]
         },
         "reasoning_effort": "low"
@@ -171,7 +171,16 @@
       "language": {
         "type": "string",
         "description": "The main language she spoke: ar, ur, hi, ml or en."
+      },
+      "spoke_with_seller": {
+        "type": "string",
+        "description": "yes if the person said she is the seller herself, no if someone else answered (a worker or relative), 'not asked' otherwise."
+      },
+      "stop_calls": {
+        "type": "string",
+        "description": "yes if the person asked Silah not to call again, else no. A teammate removes the number from the private registry the same day."
       }
     }
-  }
+  },
+  "_models": "LLM claude-sonnet-5-5 with low reasoning effort, chosen on 17 Dec 2026 from simulated persona runs (docs/proof/PHONE-LIVE-TESTS.md): claude-haiku-5-5 ended calls mid-flow (end_call with reason 'placeholder' right after reading a request) and took the wrong job on shop calls; gemini-3.5-flash slid into formal Arabic, rewrote her numbers and once tried to record more than the buyer asked. Median time to first token in those runs: haiku 0.49 s, sonnet 0.90 s, gemini 1.54 s."
 }

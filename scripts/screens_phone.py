@@ -119,7 +119,7 @@ def main() -> int:
             tool = {"X-Silah-Agent-Key": key}
             token = call_token.mint("S-00", "orders")
             for code, extra in ((on_way, {}), (handed, {}), (for_runner, {"status": "changed", "quantity": 2})):
-                body = {"call_token": token, "order_code": code, "status": "accepted", "she_said_yes": True,
+                body = {"call_token": token, "order_code": code, "status": "accepted", "she_said_yes": True, "speaking_with_seller": True,
                         "runner_wanted": True, "pickup_note": "after Asr prayer"}
                 body.update(extra)
                 status, text = post(base, "/api/agent/tools/set_order_status", body, tool, as_json=True)

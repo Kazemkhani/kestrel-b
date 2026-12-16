@@ -225,10 +225,13 @@ def get_seller_orders(token: str | None, lang: str | None) -> dict:
     items = [{"order_code": o["order_code"], "quantity": o["quantity"],
               "product": (o.get("product_names") or {}).get(lang) or o["product_id"],
               "say_this": say_order(o, lang, i)} for i, o in enumerate(waiting, start=1)]
+    n = len(items)
     if lang == "ar":
-        head = f"عندك {_num(len(items), 'ar')} طلبات جديدة تنتظر جوابك." if items else "ما عندك طلبات جديدة اليوم."
+        head = ("ما عندك طلبات جديدة اليوم." if not n else "عندك طلب جديد واحد ينتظر جوابك." if n == 1
+                else "عندك طلبين جداد ينتظرون جوابك." if n == 2 else f"عندك {_num(n, 'ar')} طلبات جديدة تنتظر جوابك.")
     else:
-        head = f"You have {len(items)} new requests waiting for your answer." if items else "You have no new requests today."
+        head = (f"You have {n} new request{'' if n == 1 else 's'} waiting for your answer." if n
+                else "You have no new requests today.")
     return {"tool": "get_seller_orders", "ok": True, "seller": seller, "count": len(items), "say_first": head,
             "orders": items,
             "rule": "Read each request, then ask her. Only her own yes may be passed as accepted."}
@@ -241,6 +244,8 @@ def set_order_status(body: dict) -> dict:
     status = body.get("status")
     if status not in orders.ANSWERS:
         raise ToolError(400, "status must be accepted, changed or declined")
+    if body.get("speaking_with_seller") is not True:  # a worker or relative on her phone cannot answer for her
+        raise ToolError(400, "only the seller herself may answer: ask whether you are speaking with her")
     if status in ("accepted", "changed") and body.get("she_said_yes") is not True:
         raise ToolError(400, "accepted or changed needs her own yes (she_said_yes true)")
     quantity = body.get("quantity")
@@ -263,7 +268,9 @@ def set_order_status(body: dict) -> dict:
         say_ar, say_en = "تمام، سجلنا موافقتك ونبلغ المشتري.", "Noted. We will tell the buyer."
     return {"tool": "set_order_status", "ok": True, "order_code": record["order_code"], "status": record["status"],
             "quantity_accepted": record["quantity_accepted"], "runner_assigned": record.get("runner") is not None,
-            "say_this_ar": say_ar, "say_this_en": say_en}
+            "say_this_ar": say_ar, "say_this_en": say_en,
+            "next": "Say say_this_ar (or say_this_en) to her now, in her language. Then read the next request, or thank "
+                    "her and say goodbye; never end the call before she hears it."}
 
 
 # ---------- m3/AGENT.md section 4: the morning line, read only ----------

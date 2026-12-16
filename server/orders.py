@@ -231,6 +231,17 @@ def answer(*, seller_code: str, code: str, status: str, quantity: int | None = N
     if record is None or record["seller_code"] != seller_code:
         raise OrderError("not_found")
     if record["status"] != "waiting":
+        same = record["status"] == status and status != "declined" and (
+            status == "accepted" or quantity == record.get("quantity_accepted"))
+        if same and runner_wanted and not record.get("runner") and not record.get("picked_up_at"):
+            # the same answer again, now asking for a runner: add the runner, change nothing she said
+            record["runner_wanted"] = True
+            record["pickup_note"] = clean_note(pickup_note) or record.get("pickup_note")
+            if runner and RUNNER_CODE.match(runner):
+                record["runner"] = runner
+                _step(record, "runner_assigned", "seller_call")
+            private_store.put(_order_name(code), record)
+            return record
         raise OrderError("already_answered")
     if status not in ANSWERS:
         raise OrderError("status")

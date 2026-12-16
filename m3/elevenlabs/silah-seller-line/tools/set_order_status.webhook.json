@@ -1,8 +1,8 @@
 {
-  "_about": "WP-P3: her answer for one request. Route: POST /api/agent/tools/set_order_status. accepted or changed needs she_said_yes true; a request is answered once.",
+  "_about": "WP-P3: her answer for one request. Route: POST /api/agent/tools/set_order_status. accepted or changed needs she_said_yes true; a request is answered once. Any answer needs speaking_with_seller true: only the seller herself answers (17 Dec, persona suite).",
   "type": "webhook",
   "name": "set_order_status",
-  "description": "Record her own answer to one request: accepted (she said yes), changed (she can do fewer: quantity), or declined (she said no). Never call it for her if she did not answer.",
+  "description": "Record her own answer to one request: accepted (she said yes), changed (she can do fewer: quantity), or declined (she said no). Never call it for her if she did not answer. Only on an orders or morning call.",
   "response_timeout_secs": 15,
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/set_order_status",
@@ -35,6 +35,10 @@
           "type": "boolean",
           "description": "true only if she herself said yes (accepted or changed)"
         },
+        "speaking_with_seller": {
+          "type": "boolean",
+          "description": "true only if the person on the call said she is the seller herself (not a worker or relative)"
+        },
         "runner_wanted": {
           "type": "boolean",
           "description": "true if she wants a Silah Runner to collect it"
@@ -46,15 +50,17 @@
         "call_token": {
           "type": "string",
           "dynamic_variable": "call_token",
-          "description": "The server-signed token for this call; the server reads the seller from it"
+          "_description": "The server-signed token for this call; the server reads the seller from it"
         }
       },
       "required": [
         "call_token",
         "order_code",
-        "status"
+        "status",
+        "speaking_with_seller"
       ]
     }
   },
-  "pre_tool_speech": "off"
+  "pre_tool_speech": "force",
+  "_pre_tool_speech": "force (17 Dec): in simulated calls the agent sometimes went from this tool's result straight to end_call; speaking before the tool means she always hears her answer being taken."
 }

@@ -60,8 +60,8 @@ def verify(token: str | None, purposes: tuple[str, ...]) -> str:
         raise BadToken("no valid call token")
     if int(expires) < clock():
         raise BadToken("the call token has expired")
-    if purpose not in purposes:
-        raise BadToken("this call token is not for this tool")
+    if purpose not in purposes:  # the agent reads this: name the call's real job so it carries on, never hangs up
+        raise BadToken(f"wrong tool: this is a {purpose} call, so use the {purpose} tools and do not end the call")
     return seller
 
 
