@@ -140,9 +140,13 @@ def visitor_for(request: Request) -> tuple[str | None, str | None]:
 
 
 def client_address(request: Request) -> str | None:
-    """The caller's address for the coarse cookie limit only: Cloud Run's first X-Forwarded-For hop. Never stored."""
-    forwarded = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
-    return forwarded or (request.client.host if request.client else None)
+    """The caller's address for the coarse cookie limit only. Never stored.
+
+    Cloud Run's front end appends the real client address as the right-most
+    X-Forwarded-For entry; anything to its left is sent by the client and can be
+    forged, so only the right-most entry is used."""
+    hops = [h.strip() for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
+    return hops[-1] if hops else (request.client.host if request.client else None)
 
 
 def with_visitor_cookie(response: HTMLResponse, request: Request, value: str | None = None) -> HTMLResponse:
