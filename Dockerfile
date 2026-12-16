@@ -15,6 +15,7 @@ COPY server/ server/
 COPY shipping/ shipping/
 COPY contract/ contract/
 COPY funnel/ funnel/
+COPY onboard/ onboard/
 COPY web/ web/
 COPY data/ data/
 COPY fixtures/bundle/ fixtures/bundle/

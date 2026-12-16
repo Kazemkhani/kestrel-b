@@ -1,0 +1,23 @@
+{
+  "_about": "WP-P1: publish only with her yes and the hash of the read-back she heard. Route: POST /api/agent/tools/publish_shop.",
+  "type": "webhook",
+  "name": "publish_shop",
+  "description": "Put her shop page online. Call it only after she clearly said yes to the read-back from the last create_draft_shop, with that call's read_back_sha256.",
+  "response_timeout_secs": 20,
+  "api_schema": {
+    "url": "{BASE_URL}/api/agent/tools/publish_shop",
+    "method": "POST",
+    "request_headers": {"X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"},
+    "request_body_schema": {
+      "type": "object",
+      "description": "Her yes",
+      "properties": {
+        "seller_code": {"type": "string", "dynamic_variable": "seller_code", "description": "Her seller code"},
+        "read_back_sha256": {"type": "string", "description": "read_back_sha256 from the last create_draft_shop"},
+        "seller_said_yes": {"type": "boolean", "description": "true only if she clearly said yes to the read-back"}
+      },
+      "required": ["seller_code", "read_back_sha256", "seller_said_yes"]
+    }
+  },
+  "pre_tool_speech": "off"
+}

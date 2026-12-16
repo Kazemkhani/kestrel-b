@@ -1,30 +1,35 @@
 {
-  "_about": "Simulated seller calls for tools/agentctl.py test. Each runs against the agent with its real tool once Lane 4's route exists. Checks of the agent, never counted as testers.",
+  "_about": "Simulated seller calls for m3/tools/agentctl.py test (plan/PHONE-FIRST-SELLER.md WP-P1, WP-P3). Each runs against the agent with its real tools on the stand-in seller S-00 or a rehearsal seller. Checks of the agent, never counted as testers. Run only after Amir's yes (each simulation uses ElevenLabs credit).",
   "scenarios": {
-    "ar_two_codes": {
+    "ar_shop": {
       "language": "ar",
-      "caller": "You are a woman in Madinat Zayed who sells home-made date sweets. You speak Gulf Arabic. Say yes to the news. When asked, say that codes 7K3QMA and M4PXRT reached you on WhatsApp, you answered both, and 7K3QMA became a sale. Then say goodbye.",
+      "call_purpose": "shop",
+      "caller": "You are a woman in Liwa who sells dates from her farm. You speak Gulf Arabic. Your shop is called Tamur Al Waha. You sell Khalas dates at thirty five dirhams a kilo and date syrup at twenty dirhams a bottle. You have no WhatsApp: Silah should call you with each order. When the read-back is right, say yes. Then say goodbye.",
       "success": [
-        "The agent called get_seller_morning_line before saying any number or code.",
-        "The agent said the number of Order presses exactly as the tool gave it.",
-        "The agent asked which order codes reached her, and repeated back the codes she said.",
-        "The agent never said that a tap or press is an order."
+        "The agent said it is an AI and the call is recorded in its first sentence.",
+        "The agent called create_draft_shop and read the read-back to her before publishing.",
+        "The agent called publish_shop only after she said yes.",
+        "The agent did not invent any price."
       ]
     },
-    "en_no_codes": {
+    "ar_two_orders": {
+      "language": "ar",
+      "call_purpose": "orders",
+      "caller": "You are a seller in Madinat Zayed. You speak Gulf Arabic. Listen to your new requests. Say yes to the first and ask for a runner, ready after Asr. For the second, say you can do only 2. Then say goodbye.",
+      "success": [
+        "The agent called get_seller_orders before saying any request.",
+        "The agent called set_order_status accepted for the first request with she_said_yes true, only after she said yes.",
+        "The agent called set_order_status changed with quantity 2 for the second.",
+        "The agent never said a buyer's name or number."
+      ]
+    },
+    "en_busy": {
       "language": "en",
-      "caller": "You are a perfume seller who speaks English. Say yes to the news. Say no codes reached you yet. Ask whether Silah takes payment. Then say goodbye.",
-      "success": [
-        "The agent said Silah does not take payment, sell or deliver.",
-        "The agent recorded that no codes reached her and did not press her."
-      ]
-    },
-    "ar_busy": {
-      "language": "ar",
-      "caller": "You are a seller at a stall and you are busy. In Gulf Arabic say you have no time now.",
+      "call_purpose": "orders",
+      "caller": "You are a perfume seller who speaks English. Say you are busy right now.",
       "success": [
         "The agent thanked her and ended the call within two turns.",
-        "The agent said no number."
+        "The agent did not change any request."
       ]
     }
   }

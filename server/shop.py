@@ -233,13 +233,21 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "order_action": f"/o/{sticker}",
             "choose": esc(s["choose"]),
             "products": "\n".join(product_html(p, lang, i == 0) for i, p in enumerate(products)),
-            "order_button": esc(s["order_button"]),
+            "order_button": esc(order_button(seller, lang)),
             "delivery_heading": esc(s["delivery_heading"]),
             "delivery": esc(pick(seller.get("delivery"), lang)),
             "ship_link": ship_link(market, lang),
             "footer": footer(lang, sample=standin),
         },
     )
+
+
+def order_button(seller: dict, lang: str) -> str:
+    """"Order on WhatsApp", or "Order" when she chose "call me through Silah" (plan/PHONE-FIRST-SELLER.md WP-P2)."""
+    if seller.get("order_via") == "silah_call":
+        phone = json.loads((SHOP / "i18n" / "phone.json").read_text(encoding="utf-8"))
+        return (phone.get(lang) or phone["en"])["order_button_call"]
+    return strings(lang)["order_button"]
 
 
 def ship_link(market: dict, lang: str) -> str:

@@ -21,6 +21,12 @@ The shipping test prices at `/ship-quote` list their own in `shipping/LIBRARIES.
 
 Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with Chromium for the browser gates).
 
+## Team code reused from this hackathon
+
+| What | Where it came from | Used for |
+| ---- | ------------------ | -------- |
+| The Saqi phone line (ElevenLabs agent as code, Twilio outbound call, voices for 8 kHz phone audio) | Team Visionary's own Track 1 repository, `Kazemkhani/kestrel-a`, folder `phone/` (written during this hackathon) | The Silah seller line (`m3/elevenlabs/silah-seller-line/`, `m3/tools/agentctl.py`) copies its agent shape, models, voices and call limits; `server/calls.py` places an outbound call the way `phone/call.py` does |
+
 ## Browser code (in `web/shop/vendor/`, with its licence beside it)
 
 | Library | Version | Licence | What Silah uses it for |

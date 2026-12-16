@@ -104,18 +104,19 @@ def _mask_phones(text: str) -> tuple[str, bool]:
     return " ".join(kept), found
 
 
-def _price(value: float | None, quote: str | None, why: str | None, date: str, standin: bool) -> dict:
+def _price(value: float | None, quote: str | None, why: str | None, date: str, standin: bool,
+           where: str = "in her voice note") -> dict:
     price = {"value": value, "unit": "AED"}
     if standin:
         price.update(kind="simulated", source=STANDIN_SOURCE, assumption=STANDIN_ASSUMPTION)
     else:
         price.update(
             kind="measured",
-            source=f"stated by the seller on {date} in her voice note, read back to her and confirmed before publishing",
+            source=f"stated by the seller on {date} {where}, read back to her and confirmed before publishing",
         )
     if value is None:
         price["why_missing"] = (
-            "the seller did not say a price in her voice note: ask her"
+            f"the seller did not say a price {where}: ask her"
             if quote is None
             else f"the price words could not be read: {why}"
         )
@@ -154,6 +155,12 @@ def read_back(draft: dict) -> tuple[str, str]:
         en.append(f"Delivery: {draft['delivery'].get('en', draft['delivery']['ar'])}.")
     ar.append("صوتك يظهر في الصفحة: نعم." if draft["voice_playable"] else "صوتك لا يظهر في الصفحة، الكلام فقط مكتوب.")
     en.append("Her voice plays on the page: yes." if draft["voice_playable"] else "Her voice does not play; her words show as text.")
+    if draft.get("order_via") == "silah_call":
+        ar.append("المشترون يطلبون من صفحتك، وصلة تتصل بك تقرأ لك كل طلب.")
+        en.append("Buyers order on her page, and Silah calls her to read each request.")
+    elif draft.get("order_via") == "whatsapp":
+        ar.append("المشترون يرسلون لك على واتساب.")
+        en.append("Buyers message her on WhatsApp.")
     ar.append("هل هذا كله صحيح؟")
     en.append("Is all of this right?")
     return "\n".join(ar), "\n".join(en)
@@ -191,7 +198,54 @@ def make_draft(
     if masked:
         flags.append("a phone-shaped number removed from the transcript (it never reaches a page)")
     raw = models.structure(transcript) or {}
+    return _draft_from(
+        transcript=transcript, raw=raw, flags=flags, seller_code=seller_code, audio_path=audio_path,
+        photo_paths=photo_paths, models=models, market=market, stall_kind=stall_kind, date=date,
+        work_dir=work_dir, voice_playable=voice_playable, consent_tier=consent_tier, standin=standin,
+        stall_name=stall_name, publish_transcript=publish_transcript,
+    )
 
+
+def make_draft_from_call(
+    *,
+    seller_code: str,
+    words_ar: str,
+    raw: dict,
+    models,
+    market: dict,
+    stall_kind: str,
+    date: str,
+    work_dir: Path,
+    standin: bool = False,
+    consent_tier: int | None = None,
+    order_via: str = "whatsapp",
+) -> dict:
+    """The phone line's path (plan/PHONE-FIRST-SELLER.md WP-P1): her words as the call heard them and the
+    agent's pointers into them, instead of a voice note. The same checks as make_draft: every name, unit and
+    price must stand in her words, and code reads every price. No audio and no photos are kept from a call
+    (the call's own recording stays with the phone provider); a runner adds photos later."""
+    if not SELLER_CODE.match(seller_code or ""):
+        raise OnboardError("the seller code must be S-nn, for example S-01")
+    words, masked = _mask_phones((words_ar or "").strip())
+    if not words:
+        raise OnboardError("no words from the call: ask her again what she sells")
+    if order_via not in ("whatsapp", "silah_call"):
+        raise OnboardError("order_via must be whatsapp or silah_call")
+    flags = ["a phone-shaped number removed from her words (it never reaches a page)"] if masked else []
+    draft = _draft_from(
+        transcript=words, raw=raw if isinstance(raw, dict) else {}, flags=flags, seller_code=seller_code,
+        audio_path=None, photo_paths=[], models=models, market=market, stall_kind=stall_kind, date=date,
+        work_dir=work_dir, voice_playable=False, consent_tier=consent_tier, standin=standin, stall_name=None,
+        publish_transcript=False, source="call", order_via=order_via,
+    )
+    return draft
+
+
+def _draft_from(*, transcript: str, raw: dict, flags: list[str], seller_code: str, audio_path: Path | None,
+                photo_paths: list[Path], models, market: dict, stall_kind: str, date: str, work_dir: Path,
+                voice_playable: bool, consent_tier: int | None, standin: bool, stall_name: dict | None,
+                publish_transcript: bool, source: str = "voice note", order_via: str | None = None) -> dict:
+    where = "on her Silah call" if source == "call" else "in her voice note"
     products, taken = [], set()
     for i, rp in enumerate((raw.get("products") or [])[:MAX_PRODUCTS]):
         if any(k in rp for k in NUMBER_KEYS) or any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in rp.values()):
@@ -212,15 +266,15 @@ def make_draft(
             "product_id": _slug(rp.get("slug") or "", taken, i),
             "names": {"ar": name_q},
             "unit_label": {"ar": unit_q} if unit_q else {},
-            "price": _price(value, price_q, why, date, standin),
+            "price": _price(value, price_q, why, date, standin, where),
             "quotes": {"name": name_q, "unit": unit_q, "price": price_q if value is not None else None},
             "photo_file": None,
         }
         if not unit_q:
-            product["unit_why_missing"] = "the seller did not say a unit in her voice note"
+            product["unit_why_missing"] = f"the seller did not say a unit {where}"
         products.append(product)
     if not products:
-        raise OnboardError("no product was heard in the voice note: record it again, naming each product")
+        raise OnboardError(f"no product was heard {where}: ask her again, naming each product")
 
     description = (raw.get("description_ar") or "").strip()
     if description and not numbers.numbers_in_arabic(description) <= numbers.numbers_in_arabic(transcript):
@@ -266,8 +320,10 @@ def make_draft(
     if media.exists():
         shutil.rmtree(media)
     media.mkdir(parents=True)
-    voice_file = "voice" + audio_path.suffix.lower()
-    shutil.copyfile(audio_path, media / voice_file)  # her audio, unchanged
+    voice_file = None
+    if audio_path is not None:
+        voice_file = "voice" + audio_path.suffix.lower()
+        shutil.copyfile(audio_path, media / voice_file)  # her audio, unchanged
     for i, src in enumerate(photo_paths):
         name = f"p{i + 1}.jpg"
         clean_photo(Path(src), media / name)
@@ -301,6 +357,8 @@ def make_draft(
             "text_model": getattr(models, "text_model", "stub"),
         },
     }
+    if order_via is not None:  # the phone path: how buyers reach her, part of what she approves
+        draft["order_via"] = order_via
     draft["read_back_ar"], draft["read_back_en"] = read_back(draft)
     draft["read_back_sha256"] = draft_hash(draft)
     return draft
@@ -344,6 +402,8 @@ def approve(draft: dict, *, approve: bool, sha: str, when: str, media_base: str 
         "status": "open",
         "made_by": dict(draft["made_by"], made_on=draft["date"], approved_at=when, read_back_sha256=sha),
     }
+    if draft.get("order_via") in ("whatsapp", "silah_call"):  # docs/CONTRACT.md 2.1.2
+        entry["order_via"] = draft["order_via"]
     if draft.get("publish_transcript") is True and draft.get("standin") is True:  # the invented stand-in only
         entry["transcript_ar"] = draft["transcript_ar"]
     return entry

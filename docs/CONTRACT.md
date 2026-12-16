@@ -136,6 +136,14 @@ No IP address, no user agent string, no precise location, no WhatsApp number of 
 
 **`/api/live`** returns counts only, cached for 10 seconds: `as_of`, `fixture`, `period_from`, `scans`, `taps`, `by_seller` (scans and taps per seller code), `by_emirate`, and `demo` (`scans`, `taps`, `last_emirate`). No visitor id, no order code.
 
+#### 2.1.2 Phone-made entries and `order_via` (keys added at v1 on 16 December 2026)
+
+A seller with a basic phone can build her shop in one Silah call (`plan/PHONE-FIRST-SELLER.md` WP-P1). The seller line's tool `POST /api/agent/tools/create_draft_shop` takes her words as the call heard them and the agent's pointers into them (`words_ar`, and per product `name_quote`, `unit_quote`, `price_quote`) and runs `onboard.pipeline.make_draft_from_call`: the same checks as 2.1.1, so every name, unit and price must stand in her words and code reads every price. A call keeps no audio and no photo (`voice_playable` is `false`). The draft and her words live only in the private store (`drafts/<seller_code>.json`, deleted on publish or after 30 days). `POST /api/agent/tools/publish_shop` publishes only with `seller_said_yes: true` and the `read_back_sha256` of the read-back she heard.
+
+| Key | Holds |
+| --- | ----- |
+| `order_via` | optional: `whatsapp` (the default when absent: "Order on WhatsApp") or `silah_call` (she has no WhatsApp: the button reads "Order", opens a short form, and Silah calls her with each request). It is in the read-back she approves |
+
 ## 6. The private registry (shape only, never committed with real values)
 
 `private/registry.json` locally (gitignored) and `gs://<project>-silah-private/registry.json` in the cloud:
@@ -170,3 +178,4 @@ No IP address, no user agent string, no precise location, no WhatsApp number of 
 | Map views                                   | the credit lines from `data/meta.json`                                                                                       |
 | Wherever funnel counts are shown (evidence card, seller page) | "taps not counted (limit reached): N" |
 | Every product page footer                   | "Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any government body, the festival or the sponsor." |
+

@@ -93,13 +93,52 @@ def base_url() -> str:
     return (cfg("SILAH_BASE_URL") or DEFAULT_BASE).rstrip("/")
 
 
-def tool_configs() -> dict[str, dict]:
+SECRET = re.compile(r"^\{SECRET:([a-z_]+)\}$")
+
+
+def tool_configs(secret_ids: dict[str, str] | None = None) -> dict[str, dict]:
+    """The webhook tools, with the deployed base URL. A header written {SECRET:name} becomes a reference to
+    the ElevenLabs workspace secret of that name (its value never leaves the environment)."""
     out = {}
     for f in sorted((SPEC / "tools").glob("*.webhook.json")):
         c = json.loads(f.read_text(encoding="utf-8"))
         c["api_schema"]["url"] = c["api_schema"]["url"].replace("{BASE_URL}", base_url())
+        headers = c["api_schema"].get("request_headers") or {}
+        for h, v in list(headers.items()):
+            m = SECRET.match(v) if isinstance(v, str) else None
+            if m:
+                headers[h] = {"secret_id": (secret_ids or {}).get(m.group(1), f"<id of secret {m.group(1)}>")}
         out[c["name"]] = strip_notes(c)
     return out
+
+
+def secret_names() -> set[str]:
+    names = set()
+    for f in (SPEC / "tools").glob("*.webhook.json"):
+        for v in (json.loads(f.read_text(encoding="utf-8"))["api_schema"].get("request_headers") or {}).values():
+            m = SECRET.match(v) if isinstance(v, str) else None
+            if m:
+                names.add(m.group(1))
+    return names
+
+
+def ensure_secrets() -> dict[str, str]:
+    """Create or update each workspace secret from the environment (SILAH_AGENT_TOOL_KEY for
+    silah_agent_tool_key). Never prints a value."""
+    ids = {}
+    listing = request("GET", "/v1/convai/secrets").get("secrets", [])
+    for name in sorted(secret_names()):
+        value = cfg(name.upper()) or cfg("SILAH_AGENT_TOOL_KEY")
+        if len(value) < 24:
+            raise ApiError(0, f"{name.upper()} or SILAH_AGENT_TOOL_KEY (24+ characters) is not set")
+        found = next((x.get("secret_id") for x in listing if x.get("name") == name), None)
+        if found:
+            request("PATCH", f"/v1/convai/secrets/{found}", body={"type": "update", "name": name, "value": value})
+        else:
+            found = request("POST", "/v1/convai/secrets", body={"type": "new", "name": name, "value": value})["secret_id"]
+        ids[name] = found
+        print(f"secret {name}: ready")
+    return ids
 
 
 def agent_body(tool_ids: dict[str, str]) -> dict:
@@ -156,7 +195,8 @@ def cmd_create(args) -> int:
         return 1
     ids = load_ids()
     tool_ids = {}
-    for name, c in tool_configs().items():
+    secret_ids = ensure_secrets()
+    for name, c in tool_configs(secret_ids).items():
         tid = find_tool(c)
         if tid:
             request("PATCH", f"/v1/convai/tools/{tid}", body={"tool_config": c})
@@ -179,11 +219,14 @@ def cmd_create(args) -> int:
     return 0
 
 
+TOOLS_WITH_NUMBERS = {"get_seller_morning_line", "get_seller_orders", "create_draft_shop"}
+
+
 def check_run(name: str, scen: dict, run: dict) -> dict[str, bool]:
     tool_text, said, heard, called_first, saw_tool = "", "", "", True, False
     for t in run.get("agent_responses") or []:
         for tc in t.get("tool_calls") or []:
-            saw_tool |= tc.get("tool_name") == "get_seller_morning_line"
+            saw_tool |= tc.get("tool_name") in TOOLS_WITH_NUMBERS
         for tr in t.get("tool_results") or []:
             tool_text += json.dumps(tr, ensure_ascii=False)
         msg = t.get("message") or ""
@@ -215,7 +258,7 @@ def cmd_test(args) -> int:
         body = {"type": "simulation", "name": f"silah-seller {n}", "simulation_scenario": s["caller"],
                 "simulation_max_turns": 14, "success_conditions": s["success"],
                 "conversation_initiation_source": "twilio",
-                "dynamic_variables": {"seller_code": "S-00", "session": "seller"},
+                "dynamic_variables": {"seller_code": "S-00", "call_purpose": s.get("call_purpose", "orders")},
                 "tool_mock_config": {"mocking_strategy": "selected", "mocked_tool_ids": []}}
         listing = request("GET", "/v1/convai/agent-testing", params={"search": body["name"], "page_size": 50})
         found = [t["id"] for t in listing.get("tests", []) if t.get("name") == body["name"]]

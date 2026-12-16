@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -92,3 +93,56 @@ def seller_for_token(token: str | None) -> str | None:
         if len(stored) == 32 and hmac.compare_digest(stored.encode(), token.encode()) and found is None:
             found = code
     return found
+
+
+# ---------- The phone line and Silah Runners (plan/PHONE-FIRST-SELLER.md WP-P3, WP-P5) ----------
+# Optional keys on a seller: "phone" (E.164, for Silah's call to her; used only by server/calls.py to place
+# that call), "call_time" ("HH:MM", UAE time, the daily call she chose), "runner" (the runner code who set
+# her up and carries her orders). A top-level "runners" map: runner code R-nn -> {"token", "status"}.
+# A runner's name and number are kept, if at all, only here, never in the repository.
+
+RUNNER_CODE = re.compile(r"^R-\d\d$")
+
+
+def call_number_for(seller_code: str) -> str | None:
+    seller = _registry().get("sellers", {}).get(seller_code)
+    return seller.get("phone") if seller else None
+
+
+def call_time_for(seller_code: str) -> str | None:
+    seller = _registry().get("sellers", {}).get(seller_code)
+    return seller.get("call_time") if seller else None
+
+
+def runner_for_seller(seller_code: str) -> str | None:
+    seller = _registry().get("sellers", {}).get(seller_code) or {}
+    code = seller.get("runner")
+    if not isinstance(code, str) or not RUNNER_CODE.match(code):
+        return None
+    entry = _registry().get("runners", {}).get(code) or {}
+    return code if entry.get("status", "open") == "open" else None
+
+
+def stickers_for(seller_code: str) -> list[str]:
+    return sorted(n for n, code in _registry().get("stickers", {}).items() if code == seller_code)
+
+
+def runner_for_token(token: str | None) -> str | None:
+    """The runner code whose page token this is, compared in constant time; closed runners have no page."""
+    import hmac
+
+    if not token or len(token) != 32 or not token.isalnum():
+        return None
+    found = None
+    for code, entry in sorted(_registry().get("runners", {}).items()):
+        stored = str((entry or {}).get("token") or "")
+        if len(stored) == 32 and hmac.compare_digest(stored.encode(), token.encode()) and found is None:
+            if RUNNER_CODE.match(code) and (entry or {}).get("status", "open") == "open":
+                found = code
+    return found
+
+
+def market_for(seller_code: str) -> dict | None:
+    """Where she sells, if the team noted it in the registry when she agreed to join ({name_ar, name_en, town})."""
+    market = (_registry().get("sellers", {}).get(seller_code) or {}).get("market")
+    return market if isinstance(market, dict) else None

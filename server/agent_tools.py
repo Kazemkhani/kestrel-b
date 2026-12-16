@@ -1,0 +1,212 @@
+"""The Silah seller line's server tools (plan/PHONE-FIRST-SELLER.md WP-P1 and WP-P3).
+
+The ElevenLabs agent (m3/elevenlabs/silah-seller-line/) calls these as webhooks during a call:
+
+  POST /api/agent/tools/create_draft_shop   her words and the agent's pointers into them -> a draft shop,
+                                             through onboard.pipeline (same checks, same read-back)
+  POST /api/agent/tools/publish_shop        only with her yes and the hash of the read-back she heard
+  GET  /api/agent/tools/get_seller_orders   her waiting requests, with the sentence to say for each
+  POST /api/agent/tools/set_order_status    her answer for one request: accepted, changed or declined
+  GET  /api/agent/tools/get_seller_morning_line   her morning line (m3/AGENT.md section 4)
+
+Every tool needs the header X-Silah-Agent-Key equal to SILAH_AGENT_TOOL_KEY (a workspace secret in
+ElevenLabs, never in the repository). With no key set the tools are off (503), so nothing answers by
+accident. The seller code comes from the call's dynamic variable, set when the call is started for her.
+Nothing here logs a value: no words, no number, no name.
+"""
+
+from __future__ import annotations
+
+import hmac
+import json
+import os
+import re
+import tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from server import catalogue, private_store, registry
+
+ROOT = Path(__file__).resolve().parent.parent
+UAE = timezone(timedelta(hours=4))
+HEADER = "x-silah-agent-key"
+CONTACTS = ("whatsapp", "silah_call")
+STALL_KINDS = ("dates", "food", "craft", "other")
+SAY_LANGS = ("ar", "en")
+SELLER_CODE = re.compile(r"^S-\d\d$")
+DEFAULT_MARKET = {"name_ar": "الظفرة", "name_en": "Al Dhafra", "town": ""}
+
+
+class ToolError(Exception):
+    def __init__(self, status: int, error: str):
+        super().__init__(error)
+        self.status = status
+        self.error = error
+
+
+def check_key(given: str | None) -> None:
+    expected = os.environ.get("SILAH_AGENT_TOOL_KEY") or ""
+    if len(expected) < 24:
+        raise ToolError(503, "the seller line's tools are not switched on")
+    if not given or not hmac.compare_digest(expected.encode(), given.encode()):
+        raise ToolError(401, "not allowed")
+
+
+def _seller(code: str | None) -> str:
+    if not isinstance(code, str) or not SELLER_CODE.match(code):
+        raise ToolError(400, "seller must look like S-01")
+    return code
+
+
+def _lang(lang: str | None) -> str:
+    return lang if lang in SAY_LANGS else "ar"
+
+
+def _now_iso() -> str:
+    return datetime.now(UAE).replace(microsecond=0).isoformat()
+
+
+def _today() -> str:
+    return datetime.now(UAE).date().isoformat()
+
+
+# ---------- WP-P1: a shop from one call ----------
+
+class _SafeModels:
+    """The language models behind the pipeline. Only translation is used on the phone path (the agent
+    already pointed at her words); a translation failure leaves the shop in Arabic with a flag."""
+
+    stt_model = "phone call (ElevenLabs agent, Silah seller line)"
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.text_model = getattr(inner, "text_model", "stub")
+
+    def transcribe(self, *_):  # never used on the phone path
+        raise RuntimeError("no audio on the phone path")
+
+    def structure(self, *_):
+        raise RuntimeError("the agent structures the call")
+
+    def translate(self, fields: dict) -> dict:
+        try:
+            return self.inner.translate(fields) or {}
+        except Exception:  # noqa: BLE001 - the shop stays in Arabic; the flag says why
+            return {}
+
+
+def live_models():
+    from onboard import providers
+
+    return providers.Live()
+
+
+MODELS = {"factory": live_models}  # tests replace the factory with a stub
+
+
+def _quote(x) -> str | None:
+    return x.strip()[:200] if isinstance(x, str) and x.strip() else None
+
+
+def create_draft_shop(body: dict) -> dict:
+    from onboard import pipeline
+
+    seller = _seller(body.get("seller_code"))
+    if seller == "S-00" and body.get("stand_in") is not True:
+        raise ToolError(400, "S-00 is the stand-in seller: pass stand_in true")
+    contact = body.get("contact")
+    if contact not in CONTACTS:
+        raise ToolError(400, "contact must be whatsapp or silah_call")
+    stall_kind = body.get("stall_kind") if body.get("stall_kind") in STALL_KINDS else "other"
+    products = body.get("products")
+    if not isinstance(products, list) or not products:
+        raise ToolError(400, "products must list what she sells")
+    raw = {
+        "stall_name_quote": _quote(body.get("stall_name_quote")),
+        "description_ar": _quote(body.get("description_quote")),
+        "delivery_quote": _quote(body.get("delivery_quote")),
+        "products": [
+            {"name_quote": _quote(p.get("name_quote")), "unit_quote": _quote(p.get("unit_quote")),
+             "price_quote": _quote(p.get("price_quote")), "slug": _quote(p.get("slug_en"))}
+            for p in products[:pipeline.MAX_PRODUCTS] if isinstance(p, dict)
+        ],
+    }
+    market = registry.market_for(seller) or DEFAULT_MARKET
+    try:
+        with tempfile.TemporaryDirectory(prefix="silah-call-") as work:
+            draft = pipeline.make_draft_from_call(
+                seller_code=seller, words_ar=str(body.get("words_ar") or "")[:4000], raw=raw,
+                models=_SafeModels(MODELS["factory"]()), market=market, stall_kind=stall_kind, date=_today(),
+                work_dir=Path(work), standin=body.get("stand_in") is True, order_via=contact,
+            )
+    except pipeline.OnboardError as exc:
+        raise ToolError(422, str(exc)) from None
+    private_store.put(f"drafts/{seller}.json", {"draft": draft, "stored_at": _now_iso()})
+    lang = _lang(body.get("lang"))
+    ask = [p["names"].get(lang) or p["names"]["ar"] for p in draft["products"] if p["price"]["value"] is None]
+    return {
+        "tool": "create_draft_shop", "ok": True, "seller": seller,
+        "read_back": draft["read_back_ar"] if lang == "ar" else draft["read_back_en"],
+        "read_back_sha256": draft["read_back_sha256"],
+        "products_heard": len(draft["products"]),
+        "ask_price_for": ask,
+        "languages": draft["languages"],
+        "next": "Read read_back to her word for word. Publish only if she says yes, passing read_back_sha256.",
+    }
+
+
+def publish_shop(body: dict) -> dict:
+    from onboard import pipeline
+
+    seller = _seller(body.get("seller_code"))
+    if body.get("seller_said_yes") is not True:
+        raise ToolError(400, "publish only after she says yes to the read-back")
+    stored = private_store.get(f"drafts/{seller}.json")
+    if not stored:
+        raise ToolError(404, "no draft for this seller: make the draft first")
+    draft = stored["draft"]
+    try:
+        with tempfile.TemporaryDirectory(prefix="silah-call-") as work:
+            (Path(work) / "media").mkdir()  # a call keeps no audio and no photo
+            entry = pipeline.publish(draft, approve=True, sha=str(body.get("read_back_sha256") or ""),
+                                     private_dir=private_store.local_root(), work_dir=Path(work))
+    except pipeline.NotApproved:
+        raise ToolError(409, "this is not the draft she heard: make the read-back again") from None
+    catalogue._cache.pop(seller, None)
+    private_store.delete(f"drafts/{seller}.json")
+    stickers = registry.stickers_for(seller)
+    return {
+        "tool": "publish_shop", "ok": True, "seller": seller,
+        "shop_pages": [f"/s/{n}" for n in stickers],
+        "languages": entry["languages"],
+        "order_via": entry.get("order_via"),
+        "say_this_ar": "تم. صفحة دكانك صارت على الإنترنت." if stickers else "تم. فريق صلة يربط ملصقاتك بصفحتك قريبا.",
+        "say_this_en": "Done. Your shop page is online." if stickers else "Done. The Silah team will tie your stickers to your page soon.",
+    }
+
+
+# ---------- m3/AGENT.md section 4: the morning line, read only ----------
+
+def get_seller_morning_line(seller: str | None, lang: str | None) -> dict:
+    seller = _seller(seller)
+    lang = _lang(lang)
+    if seller != "S-00":  # a caller cannot prove who she is: only the stand-in's line is read (m3/AGENT.md)
+        raise ToolError(404, "no morning line for this seller today")
+    folder = ROOT / "data" / "morning" / seller
+    files = sorted(folder.glob("*.json")) if folder.is_dir() else []
+    if not files:
+        raise ToolError(404, "no morning line for this seller today")
+    line = json.loads(files[-1].read_text(encoding="utf-8"))
+    counts = line.get("counts_used") or {}
+    taps = counts.get("order_taps")
+    return {"tool": "get_seller_morning_line", "ok": True, "seller": seller, "date": line.get("date"),
+            "stand_in": True, "order_taps": taps.get("value") if isinstance(taps, dict) else taps,
+            "say_this": line.get("text_ar") if lang == "ar" else line.get("text_en"),
+            "label": "STAND-IN DATA, NOT A RESULT"}
+
+
+SAFE_ERROR = re.compile(r"[^\w\s:,.()'-]")
+
+
+def error_body(tool: str, exc: ToolError) -> dict:
+    return {"tool": tool, "ok": False, "error": SAFE_ERROR.sub("", exc.error)[:200]}

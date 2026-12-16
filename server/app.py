@@ -28,7 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 import shipping
-from server import catalogue, events, home, live, order, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
+from server import agent_tools, catalogue, events, home, live, order, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
 from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -199,7 +199,7 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
     if n != "000":
-        return real_tap(request, n, p, vid)
+        return real_tap(request, n, p, vid, lang)
     seller = catalogue.standin_seller()
     product = next((x for x in seller["products"] if x["product_id"] == p), None)
     if product is None:
@@ -235,7 +235,7 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None)
 WHATSAPP_DIGITS = re.compile(r"^[1-9][0-9]{7,14}$")
 
 
-def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None) -> Response:
+def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang: str | None = None) -> Response:
     """A real sticker's tap: count it, write the tap event, and send the visitor to the seller's own WhatsApp
     with the Arabic order text and its code. The number appears only in this redirect (docs/CONTRACT.md 6)."""
     try:
@@ -398,6 +398,53 @@ def media(code: str, name: str) -> Response:
     if body is None:
         return Response(status_code=404)
     return Response(body, media_type=MEDIA_TYPES[name.rsplit(".", 1)[1]], headers={"Cache-Control": "private, max-age=300"})
+
+
+# ---------- Phone-first Silah (plan/PHONE-FIRST-SELLER.md WP-P1 to WP-P5) ----------
+
+
+async def read_form_or_json(request: Request, limit: int = 4096) -> tuple[dict, bool]:
+    raw = (await request.body())[:limit]
+    if "application/json" in (request.headers.get("content-type") or ""):
+        try:
+            data = json.loads(raw.decode("utf-8", "replace") or "{}")
+        except ValueError:
+            data = {}
+        return (data if isinstance(data, dict) else {}), True
+    return {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace")).items()}, False
+
+
+def _tool(name: str, request: Request, run) -> JSONResponse:
+    try:
+        agent_tools.check_key(request.headers.get(agent_tools.HEADER))
+        return JSONResponse(run(), headers=PRIVATE_HEADERS)
+    except agent_tools.ToolError as exc:
+        return JSONResponse(agent_tools.error_body(name, exc), exc.status, headers=PRIVATE_HEADERS)
+    except (registry.RegistryUnavailable, private_store.StoreUnavailable):
+        return JSONResponse({"tool": name, "ok": False, "error": "Silah cannot reach its records right now"}, 503,
+                            headers=PRIVATE_HEADERS)
+
+
+async def _json(request: Request) -> dict:
+    data, _ = await read_form_or_json(request, 16384)
+    return data
+
+
+@app.post("/api/agent/tools/create_draft_shop")
+async def tool_create_draft_shop(request: Request) -> JSONResponse:
+    body = await _json(request)
+    return _tool("create_draft_shop", request, lambda: agent_tools.create_draft_shop(body))
+
+
+@app.post("/api/agent/tools/publish_shop")
+async def tool_publish_shop(request: Request) -> JSONResponse:
+    body = await _json(request)
+    return _tool("publish_shop", request, lambda: agent_tools.publish_shop(body))
+
+
+@app.get("/api/agent/tools/get_seller_morning_line")
+def tool_get_seller_morning_line(request: Request, seller: str | None = None, lang: str | None = None) -> JSONResponse:
+    return _tool("get_seller_morning_line", request, lambda: agent_tools.get_seller_morning_line(seller, lang))
 
 
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")

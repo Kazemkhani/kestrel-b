@@ -18,7 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STANDIN = ROOT / "fixtures" / "bundle" / "sellers" / "S-00.json"
 DATA_SELLERS = ROOT / "data" / "sellers"
-PRIVATE = ROOT / "private"  # on a laptop the live catalogue is PRIVATE/catalogue/ (gitignored)
+# On a laptop the live catalogue is PRIVATE/catalogue/ (gitignored); SILAH_PRIVATE_DIR moves it (screenshots).
+PRIVATE = Path(os.environ.get("SILAH_PRIVATE_DIR") or ROOT / "private")
 SELLER_CODE = re.compile(r"^S-\d\d$")
 TTL_SECONDS = 60
 
