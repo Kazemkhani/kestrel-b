@@ -221,7 +221,7 @@ def get_seller_orders(token: str | None, lang: str | None) -> dict:
 
     seller = _caller(token, ("orders", "morning"))
     lang = _lang(lang)
-    waiting = orders.waiting_for(seller)
+    waiting = orders.waiting_for(seller, limit=orders.READ_MAX)
     items = [{"order_code": o["order_code"], "quantity": o["quantity"],
               "product": (o.get("product_names") or {}).get(lang) or o["product_id"],
               "say_this": say_order(o, lang, i)} for i, o in enumerate(waiting, start=1)]

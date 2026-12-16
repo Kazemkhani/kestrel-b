@@ -108,7 +108,40 @@ def not_counted() -> dict[str, dict[str, int]]:
 
 
 def reset() -> None:
+    reset_orders()
     _signed.reset()
     _unsigned.reset()
     _signed_stickers.reset()
     _not_counted.clear()
+
+
+# ---------- Buyers' requests on "call me through Silah" shops (plan/PHONE-FIRST-SELLER.md WP-P2) ----------
+# A request is refused (never stored) over a limit; unlike a tap it needs a signed, aged visitor cookie.
+ORDER_VISITOR_PER_MINUTE = 3
+ORDER_VISITOR_PER_DAY = 10
+ORDER_SELLER_PER_HOUR = 60
+
+_order_minute = Limiter(ORDER_VISITOR_PER_MINUTE, window=60.0, max_keys=10_000)
+_order_day = Limiter(ORDER_VISITOR_PER_DAY, window=86_400.0, max_keys=10_000)
+_order_seller = Limiter(ORDER_SELLER_PER_HOUR, window=3_600.0, max_keys=200)
+
+
+def count_order(seller_code: str, visitor_id: str | None) -> str | None:
+    """None if this request may be stored, else the reason it may not: no_visitor, visitor_limit,
+    seller_limit. The seller's ceiling is checked first, so a full ceiling never spends a visitor's quota."""
+    if visitor_id is None:
+        return "no_visitor"
+    if not _order_seller.has_room(seller_code):
+        return "seller_limit"
+    if not (_order_minute.has_room(visitor_id) and _order_day.has_room(visitor_id)):
+        return "visitor_limit"
+    _order_minute.allow(visitor_id)
+    _order_day.allow(visitor_id)
+    _order_seller.allow(seller_code)
+    return None
+
+
+def reset_orders() -> None:
+    _order_minute.reset()
+    _order_day.reset()
+    _order_seller.reset()

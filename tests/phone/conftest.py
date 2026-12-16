@@ -8,7 +8,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from server import agent_tools, call_token, catalogue, order, ratelimit, registry
+from server import agent_tools, call_token, catalogue, order, ratelimit, registry, visitor
 from server.app import app
 
 KEY = "k" * 32
@@ -61,6 +61,7 @@ def phone(tmp_path, monkeypatch):
     monkeypatch.delenv("SILAH_PRIVATE_DIR", raising=False)
     monkeypatch.setattr(catalogue, "PRIVATE", tmp_path / "private")
     monkeypatch.setitem(agent_tools.MODELS, "factory", StubModels)
+    monkeypatch.setattr(visitor, "MIN_AGE_SECONDS", 0)  # a request needs an aged cookie; tests age it at once
     registry.clear_cache()
     ratelimit.reset()
     order.clear_recent()

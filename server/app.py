@@ -421,7 +421,7 @@ def call_me_tap(request: Request, n: str, seller: dict, product: dict, aged_vid:
                      visitor=visitor.verify(request.cookies.get(visitor.COOKIE)), fixture=fixture,
                      team_device=is_team(request))
     html = phone_pages.render_form(seller, n, product["product_id"], code, shop.pick_lang(lang))
-    return HTMLResponse(html, headers=PRIVATE_HEADERS)
+    return with_visitor_cookie(HTMLResponse(html, headers=PRIVATE_HEADERS), request)
 
 
 def order_status_page(code: str, lang: str | None) -> HTMLResponse:
@@ -471,20 +471,25 @@ async def create_order(request: Request) -> Response:
     except ValueError:
         quantity = 0
     consent = form.get("consent") in ("yes", "on", True, "true")
+    vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # signed and at least 30 seconds old
     try:
         if product is None:
             raise orders.OrderError("bad_code")
+        limited = ratelimit.count_order(seller["seller_code"], vid)
+        if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored
+            raise orders.OrderError("wait" if limited == "no_visitor" else "busy")
         try:
             record = orders.create(code=code, seller_code=seller["seller_code"], sticker=sticker, product=product,
                                    quantity=quantity, name=str(form.get("name") or ""), phone=str(form.get("phone") or ""),
-                                   deliver_to=str(form.get("deliver_to") or ""), consent=consent, fixture=fixture)
+                                   deliver_to=str(form.get("deliver_to") or ""), consent=consent, fixture=fixture,
+                                   visitor=vid)
         except orders.OrderError as exc:
             if exc.reason != "bad_code" or product is None:
                 raise
             record = orders.create(code=order.make_order_code(seller["seller_code"]), seller_code=seller["seller_code"],
                                    sticker=sticker, product=product, quantity=quantity, name=str(form.get("name") or ""),
                                    phone=str(form.get("phone") or ""), deliver_to=str(form.get("deliver_to") or ""),
-                                   consent=consent, fixture=fixture)
+                                   consent=consent, fixture=fixture, visitor=vid)
     except orders.OrderError as exc:
         if as_json:
             return JSONResponse({"ok": False, "error": exc.reason}, 400, headers=PRIVATE_HEADERS)

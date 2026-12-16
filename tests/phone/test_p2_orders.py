@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from server import events, orders, private_store
+from server import events, orders, private_store, ratelimit, visitor
 
 from tests.phone.conftest import publish_call_shop, place_request
 
@@ -48,6 +48,7 @@ def test_the_buyer_details_are_kept_apart_and_never_in_the_repository(phone, tmp
 
 def test_json_requests_are_answered_with_the_code(phone):
     publish_call_shop(phone)
+    phone.get("/o/091?p=date-syrup")  # the tap gives the browser its signed visitor cookie
     r = phone.post("/api/orders", json={"sticker": "091", "p": "date-syrup", "quantity": 2, "name": "A Buyer",
                                         "phone": LOCAL_TEST, "deliver_to": "ghayathi", "consent": True})
     assert r.status_code == 201 and r.json()["status"] == "waiting"
@@ -106,3 +107,57 @@ def test_the_form_and_the_order_page_speak_seven_languages(phone):
         assert form.status_code == 200 and status.status_code == 200
         assert f'lang="{lang}"' in status.text
     assert 'dir="rtl"' in phone.get(f"/o/{code}?lang=ar").text
+
+
+
+# ---------- the second security review: one client cannot fill a seller's queue ----------
+
+def test_no_visitor_cookie_no_request(phone):
+    publish_call_shop(phone)
+    page = phone.get("/o/091?p=khalas")
+    phone.cookies.clear()
+    import re
+
+    code = re.search(r'name="order_code" value="([^"]+)"', page.text).group(1)
+    r = phone.post("/api/orders", data={"order_code": code, "sticker": "091", "p": "khalas", "quantity": "1",
+                                        "name": "A Buyer", "phone": "+15550000009", "deliver_to": "liwa",
+                                        "consent": "yes", "lang": "en"})
+    assert r.status_code == 400 and orders.get(code) is None and "wait a moment" in r.text
+
+
+def test_a_fresh_cookie_cannot_send_a_request(phone, monkeypatch):
+    publish_call_shop(phone)
+    monkeypatch.setattr(visitor, "MIN_AGE_SECONDS", 30)
+    code, r = place_request(phone)
+    assert r.status_code == 400 and orders.get(code) is None
+
+
+def test_over_the_per_visitor_limit_a_request_is_refused(phone):
+    publish_call_shop(phone)
+    sent = [place_request(phone, quantity=1)[1].status_code for _ in range(4)]
+    assert sent[:3] == [303, 303, 303] and sent[3] == 400
+    assert len(orders.waiting_for("S-91")) == 3
+
+
+def test_one_visitor_cannot_fill_a_sellers_queue(phone):
+    publish_call_shop(phone)
+    for _ in range(3):
+        assert place_request(phone, quantity=1)[1].status_code == 303
+    ratelimit.reset_orders()  # past the minute: the waiting cap still holds
+    code, r = place_request(phone, quantity=1)
+    assert r.status_code == 400 and "3 orders waiting" in r.text and orders.get(code) is None
+    phone.cookies.clear()  # another buyer is not locked out
+    code, r = place_request(phone, quantity=1)
+    assert r.status_code == 303 and orders.get(code)["status"] == "waiting"
+
+
+def test_the_call_reads_at_most_ten_requests_each_visitors_newest_first(phone, monkeypatch):
+    publish_call_shop(phone)
+    monkeypatch.setattr(orders, "MAX_WAITING_PER_VISITOR", 50)
+    monkeypatch.setattr(ratelimit._order_minute, "limit", 100)
+    monkeypatch.setattr(ratelimit._order_day, "limit", 100)
+    flood = [place_request(phone, quantity=1)[0] for _ in range(12)]
+    phone.cookies.clear()
+    other = place_request(phone, quantity=2)[0]
+    picked = [o["order_code"] for o in orders.waiting_for("S-91", limit=orders.READ_MAX)]
+    assert len(picked) == 10 and other in picked and flood[-1] in picked and flood[0] not in picked

@@ -28,6 +28,7 @@ clock = lambda: datetime.now(UAE)  # noqa: E731 - replaced in tests
 KEEP_BUYER_DAYS = 30
 MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
+MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
 ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
 SELLER_CODE = re.compile(r"^S-\d\d$")
 RUNNER_CODE = re.compile(r"^R-\d\d$")
@@ -113,7 +114,7 @@ def _step(record: dict, step: str, by: str) -> None:
 
 
 def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity: int, name: str, phone: str,
-           deliver_to: str, consent: bool, fixture: bool) -> dict:
+           deliver_to: str, consent: bool, fixture: bool, visitor: str | None = None) -> dict:
     """Store a buyer's request as `waiting`. Raises OrderError with a reason the form can show."""
     if not ORDER_CODE.match(code or "") or not code.startswith(seller_code.replace("-", "") + "-"):
         raise OrderError("bad_code")
@@ -131,7 +132,11 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         raise OrderError("deliver_to")
     if get(code) is not None:
         raise OrderError("bad_code")
+    if not visitor:
+        raise OrderError("wait")
     waiting = [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+    if sum(1 for o in waiting if o.get("visitor") == visitor) >= MAX_WAITING_PER_VISITOR:
+        raise OrderError("too_many")
     if len(waiting) >= MAX_WAITING_PER_SELLER:
         raise OrderError("busy")
     at = now_iso()
@@ -156,6 +161,7 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         "picked_up_at": None,
         "handed_over_at": None,
         "fixture": bool(fixture),
+        "visitor": visitor,  # the signed cookie's random id (docs/CONTRACT.md section 5), never a person's detail
         "history": [],
     }
     _step(record, "waiting", "buyer")
@@ -167,8 +173,24 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
     return record
 
 
-def waiting_for(seller_code: str) -> list[dict]:
-    return [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+READ_MAX = 10  # a call reads at most this many requests
+
+
+def waiting_for(seller_code: str, limit: int | None = None) -> list[dict]:
+    """Her waiting requests. With a limit: each visitor's newest first, then each visitor's next, so many
+    requests from one visitor cannot push everyone else's out of her call; then oldest first to read."""
+    waiting = [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+    if limit is None:
+        return waiting
+    by_visitor: dict = {}
+    for o in sorted(waiting, key=lambda r: (r["created_at"], r.get("seq", 0)), reverse=True):
+        by_visitor.setdefault(o.get("visitor"), []).append(o)
+    picked, rank = [], 0
+    while len(picked) < limit and any(len(v) > rank for v in by_visitor.values()):
+        round_ = [v[rank] for v in by_visitor.values() if len(v) > rank]
+        picked += sorted(round_, key=lambda r: (r["created_at"], r.get("seq", 0)), reverse=True)
+        rank += 1
+    return sorted(picked[:limit], key=lambda r: (r["created_at"], r.get("seq", 0)))
 
 
 def answer(*, seller_code: str, code: str, status: str, quantity: int | None = None,
