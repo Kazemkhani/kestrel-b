@@ -190,6 +190,82 @@ def publish_shop(body: dict) -> dict:
     }
 
 
+# ---------- WP-P3: her requests, and her answers ----------
+
+AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+def _num(value, lang: str) -> str:
+    text = f"{value:g}" if isinstance(value, float) else str(value)
+    return text.translate(AR_DIGITS) if lang == "ar" else text
+
+
+def say_order(o: dict, lang: str, index: int) -> str:
+    name = (o.get("product_names") or {}).get(lang) or (o.get("product_names") or {}).get("ar") or o["product_id"]
+    unit = (o.get("unit_label") or {}).get(lang) or ""
+    price = o.get("price_value")
+    code = o["order_code"].split("-", 1)[1]
+    spelled = " ".join(code)
+    if lang == "ar":
+        return (f"الطلب {_num(index, 'ar')}: {_num(o['quantity'], 'ar')} من {name}"
+                + (f"، {unit}" if unit else "")
+                + (f"، السعر {_num(price, 'ar')} درهم للواحد" if price is not None else "")
+                + f". رمز الطلب {spelled}. تقدرين عليه؟")
+    return (f"Request {index}: {o['quantity']} of {name}" + (f", {unit}" if unit else "")
+            + (f", {price:g} dirhams each" if price is not None else "")
+            + f". Order code {spelled}. Can you do it?")
+
+
+def get_seller_orders(token: str | None, lang: str | None) -> dict:
+    from server import orders
+
+    seller = _caller(token, ("orders", "morning"))
+    lang = _lang(lang)
+    waiting = orders.waiting_for(seller)
+    items = [{"order_code": o["order_code"], "quantity": o["quantity"],
+              "product": (o.get("product_names") or {}).get(lang) or o["product_id"],
+              "say_this": say_order(o, lang, i)} for i, o in enumerate(waiting, start=1)]
+    if lang == "ar":
+        head = f"عندك {_num(len(items), 'ar')} طلبات جديدة تنتظر جوابك." if items else "ما عندك طلبات جديدة اليوم."
+    else:
+        head = f"You have {len(items)} new requests waiting for your answer." if items else "You have no new requests today."
+    return {"tool": "get_seller_orders", "ok": True, "seller": seller, "count": len(items), "say_first": head,
+            "orders": items,
+            "rule": "Read each request, then ask her. Only her own yes may be passed as accepted."}
+
+
+def set_order_status(body: dict) -> dict:
+    from server import orders
+
+    seller = _caller(body.get("call_token"), ("orders", "morning"))
+    status = body.get("status")
+    if status not in orders.ANSWERS:
+        raise ToolError(400, "status must be accepted, changed or declined")
+    if status in ("accepted", "changed") and body.get("she_said_yes") is not True:
+        raise ToolError(400, "accepted or changed needs her own yes (she_said_yes true)")
+    quantity = body.get("quantity")
+    if isinstance(quantity, str) and quantity.isdigit():
+        quantity = int(quantity)
+    runner_wanted = body.get("runner_wanted") is True
+    runner = registry.runner_for_seller(seller) if runner_wanted else None
+    try:
+        record = orders.answer(seller_code=seller, code=str(body.get("order_code") or ""), status=status,
+                               quantity=quantity if isinstance(quantity, int) else None,
+                               runner_wanted=runner_wanted, pickup_note=body.get("pickup_note"), runner=runner)
+    except orders.OrderError as exc:
+        raise ToolError(409 if exc.reason == "already_answered" else 400 if exc.reason != "not_found" else 404,
+                        exc.reason) from None
+    if status == "declined":
+        say_ar, say_en = "تمام، نبلغ المشتري بلطف.", "All right, we will tell the buyer politely."
+    elif record.get("runner"):
+        say_ar, say_en = "تمام، سجلنا موافقتك، وواحد من شباب صلة يمر ياخذ الطلب.", "Noted. A Silah Runner will come to collect it."
+    else:
+        say_ar, say_en = "تمام، سجلنا موافقتك ونبلغ المشتري.", "Noted. We will tell the buyer."
+    return {"tool": "set_order_status", "ok": True, "order_code": record["order_code"], "status": record["status"],
+            "quantity_accepted": record["quantity_accepted"], "runner_assigned": record.get("runner") is not None,
+            "say_this_ar": say_ar, "say_this_en": say_en}
+
+
 # ---------- m3/AGENT.md section 4: the morning line, read only ----------
 
 def get_seller_morning_line(token: str | None, lang: str | None) -> dict:

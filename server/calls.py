@@ -1,0 +1,140 @@
+"""The seller's Silah call (plan/PHONE-FIRST-SELLER.md WP-P3): who is due a call, and placing one.
+
+A seller with requests waiting is due a call
+- within the hour after a new request (the newest waiting request is newer than her last call), or
+- at the daily time she chose (registry "call_time", UAE time), once a day, if anything is waiting;
+never more than MAX_CALLS_A_DAY calls a day, and never twice within MIN_GAP_MINUTES.
+
+  python -m server.calls due                         # who is due now: seller codes only, never a number
+  python -m server.calls place --seller S-01         # prints what it would send; sends NOTHING
+  python -m server.calls place --seller S-01 --yes   # places ONE call (costs money: needs Amir's yes)
+
+GET /api/agent/calls/due (with the agent key) answers the same list for a scheduler. Placing a call is only
+ever this command with --yes and SILAH_CALLS_LIVE=1: the outbound request goes to ElevenLabs
+(/v1/convai/twilio/outbound-call, as the Saqi line's phone/call.py does) with her seller code and the call's
+purpose as dynamic variables. Her number is read from the private registry for that one request, and is
+never printed, logged or written anywhere. Each call is noted (time only) in calls/<seller>.json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+from server import call_token, orders, private_store, registry
+
+UAE = timezone(timedelta(hours=4))
+MAX_CALLS_A_DAY = 3
+MIN_GAP_MINUTES = 45
+NEW_REQUEST_WINDOW = timedelta(hours=1)
+API = "https://api.elevenlabs.io/v1/convai/twilio/outbound-call"
+
+
+def _log(seller: str) -> dict:
+    return private_store.get(f"calls/{seller}.json") or {"seller_code": seller, "calls": []}
+
+
+def due(now: datetime | None = None) -> list[dict]:
+    """[{seller_code, reason, waiting}] for every seller due a call now. Reason: new_request or daily."""
+    now = (now or datetime.now(UAE)).astimezone(UAE)
+    by_seller: dict[str, list[dict]] = {}
+    for o in orders.all_orders():
+        if o["status"] == "waiting":
+            by_seller.setdefault(o["seller_code"], []).append(o)
+    out = []
+    for seller, waiting in sorted(by_seller.items()):
+        calls = [datetime.fromisoformat(c) for c in _log(seller)["calls"]]
+        today = [c for c in calls if c.date() == now.date()]
+        last = max(calls) if calls else None
+        if len(today) >= MAX_CALLS_A_DAY or (last and now - last < timedelta(minutes=MIN_GAP_MINUTES)):
+            continue
+        newest = max(datetime.fromisoformat(o["created_at"]) for o in waiting)
+        reason = None
+        if now - newest <= NEW_REQUEST_WINDOW and (last is None or newest > last):
+            reason = "new_request"
+        else:
+            hhmm = registry.call_time_for(seller)
+            if hhmm and len(hhmm) == 5 and hhmm[2] == ":" and now.strftime("%H:%M") >= hhmm and not today:
+                reason = "daily"
+        if reason:
+            out.append({"seller_code": seller, "reason": reason, "waiting": len(waiting)})
+    return out
+
+
+def note_call(seller: str, now: datetime | None = None) -> None:
+    log = _log(seller)
+    log["calls"] = (log["calls"] + [(now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()])[-50:]
+    private_store.put(f"calls/{seller}.json", log)
+
+
+def request_body(seller: str, number: str, purpose: str = "orders") -> dict:
+    return {
+        "agent_id": os.environ.get("SILAH_AGENT_ID", ""),
+        "agent_phone_number_id": os.environ.get("ELEVENLABS_PHONE_NUMBER_ID", ""),
+        "to_number": number,
+        "conversation_initiation_client_data": {"dynamic_variables": {
+            "seller_code": seller, "call_purpose": purpose, "call_token": call_token.mint(seller, purpose)}},
+    }
+
+
+def send(body: dict) -> dict:  # replaced in tests; the one place a call leaves this service
+    key = os.environ.get("ELEVENLABS_API_KEY", "")
+    req = urllib.request.Request(API, data=json.dumps(body).encode(), method="POST",
+                                 headers={"xi-api-key": key, "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def place(seller: str, *, yes: bool, purpose: str = "orders") -> tuple[bool, str]:
+    """Place one call to her. Returns (sent, message); the message never holds her number."""
+    if not orders.SELLER_CODE.match(seller or ""):
+        return False, "CALL FAIL: --seller must look like S-01"
+    if purpose not in ("orders", "shop", "morning"):
+        return False, "CALL FAIL: purpose must be orders, shop or morning"
+    number = registry.call_number_for(seller)
+    if not number or not orders.PHONE.match(number) or not number.startswith("+"):
+        return False, "CALL FAIL: no number for this seller in the private registry"
+    if not yes or os.environ.get("SILAH_CALLS_LIVE") != "1":
+        return False, f"CALL NOT SENT: would call {seller} ({purpose}); add --yes and SILAH_CALLS_LIVE=1 after Amir's yes"
+    if registry.status_for(seller) != "open":
+        return False, "CALL FAIL: this seller is not open in the registry"
+    for name in ("ELEVENLABS_API_KEY", "SILAH_AGENT_ID", "ELEVENLABS_PHONE_NUMBER_ID", "SILAH_CALL_TOKEN_KEY"):
+        if not os.environ.get(name):
+            return False, f"CALL FAIL: {name} is not set"
+    try:
+        r = send(request_body(seller, number, purpose))
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return False, f"CALL FAIL: {type(exc).__name__}"
+    if r.get("success") is False:
+        return False, "CALL FAIL: ElevenLabs refused the call"
+    note_call(seller)
+    return True, f"CALL OK seller={seller} conversation={r.get('conversation_id')}"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description="Silah's calls to sellers")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("due")
+    p = sub.add_parser("place")
+    p.add_argument("--seller", required=True)
+    p.add_argument("--purpose", default="orders")
+    p.add_argument("--yes", action="store_true", help="Amir agreed, and she agreed to be called")
+    args = ap.parse_args(argv)
+    if args.cmd == "due":
+        rows = due()
+        for row in rows:
+            print(f"{row['seller_code']} {row['reason']} waiting={row['waiting']}")
+        print(f"DUE OK {len(rows)}")
+        return 0
+    sent, message = place(args.seller, yes=args.yes, purpose=args.purpose)
+    print(message)
+    return 0 if sent else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

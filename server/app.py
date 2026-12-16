@@ -28,7 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 import shipping
-from server import agent_tools, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
+from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
 from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -532,9 +532,26 @@ async def tool_publish_shop(request: Request) -> JSONResponse:
     return _tool("publish_shop", request, lambda: agent_tools.publish_shop(body))
 
 
+@app.get("/api/agent/tools/get_seller_orders")
+def tool_get_seller_orders(request: Request, call_token: str | None = None, lang: str | None = None) -> JSONResponse:
+    return _tool("get_seller_orders", request, lambda: agent_tools.get_seller_orders(call_token, lang))
+
+
+@app.post("/api/agent/tools/set_order_status")
+async def tool_set_order_status(request: Request) -> JSONResponse:
+    body = await _json(request)
+    return _tool("set_order_status", request, lambda: agent_tools.set_order_status(body))
+
+
 @app.get("/api/agent/tools/get_seller_morning_line")
 def tool_get_seller_morning_line(request: Request, call_token: str | None = None, lang: str | None = None) -> JSONResponse:
     return _tool("get_seller_morning_line", request, lambda: agent_tools.get_seller_morning_line(call_token, lang))
+
+
+@app.get("/api/agent/calls/due")
+def calls_due(request: Request) -> JSONResponse:
+    """Who is due a Silah call now (WP-P3), for a scheduler: seller codes and reasons, never a number."""
+    return _tool("calls_due", request, lambda: {"ok": True, "due": calls.due()})
 
 
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")
