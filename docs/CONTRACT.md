@@ -179,3 +179,13 @@ A seller with a basic phone can build her shop in one Silah call (`plan/PHONE-FI
 | Wherever funnel counts are shown (evidence card, seller page) | "taps not counted (limit reached): N" |
 | Every product page footer                   | "Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any government body, the festival or the sponsor." |
 
+## 8. Phone-first private records (added 16 December 2026, never in the repository)
+
+In the private store (`server/private_store.py`): `gs://<private bucket>/<name>` in the cloud, `private/<name>` on a laptop (gitignored).
+
+- `orders/<order_code>.json`: one buyer's request on a `silah_call` shop. `status` is `waiting` when sent; only the seller's own yes on her Silah call (`set_order_status` with `she_said_yes: true`) makes it `accepted` or `changed` (`quantity_accepted` fewer than asked); her no makes it `declined`. It is answered once. Also `product_id`, `product_names`, `unit_label`, `price_value`, `quantity`, `deliver_to` (a town key), `runner` (`R-nn` or `null`), `pickup_note`, `picked_up_at`, `handed_over_at`, `history`. No name and no phone number. The buyer's page `/o/<order_code>` reads only this record.
+- `buyers/<order_code>.json`: the buyer's `name`, `phone`, `consent` and `delete_after` (30 days after the request). Deleted by `orders.purge()` on every new request and by `python -m server.orders purge`. Shown only on the runner's page `/r/<token>`, for the orders that runner carries.
+- `calls/<seller_code>.json`: the times Silah called her (`server/calls.py`), nothing else.
+- A request is never a sale and never an event type: its tap is the usual `tap` event (section 5) with the same order code.
+
+The registry (section 6) gains optional keys for this: on a seller, `phone` (E.164, used only to place Silah's call to her), `call_time` (`HH:MM`, the daily call she chose), `market` (`name_ar`, `name_en`, `town`) and `runner` (the runner code who carries her orders); and a top-level `runners` map, runner code `R-nn` to `token` (32 characters, the page `/r/<token>`) and `status`. Tests use the stand-in runner `R-00` and fictional 555 numbers only.

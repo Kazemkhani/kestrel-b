@@ -1,0 +1,275 @@
+"""Orders for sellers without WhatsApp (plan/PHONE-FIRST-SELLER.md WP-P2 to WP-P5).
+
+A buyer on a "call me through Silah" shop sends a request: product, quantity, her name and phone, where it
+should reach her. It is stored with status `waiting`. Only the seller's own yes on her Silah call
+(server/agent_tools.py set_order_status) makes it `accepted` (or `changed`: "only 2"); her no makes it
+`declined`. A tap, a form or a call is never a sale. After her yes, the runner who carries her orders
+(registry "runner") may be assigned; the runner's page records "picked up" and "handed over".
+
+Two private records per request (server/private_store.py, never the repository, never a log):
+- orders/<code>.json   what was asked and every step, with no name and no phone number;
+- buyers/<code>.json   the buyer's name, phone and consent, deleted 30 days after the request (purge()).
+The buyer's page /o/<code> reads only the first. The runner's page reads the second for the orders that
+runner carries, so the runner can call the buyer at the handover.
+"""
+
+from __future__ import annotations
+
+import re
+import time
+import unicodedata
+from datetime import datetime, timedelta, timezone
+
+from server import private_store
+
+UAE = timezone(timedelta(hours=4))
+clock = lambda: datetime.now(UAE)  # noqa: E731 - replaced in tests
+
+KEEP_BUYER_DAYS = 30
+MAX_QUANTITY = 20
+MAX_WAITING_PER_SELLER = 50
+ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
+SELLER_CODE = re.compile(r"^S-\d\d$")
+RUNNER_CODE = re.compile(r"^R-\d\d$")
+STATUSES = ("waiting", "accepted", "changed", "declined")
+ANSWERS = ("accepted", "changed", "declined")
+TOWNS = ("liwa", "madinat_zayed", "ghayathi", "ruwais", "mirfa", "sila", "abu_dhabi", "elsewhere")
+PHONE = re.compile(r"^\+?[0-9]{8,15}$")
+
+
+class OrderError(Exception):
+    """The request cannot be stored or changed; .reason is a short machine word for the page or the tool."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def now_iso() -> str:
+    return clock().astimezone(UAE).replace(microsecond=0).isoformat()
+
+
+def _plain_digits(text: str) -> str:
+    return "".join(str(unicodedata.digit(c)) if unicodedata.digit(c, None) is not None else c for c in text)
+
+
+def clean_phone(raw: str | None) -> str | None:
+    """A phone number as the buyer typed it, in any digits, to +<digits>; a UAE 05 number becomes +9715."""
+    text = re.sub(r"[\s\-().]", "", _plain_digits(raw or ""))
+    if text.startswith("00"):
+        text = "+" + text[2:]
+    if re.fullmatch(r"05[0-9]{8}", text):
+        text = "+971" + text[1:]
+    if not PHONE.match(text):
+        return None
+    return text if text.startswith("+") else "+" + text
+
+
+def clean_name(raw: str | None) -> str | None:
+    name = " ".join((raw or "").split())[:40]
+    if not name or re.search(r"\d{3,}", _plain_digits(name)):
+        return None
+    return name
+
+
+def clean_note(raw: str | None, limit: int = 80) -> str | None:
+    """A short free text (the pickup time she said): no digit runs that could be a phone number."""
+    text = " ".join(_plain_digits(raw or "").split())[:limit]
+    text = re.sub(r"\+?\d[\d\s\-]{6,}\d", "", text).strip()
+    return text or None
+
+
+def _order_name(code: str) -> str:
+    return f"orders/{code}.json"
+
+
+def _buyer_name(code: str) -> str:
+    return f"buyers/{code}.json"
+
+
+def get(code: str) -> dict | None:
+    if not ORDER_CODE.match(code or ""):
+        return None
+    return private_store.get(_order_name(code))
+
+
+def buyer(code: str) -> dict | None:
+    if not ORDER_CODE.match(code or ""):
+        return None
+    return private_store.get(_buyer_name(code))
+
+
+def all_orders() -> list[dict]:
+    out = []
+    for name in private_store.names("orders"):
+        record = private_store.get(name)
+        if record:
+            out.append(record)
+    return sorted(out, key=lambda r: (r["created_at"], r.get("seq", 0)))
+
+
+def _step(record: dict, step: str, by: str) -> None:
+    record.setdefault("history", []).append({"step": step, "at": now_iso(), "by": by})
+
+
+def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity: int, name: str, phone: str,
+           deliver_to: str, consent: bool, fixture: bool) -> dict:
+    """Store a buyer's request as `waiting`. Raises OrderError with a reason the form can show."""
+    if not ORDER_CODE.match(code or "") or not code.startswith(seller_code.replace("-", "") + "-"):
+        raise OrderError("bad_code")
+    if consent is not True:
+        raise OrderError("consent")
+    if not isinstance(quantity, int) or not 1 <= quantity <= MAX_QUANTITY:
+        raise OrderError("quantity")
+    clean = clean_name(name)
+    if clean is None:
+        raise OrderError("name")
+    number = clean_phone(phone)
+    if number is None:
+        raise OrderError("phone")
+    if deliver_to not in TOWNS:
+        raise OrderError("deliver_to")
+    if get(code) is not None:
+        raise OrderError("bad_code")
+    waiting = [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+    if len(waiting) >= MAX_WAITING_PER_SELLER:
+        raise OrderError("busy")
+    at = now_iso()
+    record = {
+        "order_code": code,
+        "seller_code": seller_code,
+        "sticker": sticker,
+        "product_id": product["product_id"],
+        "product_names": product.get("names") or {},
+        "unit_label": product.get("unit_label") or {},
+        "price_value": (product.get("price") or {}).get("value"),
+        "quantity": quantity,
+        "quantity_accepted": None,
+        "deliver_to": deliver_to,
+        "status": "waiting",
+        "created_at": at,
+        "seq": time.time_ns(),  # orders two requests made in the same second
+        "answered_at": None,
+        "runner_wanted": None,
+        "runner": None,
+        "pickup_note": None,
+        "picked_up_at": None,
+        "handed_over_at": None,
+        "fixture": bool(fixture),
+        "history": [],
+    }
+    _step(record, "waiting", "buyer")
+    delete_after = (clock() + timedelta(days=KEEP_BUYER_DAYS)).astimezone(UAE).replace(microsecond=0).isoformat()
+    # The buyer's details first: an order is never stored without the way to reach its buyer.
+    private_store.put(_buyer_name(code), {"order_code": code, "name": clean, "phone": number, "consent": True,
+                                          "consent_at": at, "delete_after": delete_after})
+    private_store.put(_order_name(code), record)
+    return record
+
+
+def waiting_for(seller_code: str) -> list[dict]:
+    return [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+
+
+def answer(*, seller_code: str, code: str, status: str, quantity: int | None = None,
+           runner_wanted: bool | None = None, pickup_note: str | None = None, runner: str | None = None) -> dict:
+    """The seller's answer on her call. Only a waiting request of her own changes, and only once."""
+    record = get(code)
+    if record is None or record["seller_code"] != seller_code:
+        raise OrderError("not_found")
+    if record["status"] != "waiting":
+        raise OrderError("already_answered")
+    if status not in ANSWERS:
+        raise OrderError("status")
+    if status == "changed":
+        if not isinstance(quantity, int) or not 1 <= quantity < record["quantity"]:
+            raise OrderError("quantity")
+        record["quantity_accepted"] = quantity
+    elif status == "accepted":
+        record["quantity_accepted"] = record["quantity"]
+    record["status"] = status
+    record["answered_at"] = now_iso()
+    _step(record, status, "seller_call")
+    if status != "declined":
+        record["runner_wanted"] = bool(runner_wanted)
+        record["pickup_note"] = clean_note(pickup_note)
+        if runner_wanted and runner and RUNNER_CODE.match(runner):
+            record["runner"] = runner
+            _step(record, "runner_assigned", "seller_call")
+    private_store.put(_order_name(code), record)
+    return record
+
+
+RUNNER_STEPS = ("picked_up", "handed_over")
+
+
+def runner_step(*, runner: str, code: str, step: str) -> dict:
+    """A runner's tap on her own pickup: picked up, then handed over. Never anything else."""
+    record = get(code)
+    if record is None or record.get("runner") != runner:
+        raise OrderError("not_found")
+    if record["status"] not in ("accepted", "changed"):
+        raise OrderError("not_accepted")
+    if step == "picked_up":
+        if record["picked_up_at"]:
+            raise OrderError("done")
+        record["picked_up_at"] = now_iso()
+    elif step == "handed_over":
+        if not record["picked_up_at"]:
+            raise OrderError("not_picked_up")
+        if record["handed_over_at"]:
+            raise OrderError("done")
+        record["handed_over_at"] = now_iso()
+    else:
+        raise OrderError("step")
+    _step(record, step, "runner")
+    private_store.put(_order_name(code), record)
+    return record
+
+
+def for_runner(runner: str) -> list[dict]:
+    return [o for o in all_orders() if o.get("runner") == runner]
+
+
+def stage(record: dict) -> str:
+    """The buyer-facing stage: waiting, accepted, changed, declined, picked_up or handed_over."""
+    if record.get("handed_over_at"):
+        return "handed_over"
+    if record.get("picked_up_at"):
+        return "picked_up"
+    return record["status"]
+
+
+def purge(now: datetime | None = None) -> int:
+    """Delete every buyer's details older than 30 days, and every phone-line draft older than 30 days.
+    Returns how many records were deleted. The order record itself holds no personal data."""
+    now = (now or clock()).astimezone(UAE)
+    deleted = 0
+    for name in private_store.names("buyers"):
+        record = private_store.get(name) or {}
+        try:
+            due = datetime.fromisoformat(record.get("delete_after", ""))
+        except ValueError:
+            due = now  # an unreadable date is deleted, never kept
+        if due <= now:
+            private_store.delete(name)
+            deleted += 1
+    for name in private_store.names("drafts"):
+        record = private_store.get(name) or {}
+        try:
+            made = datetime.fromisoformat(record.get("stored_at", ""))
+        except ValueError:
+            made = now - timedelta(days=KEEP_BUYER_DAYS)
+        if made + timedelta(days=KEEP_BUYER_DAYS) <= now:
+            private_store.delete(name)
+            deleted += 1
+    return deleted
+
+
+if __name__ == "__main__":  # python -m server.orders purge   (the daily job; prints a count, never a value)
+    import sys
+
+    if sys.argv[1:] != ["purge"]:
+        print("usage: python -m server.orders purge")
+        sys.exit(2)
+    print(f"PURGE OK deleted={purge()}")

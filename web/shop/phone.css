@@ -1,0 +1,352 @@
+/* The phone-first pages: the order form, the buyer's order page and the Silah Runner's page.
+   Only brand tokens (web/shop/brand/brand.css). No cards: the order is one thread with knots, the
+   pickups are rows on the paper divided by hairlines, the one accent is the one button. */
+
+.ph-head,
+.ph-status,
+.ph-runner {
+  padding: 18px 0 4px;
+}
+.ph-shop {
+  margin: 0 0 6px;
+  color: var(--sand-ink);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.ph-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 8.6vw, 44px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--palm);
+  text-wrap: balance;
+}
+.ph-sub {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--soft);
+  max-width: 34em;
+}
+.ph-line {
+  margin: 6px 0 4px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+}
+.ph-note {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--soft);
+}
+.ph-error {
+  margin: 0 0 12px;
+  padding: 10px 0;
+  color: var(--sand-ink);
+  font-weight: 600;
+  border-block: 2px solid var(--sand);
+}
+
+/* ---------- The thread: one line in Liwa Sand, a knot per step ---------- */
+.knots {
+  list-style: none;
+  margin: 22px 0 18px;
+  padding: 0;
+  position: relative;
+}
+.knots::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 13px;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--sand);
+}
+.knot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+}
+.knot-dot {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--sand);
+}
+.knot.done .knot-dot {
+  background: var(--palm);
+  border-color: var(--palm);
+}
+.knot.done .knot-dot::after {
+  content: "";
+  position: absolute;
+  inset: 6px 5px 8px 6px;
+  border: solid var(--paper);
+  border-width: 0 0 3px 3px;
+  transform: rotate(-45deg);
+}
+.knot.now .knot-dot {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 6px var(--tint);
+}
+.motion .knot.now .knot-dot {
+  animation: knot-pull var(--t-arrive) steps(6) infinite;
+}
+.knot.no .knot-dot {
+  background: var(--paper);
+  border-color: var(--sand-ink);
+}
+.knot.no .knot-dot::before,
+.knot.no .knot-dot::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 4px;
+  width: 14px;
+  height: 3px;
+  background: var(--sand-ink);
+  transform: rotate(45deg);
+}
+.knot.no .knot-dot::after {
+  transform: rotate(-45deg);
+}
+.knot-label {
+  font-size: 18px;
+  font-weight: 600;
+}
+.knot.next .knot-label {
+  color: var(--soft);
+  font-weight: 400;
+}
+.knot-when {
+  color: var(--soft);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes knot-pull {
+  0%,
+  100% {
+    box-shadow: 0 0 0 6px var(--tint);
+  }
+  50% {
+    box-shadow: 0 0 0 12px var(--tint);
+  }
+}
+
+.ph-code {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: var(--soft);
+}
+.ph-code .code,
+.pickup-code .code {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--palm);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.ph-code .code {
+  font-size: 22px;
+}
+
+/* ---------- The order form ---------- */
+.ph-form {
+  margin: 0;
+}
+.ph-set {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+.ph-set legend,
+.ph-field label {
+  display: block;
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+}
+.ph-pick {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  grid-template-areas: "dot name price" "dot unit price";
+  align-items: center;
+  column-gap: 12px;
+  padding: 14px 2px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.ph-pick:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.ph-pick input {
+  grid-area: dot;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  margin: 0;
+}
+.ph-pick-name {
+  grid-area: name;
+  font-size: 18px;
+  font-weight: 600;
+}
+.ph-pick-unit {
+  grid-area: unit;
+  color: var(--soft);
+  font-size: 15px;
+}
+.ph-pick .price {
+  grid-area: price;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.ph-pick:has(input:checked) {
+  background: var(--tint);
+}
+.ph-field {
+  margin: 0 0 16px;
+}
+.ph-field input,
+.ph-field select {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-bottom: 2px solid var(--palm);
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  background: var(--raised);
+  color: var(--palm);
+  font: inherit;
+  font-size: 18px;
+}
+.ph-field input:focus,
+.ph-field select:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.ph-stepper {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  gap: 8px;
+  max-width: 240px;
+}
+.ph-stepper input {
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+}
+.ph-step {
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--tint);
+  color: var(--palm);
+  font-size: 26px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--t-tap) var(--ease-out);
+}
+.ph-step:active {
+  transform: scale(var(--press));
+}
+.ph-consent {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 10px;
+  align-items: start;
+  margin: 6px 0 20px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.ph-consent input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+/* ---------- The runner's pickups: rows on the paper ---------- */
+.pickups {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.pickup {
+  padding: 18px 0 22px;
+  border-top: 2px solid var(--palm);
+}
+.pickup + .pickup {
+  border-top: 1px solid var(--line);
+}
+.pickup-code {
+  margin: 0;
+}
+.pickup-code .code {
+  font-size: 26px;
+}
+.pickup-what {
+  margin: 2px 0 10px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+.pickup-where {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+.pickup-where dt {
+  color: var(--soft);
+}
+.pickup-where dd {
+  margin: 0;
+  font-weight: 600;
+}
+.ph-call {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 12px;
+  color: var(--palm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--sand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.pickup-done {
+  margin: 0 0 10px;
+  color: var(--frond);
+  font-weight: 600;
+}
+.ph-count {
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+.ph-buyer {
+  margin-inline-start: 10px;
+  color: var(--soft);
+}

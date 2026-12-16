@@ -28,7 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 
 import shipping
-from server import agent_tools, catalogue, events, home, live, order, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
+from server import agent_tools, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
 from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -195,6 +195,8 @@ def is_prefetch(request: Request) -> bool:
 
 @app.get("/o/{n}", response_class=HTMLResponse)
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
+    if ORDER_CODE.match(n):  # the buyer's order page (plan/PHONE-FIRST-SELLER.md WP-P2, WP-P4)
+        return order_status_page(n, lang)
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
@@ -252,6 +254,8 @@ def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang
     product = next((x for x in seller.get("products", []) if x.get("product_id") == p), None)
     if product is None:
         return page(shop.render_notice("unknown_product", fixture), 404)
+    if seller.get("order_via") == "silah_call":  # no WhatsApp: the short form, and Silah calls her
+        return call_me_tap(request, n, seller, product, aged_vid, fixture, lang)
     if not digits or not WHATSAPP_DIGITS.match(str(digits)) or str(digits) == "971000000000":
         return page(shop.render_notice("sorry", fixture), 503)  # no dialable number: never a dead link
     counted = not is_prefetch(request) and ratelimit.count_tap(n, aged_vid)
@@ -403,6 +407,35 @@ def media(code: str, name: str) -> Response:
 # ---------- Phone-first Silah (plan/PHONE-FIRST-SELLER.md WP-P1 to WP-P5) ----------
 
 
+def call_me_tap(request: Request, n: str, seller: dict, product: dict, aged_vid: str | None, fixture: bool,
+                lang: str | None) -> HTMLResponse:
+    """A tap on a "call me through Silah" shop: counted and written like any tap (a tap is never a sale), then
+    the short form. Its order code rides in the form, so the tap and the request share one code."""
+    counted = not is_prefetch(request) and ratelimit.count_tap(n, aged_vid)
+    try:
+        code = order.make_order_code(seller["seller_code"], store=counted)
+    except Exception:  # the form makes its own code when it is sent
+        code = None
+    if counted:
+        order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code,
+                     visitor=visitor.verify(request.cookies.get(visitor.COOKIE)), fixture=fixture,
+                     team_device=is_team(request))
+    html = phone_pages.render_form(seller, n, product["product_id"], code, shop.pick_lang(lang))
+    return HTMLResponse(html, headers=PRIVATE_HEADERS)
+
+
+def order_status_page(code: str, lang: str | None) -> HTMLResponse:
+    shown = shop.pick_lang(lang)
+    try:
+        record = orders.get(code)
+    except private_store.StoreUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
+    if record is None:
+        return HTMLResponse(phone_pages.render_status_missing(shown), 404, headers=PRIVATE_HEADERS)
+    seller = catalogue.seller(record["seller_code"])
+    return HTMLResponse(phone_pages.render_status(record, seller, shown), headers=PRIVATE_HEADERS)
+
+
 async def read_form_or_json(request: Request, limit: int = 4096) -> tuple[dict, bool]:
     raw = (await request.body())[:limit]
     if "application/json" in (request.headers.get("content-type") or ""):
@@ -412,6 +445,63 @@ async def read_form_or_json(request: Request, limit: int = 4096) -> tuple[dict, 
             data = {}
         return (data if isinstance(data, dict) else {}), True
     return {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "replace")).items()}, False
+
+
+@app.post("/api/orders")
+async def create_order(request: Request) -> Response:
+    """A buyer's request on a "call me through Silah" shop, stored with status waiting (WP-P2). The form gets
+    the buyer's order page; JSON gets {ok, order_code, status, page}. No value is logged."""
+    form, as_json = await read_form_or_json(request)
+    lang = shop.pick_lang(str(form.get("lang") or ""))
+    sticker = str(form.get("sticker") or "")
+    if sticker not in STICKERS or sticker == "000":
+        return JSONResponse({"ok": False, "error": "not_found"}, 404, headers=PRIVATE_HEADERS)
+    try:
+        state, seller, fixture = resolve(sticker)
+    except registry.RegistryUnavailable:
+        return JSONResponse({"ok": False, "error": "unavailable"}, 503, headers=PRIVATE_HEADERS)
+    if state != "open" or seller.get("order_via") != "silah_call":
+        return JSONResponse({"ok": False, "error": "not_found"}, 404, headers=PRIVATE_HEADERS)
+    product = next((x for x in seller.get("products", []) if x.get("product_id") == form.get("p")), None)
+    code = str(form.get("order_code") or "")
+    if not ORDER_CODE.match(code) or not code.startswith(seller["seller_code"].replace("-", "") + "-"):
+        code = order.make_order_code(seller["seller_code"])
+    try:
+        quantity = int(str(form.get("quantity") or "1"))
+    except ValueError:
+        quantity = 0
+    consent = form.get("consent") in ("yes", "on", True, "true")
+    try:
+        if product is None:
+            raise orders.OrderError("bad_code")
+        try:
+            record = orders.create(code=code, seller_code=seller["seller_code"], sticker=sticker, product=product,
+                                   quantity=quantity, name=str(form.get("name") or ""), phone=str(form.get("phone") or ""),
+                                   deliver_to=str(form.get("deliver_to") or ""), consent=consent, fixture=fixture)
+        except orders.OrderError as exc:
+            if exc.reason != "bad_code" or product is None:
+                raise
+            record = orders.create(code=order.make_order_code(seller["seller_code"]), seller_code=seller["seller_code"],
+                                   sticker=sticker, product=product, quantity=quantity, name=str(form.get("name") or ""),
+                                   phone=str(form.get("phone") or ""), deliver_to=str(form.get("deliver_to") or ""),
+                                   consent=consent, fixture=fixture)
+    except orders.OrderError as exc:
+        if as_json:
+            return JSONResponse({"ok": False, "error": exc.reason}, 400, headers=PRIVATE_HEADERS)
+        keep = {k: str(form.get(k) or "") for k in ("p", "quantity", "name", "phone", "deliver_to")}
+        html = phone_pages.render_form(seller, sticker, str(form.get("p") or ""), code, lang, error=exc.reason, values=keep)
+        return HTMLResponse(html, 400, headers=PRIVATE_HEADERS)
+    except private_store.StoreUnavailable:
+        return HTMLResponse(shop.render_notice("sorry", fixture), 503, headers=PRIVATE_HEADERS)
+    try:
+        orders.purge()  # buyers' details older than 30 days go, every time a new request arrives
+    except Exception:  # noqa: BLE001 - the daily job (python -m server.orders purge) catches up
+        pass
+    where = f"/o/{record['order_code']}?lang={lang}"
+    if as_json:
+        return JSONResponse({"ok": True, "order_code": record["order_code"], "status": record["status"], "page": where},
+                            201, headers=PRIVATE_HEADERS)
+    return RedirectResponse(where, status_code=303, headers=PRIVATE_HEADERS)
 
 
 def _tool(name: str, request: Request, run) -> JSONResponse:
