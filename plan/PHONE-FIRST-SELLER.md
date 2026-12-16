@@ -44,6 +44,20 @@ Many sellers at Al Dhafra's festivals and markets have no smartphone, no WhatsAp
 - When she accepts, the buyer gets an SMS or WhatsApp from Silah's number: "Your order with [shop] is accepted. She will contact you about delivery." When she declines, a polite no. Until a sender is approved, show the status on the buyer's order page (`/o/<code>`), which needs no sender at all.
 - **Done when:** the buyer's order page shows the seller's answer within a minute of the call ending.
 
+## WP-P5. Silah Runners: young people of Al Dhafra run the last mile (added 16 Dec)
+
+The Track 2 brief asks entries to "give young people from the region a role: guiding, hosting, creating, performing or running something of their own." Silah's phone-first seller needs exactly that person: someone local, with a smartphone, who can set a seller up and carry her orders to the buyer. That person is a **Silah Runner**: a young person from Liwa, Madinat Zayed or Ghayathi (16 or over; under 18 needs a parent or guardian's consent, as the hackathon rules require).
+
+- **Set up a seller (guiding).** The runner sits with a seller who has no smartphone, starts her first Silah call on her basic phone, sticks the numbered stickers on her boxes and takes the product photos for her shop page.
+- **Carry the order (running something of their own).** When the seller says yes on her call, Silah asks whether a runner should bring it. The runner's page `/r/<token>` (smartphone, seven languages, no app) lists today's pickups: which farm, what time, which order code, where to hand it over. The runner taps "Picked up" and "Handed over"; the buyer's order page `/o/<code>` shows each step.
+- **Tell her story (creating).** The runner records a short voice story with the seller for her shop page, read back to the seller and published only after her yes.
+- **Money.** Silah never takes or holds money. The seller and runner agree a fee per delivery between themselves; Silah only records that a runner did it, so each runner has a record of work.
+- **Data rules.** Runner names and numbers live only in the private registry, never in the repository. Tests use stand-in runner R-00.
+- **Done when:** a stand-in order accepted on the seller's call appears on runner R-00's page, and "Handed over" shows on the buyer's order page.
+- **Proof before 19 December:** at least two young people from Al Dhafra try the runner page themselves, with written feedback in their own words saying who they are (age band and town only, no names) and their consent.
+
+Build order for the freeze: P1, P2, P3, then P5 and P4 together (P4's buyer page shows the runner's steps).
+
 ## Rules (non-negotiable)
 
 - All code written in this repository during the hackathon. Reusing the team's own Saqi phone code is fine; credit it in `LIBRARIES.md` or the README.
