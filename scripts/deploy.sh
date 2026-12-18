@@ -8,8 +8,8 @@
 #   DRY RUN OK, nothing deployed
 #   DEPLOY FAILED: <step>            (exit 1)
 # Refuses to deploy a dirty tree, an unpushed commit or a commit whose gates are not
-# green. Never reads, prints or writes a secret: SILAH_VISITOR_KEY is mounted into the
-# service from Secret Manager by name. Logs go to var/deploy/ (gitignored).
+# green. Never reads, prints or writes a secret: SILAH_VISITOR_KEY, PRESENTER_CODE,
+# SILAH_AGENT_TOOL_KEY and SILAH_CALL_TOKEN_KEY are mounted from Secret Manager by name. Logs go to var/deploy/ (gitignored).
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -24,6 +24,8 @@ RUN_SA="silah-run@${PROJECT}.iam.gserviceaccount.com"
 BUILD_SA="projects/${PROJECT}/serviceAccounts/cloud-build@${PROJECT}.iam.gserviceaccount.com"
 VISITOR_SECRET=silah-visitor-key
 PRESENTER_SECRET=presenter-code
+AGENT_TOOL_SECRET=silah-agent-tool-key   # seller line: the ElevenLabs tools send it as X-Silah-Agent-Key
+CALL_TOKEN_SECRET=silah-call-token-key   # seller line: signs and checks per-call tokens (server/call_token.py)
 PRIVATE_BUCKET="${PROJECT}-silah-private"
 EVENTS_BUCKET="${PROJECT}-silah-events"
 MIN_INSTANCES="${MIN_INSTANCES:-0}"
@@ -105,6 +107,13 @@ SECRETS="SILAH_VISITOR_KEY=${VISITOR_SECRET}:latest"
 if gcloud secrets describe "$PRESENTER_SECRET" --project="$PROJECT" >/dev/null 2>&1; then
   SECRETS="${SECRETS},PRESENTER_CODE=${PRESENTER_SECRET}:latest"
 fi
+for pair in "SILAH_AGENT_TOOL_KEY=${AGENT_TOOL_SECRET}" "SILAH_CALL_TOKEN_KEY=${CALL_TOKEN_SECRET}"; do
+  if gcloud secrets describe "${pair#*=}" --project="$PROJECT" >/dev/null 2>&1; then
+    SECRETS="${SECRETS},${pair}:latest"
+  else
+    echo "   note: secret ${pair#*=} not found, so the seller line tools stay closed (fail closed)"
+  fi
+done
 DEPLOY_ARGS=(run deploy "$SERVICE" --project="$PROJECT" --region="$REGION" --image="$IMAGE"
   --service-account="$RUN_SA" --min-instances="$MIN_INSTANCES" --max-instances="$MAX_INSTANCES"
   --memory=512Mi --cpu=1 --concurrency=40 --timeout=30s --port=8080
