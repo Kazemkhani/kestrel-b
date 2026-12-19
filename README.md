@@ -25,7 +25,7 @@ Sticker `000` is never printed. It always shows the invented seller S-00, labell
 
 ## Licence
 
-Not yet chosen by the team leader: see `LICENSE-PENDING.md`. Every submission is open sourced.
+MIT: see `LICENSE`. Every submission is open sourced.
 
 `vendor/` holds unmodified third-party files, each with its licence text beside it. Python libraries come in as pinned packages (`uv.lock`).
 
