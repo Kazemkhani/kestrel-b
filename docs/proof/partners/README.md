@@ -31,6 +31,34 @@ We spoke to every shop we could reach. We list only the six whose goods suit Sil
 
 Faces of the people inside the shops are blurred. We did not record their names, and we did not ask anyone to sign anything on the day.
 
+### More from the visit
+
+Every photo below was taken on 19 December 2026 at the Al Dhannah Traditional Souq. People are blurred.
+
+**The place.** Silah is for this kind of souq: small family shops in a new heritage-style market, far from the big malls.
+
+| Photo | What it shows |
+| --- | --- |
+| [Al Dhannah City sign](photos/al-dhannah-city-sign.jpg) | The Al Dhannah City sign on a souq unit: we were on site in Al Dhafra |
+| [Souq arcade](photos/souq-arcade-bespoke.jpg) | The shop arcade, decorated for National Day |
+| [Arcade at night](photos/souq-arcade-evening.jpg) | The same arcade after dark, with the shops open |
+| [Courtyard](photos/souq-courtyard.jpg) | The covered courtyard between the shop rows |
+| [Terrace](photos/souq-terrace.jpg) | The souq terrace where families sit in the evening |
+| [UAE 55 lights](photos/uae-55-lights-souq.jpg) | The UAE 55 lights in the souq square |
+| [Mosque and park](photos/al-dhannah-mosque-park.jpg) | The mosque and park next to the souq |
+| [Community survey](photos/al-dhannah-community-survey-banner.jpg) | Al Dhannah City's own community satisfaction survey banner: the town asks residents what they need |
+
+**Also visited.** These shops showed interest when we demonstrated Silah, but their goods do not fit a sticker on a box, so we do not count them among the six sellers above. Dar Al Haramain bookshop was contacted again after the visit; any written reply will be added here.
+
+| Photo | Shop |
+| --- | --- |
+| [Dar Al Haramain bookshop](photos/also-visited-dar-al-haramain-bookshop.jpg) | Books and stationery |
+| [Shanza Mart](photos/also-visited-shanza-mart.jpg) | Mini-mart |
+| [Al Dhafra Optical](photos/also-visited-al-dhafra-optical.jpg) | Optician |
+| [Alice Opticals](photos/also-visited-alice-opticals.jpg) | Optician |
+| [Cubano](photos/also-visited-cubano.jpg) | Smoking supplies |
+| [Al Ghawali restaurant](photos/also-visited-alghawali-restaurant.jpg) | Restaurant |
+
 ## 2. The Federal Youth Authority and the Al Dhafra Youth Council
 
 1. **Our proposal.** We wrote to the Federal Youth Authority about the Silah Runners: young people from Al Dhafra who set sellers up on Silah and carry orders to buyers.
