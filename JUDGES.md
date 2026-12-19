@@ -72,7 +72,7 @@ Money never passes through Silah: the buyer pays the seller directly, in cash or
 | Shop page, order text, seven languages, sticker flow | **Live** at silah.amirkazemkhani.com                                                                                              |
 | Umm Hamad's Dates (sticker 000)                      | **Sample** seller, invented for the demo and labelled as such                                                                     |
 | ElevenLabs seller-line agent and its five tools      | **Real agent**; tested with **simulated** callers (18 of 18 passed). No real seller has been called yet                           |
-| Phone tools on the deployed server                   | Deployed with the keys on 19 December; see [`/version.json`](https://silah.amirkazemkhani.com/version.json) for the build         |
+| Phone tools on the deployed server                   | In the code on `main`; [`/version.json`](https://silah.amirkazemkhani.com/version.json) shows which build is live         |
 | The film                                             | **AI-generated** scenes (Google Veo and Gemini) with the real site screens and an ElevenLabs voice; the people in it are not real |
 | Al Dhannah souq visit                                | **Real**: 19 December 2026, see the partnership proof                                                                             |
 
