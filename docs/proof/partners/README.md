@@ -47,6 +47,10 @@ Every photo below was taken on 19 December 2026 at the Al Dhannah Traditional So
 | [UAE 55 lights](photos/uae-55-lights-souq.jpg) | The UAE 55 lights in the souq square |
 | [Mosque and park](photos/al-dhannah-mosque-park.jpg) | The mosque and park next to the souq |
 | [Community survey](photos/al-dhannah-community-survey-banner.jpg) | Al Dhannah City's own community satisfaction survey banner: the town asks residents what they need |
+| [Covered souq corridor](photos/covered-souq-corridor-1.jpg) | The covered shopping corridor, with the Saudi Kitchen unit |
+| [Covered corridor, second view](photos/covered-souq-corridor-2.jpg) | The same corridor, looking down the row of small shops |
+| [Event crate](photos/event-equipment-crate.jpg) | Event equipment at the souq for the National Day season (contact details blurred) |
+| [Etihad Rail in Liwa](photos/etihad-rail-liwa-post.jpg) | A public Abu Dhabi Media Office post seen on the day: Etihad Rail's dressed-up passenger train in the Liwa desert, a sign of the visitors the region is drawing (usernames blurred) |
 
 **Also visited.** These shops showed interest when we demonstrated Silah, but their goods do not fit a sticker on a box, so we do not count them among the six sellers above. Dar Al Haramain bookshop was contacted again after the visit; any written reply will be added here.
 
@@ -58,6 +62,7 @@ Every photo below was taken on 19 December 2026 at the Al Dhannah Traditional So
 | [Alice Opticals](photos/also-visited-alice-opticals.jpg) | Optician |
 | [Cubano](photos/also-visited-cubano.jpg) | Smoking supplies |
 | [Al Ghawali restaurant](photos/also-visited-alghawali-restaurant.jpg) | Restaurant |
+| [Nells Ruwais restaurant](photos/also-visited-nells-ruwais-restaurant.jpg) | Restaurant (people inside blurred) |
 
 ## 2. The Federal Youth Authority and the Al Dhafra Youth Council
 
