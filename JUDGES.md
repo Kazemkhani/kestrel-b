@@ -10,7 +10,7 @@ Track 2, Community. Team Visionary. Student prototype for the Tatweer Hackathon,
 | --------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A seller's shop, from her sticker | https://silah.amirkazemkhani.com/s/000                             | The sample shop "Umm Hamad's Dates, Liwa" in seven languages (Arabic, English, Hindi, Urdu, Malayalam, Russian, Chinese), with prices and the order button       |
 | An order                          | https://silah.amirkazemkhani.com/o/000?p=khalas-dates              | The Arabic order message with its order code, ready for the seller's WhatsApp. Sticker 000 is never printed: it shows the order text instead of opening WhatsApp |
-| The film                          | linked in the submission form                                      | Umm Hamad's day in the Al Dhannah souq: her shop by phone, a festival order, a Runner delivering. Made with AI video and the real site screens                   |
+| The film                          | [92 s, release `film-2026-12-19`](https://github.com/Kazemkhani/kestrel-b/releases/tag/film-2026-12-19) | Umm Hamad's day in the Al Dhannah souq: her shop by phone, a festival order, a Runner delivering. Made with AI video and the real site screens                   |
 | The seller line (phone)           | [`docs/proof/PHONE-LIVE-TESTS.md`](docs/proof/PHONE-LIVE-TESTS.md) | The ElevenLabs agent, its five tools and 18 of 18 simulated calls passing every check                                                                            |
 
 ## 2. How it works
