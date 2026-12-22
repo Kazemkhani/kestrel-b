@@ -1,4 +1,4 @@
-"""Orders for sellers without WhatsApp (plan/PHONE-FIRST-SELLER.md WP-P2 to WP-P5).
+"""Orders for sellers without WhatsApp (docs/PHONE-ROUTE.md P2 to P5).
 
 A buyer on a "call me through Silah" shop sends a request: product, quantity, her name and phone, where it
 should reach her. It is stored with status `waiting`. Only the seller's own yes on her Silah call
@@ -8,13 +8,15 @@ should reach her. It is stored with status `waiting`. Only the seller's own yes 
 
 Two private records per request (server/private_store.py, never the repository, never a log):
 - orders/<code>.json   what was asked and every step, with no name and no phone number;
-- buyers/<code>.json   the buyer's name, phone and consent, deleted 30 days after the request (purge()).
+- buyers/<code>.json   the buyer's name, phone and consent, deleted 22 days after the request (purge()) and
+  never read again after that day, so nothing is left 30 days after it.
 The buyer's page /o/<code> reads only the first. The runner's page reads the second for the orders that
 runner carries, so the runner can call the buyer at the handover.
 """
 
 from __future__ import annotations
 
+import logging
 import re
 import threading
 import time
@@ -24,9 +26,15 @@ from datetime import datetime, timedelta, timezone
 from server import private_store
 
 UAE = timezone(timedelta(hours=4))
+log = logging.getLogger("silah.orders")
 clock = lambda: datetime.now(UAE)  # noqa: E731 - replaced in tests
 
-KEEP_BUYER_DAYS = 30
+# Buyers are promised deletion within 30 days. The private bucket keeps a deleted file 7 more days (soft delete), so
+# the record goes at 22: 22 + 7, with a day to spare for the next visit that triggers purge_if_due().
+KEEP_BUYER_DAYS = 22
+KEEP_DRAFT_DAYS = 22
+PURGE_EVERY = timedelta(hours=1)
+PURGE_WAIT_SECONDS = 1.0
 MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
 WAITING_DAYS = 3  # an unanswered request stops holding a place in her queue
@@ -115,7 +123,15 @@ def get(code: str) -> dict | None:
 def buyer(code: str) -> dict | None:
     if not ORDER_CODE.match(code or ""):
         return None
-    return private_store.get(_buyer_name(code))
+    record = private_store.get(_buyer_name(code))
+    return None if record is None or _expired(record, clock()) else record
+
+
+def _expired(record: dict, now: datetime) -> bool:
+    try:
+        return datetime.fromisoformat(record.get("delete_after", "")) <= now
+    except ValueError:
+        return True  # an unreadable date is deleted, never kept
 
 
 _final: dict[str, dict] = {}  # finished orders never change again: read each once
@@ -356,17 +372,12 @@ def stage(record: dict) -> str:
 
 
 def purge(now: datetime | None = None) -> int:
-    """Delete every buyer's details older than 30 days, and every phone-line draft older than 30 days.
+    """Delete every buyer's details past their day, and every phone-line draft older than KEEP_DRAFT_DAYS.
     Returns how many records were deleted. The order record itself holds no personal data."""
     now = (now or clock()).astimezone(UAE)
     deleted = 0
     for name in private_store.names("buyers"):
-        record = private_store.get(name) or {}
-        try:
-            due = datetime.fromisoformat(record.get("delete_after", ""))
-        except ValueError:
-            due = now  # an unreadable date is deleted, never kept
-        if due <= now:
+        if _expired(private_store.get(name) or {}, now):
             private_store.delete(name)
             deleted += 1
     for name in private_store.names("drafts"):
@@ -374,17 +385,53 @@ def purge(now: datetime | None = None) -> int:
         try:
             made = datetime.fromisoformat(record.get("stored_at", ""))
         except ValueError:
-            made = now - timedelta(days=KEEP_BUYER_DAYS)
-        if made + timedelta(days=KEEP_BUYER_DAYS) <= now:
+            made = now - timedelta(days=KEEP_DRAFT_DAYS)
+        if made + timedelta(days=KEEP_DRAFT_DAYS) <= now:
             private_store.delete(name)
             deleted += 1
     return deleted
 
 
-if __name__ == "__main__":  # python -m server.orders purge   (the daily job; prints a count, never a value)
+_last_purge: list[datetime] = []
+_purge_guard = threading.Lock()
+
+
+def purge_if_due() -> None:
+    """purge(), at most once an hour, when any shop or order page is opened. There is no scheduler, so a visit is
+    the clock: details go on the first visit after their day, not only when another buyer orders. Never raises and
+    never holds a page for longer than PURGE_WAIT_SECONDS: slow storage must not stop a shop."""
+    now = clock()
+    with _purge_guard:
+        if _last_purge and now - _last_purge[0] < PURGE_EVERY:
+            return
+        _last_purge[:] = [now]
+
+    def work() -> None:
+        try:
+            purge(now)
+        except Exception as exc:  # noqa: BLE001 - tried again within the hour
+            log.warning("old buyer details were not deleted this time (%s)", type(exc).__name__)
+
+    thread = threading.Thread(target=work, name="silah-purge", daemon=True)
+    thread.start()
+    thread.join(PURGE_WAIT_SECONDS)
+
+
+def to_contact() -> list[str]:
+    """Order codes she said yes to with no runner: she never sees the buyer's number, so the Silah team must reach
+    the buyer, as the buyer's page promises. Codes only."""
+    return [o["order_code"] for o in all_orders()
+            if o["status"] in ("accepted", "changed") and not o.get("runner")]
+
+
+if __name__ == "__main__":  # python -m server.orders purge | contact   (prints a count or codes, never a value)
     import sys
 
-    if sys.argv[1:] != ["purge"]:
-        print("usage: python -m server.orders purge")
+    if sys.argv[1:] == ["purge"]:
+        print(f"PURGE OK deleted={purge()}")
+    elif sys.argv[1:] == ["contact"]:
+        codes = to_contact()
+        print("\n".join(codes + [f"CONTACT OK {len(codes)}"]))
+    else:
+        print("usage: python -m server.orders purge | contact")
         sys.exit(2)
-    print(f"PURGE OK deleted={purge()}")

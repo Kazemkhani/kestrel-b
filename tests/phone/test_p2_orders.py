@@ -1,9 +1,11 @@
-"""WP-P2: orders for sellers without WhatsApp. "Order" opens a short form; POST /api/orders stores the request
-as waiting; the buyer's details live in the private store only, never in a log, and go after 30 days."""
+"""P2: orders for sellers without WhatsApp. "Order" opens a short form; POST /api/orders stores the request
+as waiting; the buyer's details live in the private store only, never in a log, and are gone within 30 days."""
 
 from __future__ import annotations
 
 from datetime import timedelta
+
+import pytest
 
 from server import events, orders, private_store, ratelimit, visitor
 
@@ -77,13 +79,44 @@ def test_a_whatsapp_shop_takes_no_requests(phone):
     assert phone.post("/api/orders", json={"sticker": "000", "p": "khalas-dates"}).status_code == 404
 
 
-def test_buyer_details_are_deleted_after_30_days(phone, monkeypatch):
+def test_buyer_details_are_deleted_within_30_days(phone, monkeypatch):
+    assert orders.KEEP_BUYER_DAYS + 7 < 30  # the bucket keeps a deleted file 7 more days
     publish_call_shop(phone)
     code, _ = place_request(phone)
     assert orders.purge() == 0 and orders.buyer(code) is not None
-    later = orders.clock() + timedelta(days=30, minutes=1)
+    later = orders.clock() + timedelta(days=orders.KEEP_BUYER_DAYS, minutes=1)
     assert orders.purge(later) == 1
     assert orders.buyer(code) is None and orders.get(code) is not None
+
+
+@pytest.mark.parametrize("visit", ["/s/091", "/s/000", "/o/{code}"])
+def test_a_visit_deletes_old_buyer_details_without_another_order(phone, monkeypatch, visit):
+    """There is no scheduler: until 23 Dec 2026 only another buyer's order deleted anything, though every buyer is
+    promised it."""
+    publish_call_shop(phone)
+    code, _ = place_request(phone)
+    path = f"buyers/{code}.json"
+    monkeypatch.setattr(orders, "PURGE_WAIT_SECONDS", 10)
+    monkeypatch.setattr(orders, "clock", lambda at=orders.clock() + timedelta(days=21): at)
+    phone.get(visit.format(code=code))
+    assert private_store.get(path) is not None and orders.buyer(code) is not None
+    monkeypatch.setattr(orders, "clock", lambda at=orders.clock() + timedelta(days=2): at)
+    assert orders.buyer(code) is None  # past its day it is never shown, even before it is deleted
+    assert private_store.get(path) is not None
+    assert phone.get(visit.format(code=code)).status_code == 200
+    assert private_store.get(path) is None and orders.get(code) is not None
+
+
+def test_a_store_that_fails_or_hangs_never_stops_a_page(phone, monkeypatch):
+    import time
+
+    monkeypatch.setattr(orders, "PURGE_WAIT_SECONDS", 0.1)
+    monkeypatch.setattr(orders, "purge", lambda *_: (_ for _ in ()).throw(private_store.StoreUnavailable("Forbidden")))
+    assert phone.get("/s/000").status_code == 200
+    orders._last_purge.clear()
+    monkeypatch.setattr(orders, "purge", lambda *_: time.sleep(2))
+    start = time.monotonic()
+    assert phone.get("/s/000").status_code == 200 and time.monotonic() - start < 1.5
 
 
 def test_no_buyer_value_is_logged(phone, caplog):

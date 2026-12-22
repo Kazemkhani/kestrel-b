@@ -1,4 +1,4 @@
-"""The seller's Silah call (plan/PHONE-FIRST-SELLER.md WP-P3): who is due a call, and placing one.
+"""The seller's Silah call (docs/PHONE-ROUTE.md P3): who is due a call, and placing one.
 
 A seller with requests waiting is due a call
 - within the hour after a new request (the newest waiting request is newer than her last call), or
@@ -8,6 +8,9 @@ never more than MAX_CALLS_A_DAY calls a day, and never twice within MIN_GAP_MINU
   python -m server.calls due                         # who is due now: seller codes only, never a number
   python -m server.calls place --seller S-01         # prints what it would send; sends NOTHING
   python -m server.calls place --seller S-01 --yes   # places ONE call (costs money: needs Amir's yes)
+  python -m server.calls stop --seller S-01          # she asked us to stop: no call to her is due or possible again
+
+The agent cannot record "stop" itself: a team member reads the call and runs `stop`.
 
 GET /api/agent/calls/due (with the agent key) answers the same list for a scheduler. Placing a call is only
 ever this command with --yes and SILAH_CALLS_LIVE=1: the outbound request goes to ElevenLabs
@@ -35,6 +38,13 @@ NEW_REQUEST_WINDOW = timedelta(hours=1)
 API = "https://api.elevenlabs.io/v1/convai/twilio/outbound-call"
 
 
+def stop(seller: str, now: datetime | None = None) -> None:
+    """She asked not to be called again: no call is due and none can be placed, whatever the registry says."""
+    log = _log(seller)
+    log["stopped_at"] = log.get("stopped_at") or (now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()
+    private_store.put(f"calls/{seller}.json", log)
+
+
 def _log(seller: str) -> dict:
     return private_store.get(f"calls/{seller}.json") or {"seller_code": seller, "calls": []}
 
@@ -48,7 +58,10 @@ def due(now: datetime | None = None) -> list[dict]:
             by_seller.setdefault(o["seller_code"], []).append(o)
     out = []
     for seller, waiting in sorted(by_seller.items()):
-        calls = [datetime.fromisoformat(c) for c in _log(seller)["calls"]]
+        record = _log(seller)
+        if record.get("stopped_at"):
+            continue
+        calls = [datetime.fromisoformat(c) for c in record["calls"]]
         today = [c for c in calls if c.date() == now.date()]
         last = max(calls) if calls else None
         if len(today) >= MAX_CALLS_A_DAY or (last and now - last < timedelta(minutes=MIN_GAP_MINUTES)):
@@ -96,6 +109,8 @@ def place(seller: str, *, yes: bool, purpose: str = "orders") -> tuple[bool, str
         return False, "CALL FAIL: --seller must look like S-01"
     if purpose not in ("orders", "shop", "morning"):
         return False, "CALL FAIL: purpose must be orders, shop or morning"
+    if _log(seller).get("stopped_at"):
+        return False, "CALL FAIL: she asked not to be called again"
     number = registry.call_number_for(seller)
     if not number or not orders.PHONE.match(number) or not number.startswith("+"):
         return False, "CALL FAIL: no number for this seller in the private registry"
@@ -124,7 +139,16 @@ def main(argv=None) -> int:
     p.add_argument("--seller", required=True)
     p.add_argument("--purpose", default="orders")
     p.add_argument("--yes", action="store_true", help="Amir agreed, and she agreed to be called")
+    s = sub.add_parser("stop")
+    s.add_argument("--seller", required=True)
     args = ap.parse_args(argv)
+    if args.cmd == "stop":
+        if not orders.SELLER_CODE.match(args.seller):
+            print("STOP FAIL: --seller must look like S-01")
+            return 1
+        stop(args.seller)
+        print(f"STOP OK {args.seller} will not be called again")
+        return 0
     if args.cmd == "due":
         rows = due()
         for row in rows:

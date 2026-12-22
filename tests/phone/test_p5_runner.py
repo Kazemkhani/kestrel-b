@@ -1,12 +1,16 @@
-"""WP-P5 and WP-P4: a Silah Runner carries an accepted order. After her yes on the call (and her yes to a
+"""P5 and P4: a Silah Runner carries an accepted order. After her yes on the call (and her yes to a
 runner), the order appears on runner R-00's page; "Picked up" and "Handed over" show on the buyer's page."""
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from server import orders
 
-from tests.phone.conftest import HEADERS, RUNNER_TOKEN, place_request, publish_call_shop, tok
+from tests.phone.conftest import HEADERS, RUNNER_TOKEN, SELLER_TOKEN, place_request, publish_call_shop, tok
 
+ROOT = Path(__file__).resolve().parents[2]
 SET = "/api/agent/tools/set_order_status"
 
 
@@ -44,7 +48,21 @@ def test_no_runner_unless_she_asked(phone):
     code = accepted_with_runner(phone, runner=False)
     assert orders.get(code)["runner"] is None
     assert code not in phone.get(f"/r/{RUNNER_TOKEN}").text
-    assert "She will contact you about delivery." in phone.get(f"/o/{code}?lang=en").text
+    assert orders.to_contact() == [code]  # so the team knows whom to contact: she never gets his number
+    assert "The Silah team will contact you about delivery." in phone.get(f"/o/{code}?lang=en").text
+
+
+def test_she_never_receives_the_buyers_number_and_nobody_says_she_does(phone):
+    code = accepted_with_runner(phone, runner=False)
+    page = phone.get(f"/seller/{SELLER_TOKEN}").text
+    assert code in page and "5550000009" not in page and "Test Buyer" not in page
+    assert "Silah keeps the buyer&#x27;s name and number" in page or "Silah keeps the buyer's name and number" in page
+    assert "We never see the visitor" not in page
+    words = json.loads((ROOT / "web" / "shop" / "i18n" / "phone.json").read_text(encoding="utf-8"))
+    assert "to the seller" not in words["en"]["form_consent"] and "within 30 days" in words["en"]["form_consent"]
+    team = {"en": "team", "ar": "فريق", "hi": "टीम", "ur": "ٹیم", "ml": "ടീ", "ru": "оманда", "zh": "团队"}
+    for lang, word in team.items():  # every language says who makes contact, on the form and after her yes
+        assert word in words[lang]["st_contact"] and word in words[lang]["form_consent"], lang
 
 
 def test_picked_up_then_handed_over_show_on_the_buyers_page(phone):
@@ -60,7 +78,7 @@ def test_picked_up_then_handed_over_show_on_the_buyers_page(phone):
     assert 'http-equiv="refresh"' not in buyer
     runner = phone.get(f"/r/{RUNNER_TOKEN}?lang=en").text
     assert "Handed over so far: 1" in runner and code not in runner.split('data-test="runner-count"')[0]
-    assert orders.buyer(code) is not None  # kept until the 30 days pass, then purged
+    assert orders.buyer(code) is not None  # kept until its day, then purged
 
 
 def test_handed_over_needs_picked_up_first(phone):

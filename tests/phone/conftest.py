@@ -66,6 +66,7 @@ def phone(tmp_path, monkeypatch):
     registry.clear_cache()
     ratelimit.reset()
     order.clear_recent()
+    orders._last_purge.clear()
     yield TestClient(app)
     registry.clear_cache()
     ratelimit.reset()
