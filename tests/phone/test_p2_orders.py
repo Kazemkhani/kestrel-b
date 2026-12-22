@@ -154,6 +154,7 @@ def test_one_visitor_cannot_fill_a_sellers_queue(phone):
 def test_the_call_reads_at_most_ten_requests_each_visitors_newest_first(phone, monkeypatch):
     publish_call_shop(phone)
     monkeypatch.setattr(orders, "MAX_WAITING_PER_VISITOR", 50)
+    monkeypatch.setattr(orders, "MAX_WAITING_PER_ORIGIN", 50)
     monkeypatch.setattr(orders, "NEW_VISITOR_HOURLY", 100)
     monkeypatch.setattr(ratelimit._order_minute, "limit", 100)
     monkeypatch.setattr(ratelimit._order_day, "limit", 100)

@@ -170,15 +170,19 @@ def all_events() -> list[dict]:
     if now - _listed["at"] >= READ_TTL_SECONDS:
         try:
             names = _list_names()
-            for name in names:
-                if name not in _seen:
-                    try:
-                        event = _read(name)
-                    except Exception:  # noqa: BLE001 - one unreadable file never hides the others
-                        event = None
-                    if event is not None:
-                        with _lock:
-                            _seen[name] = event
+            from concurrent.futures import ThreadPoolExecutor
+
+            def load(name: str) -> None:
+                try:
+                    event = _read(name)
+                except Exception:  # noqa: BLE001 - one unreadable file never hides the others
+                    return
+                if event is not None:
+                    with _lock:
+                        _seen[name] = event
+
+            with ThreadPoolExecutor(16) as pool:  # one by one, a few hundred files take longer than a request may
+                list(pool.map(load, [n for n in names if n not in _seen]))
             _listed["at"] = now
         except Exception:  # noqa: BLE001 - the store could not be listed: answer from memory
             pass

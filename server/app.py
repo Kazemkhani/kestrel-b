@@ -26,6 +26,7 @@ from urllib.parse import parse_qs, quote
 
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 
 import shipping
 from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
@@ -59,7 +60,38 @@ async def lifespan(_app: FastAPI):
     yield
 
 
+class BodyLimit:
+    """Refuse a request body over 64 KB before it is held in memory (no page or tool needs more)."""
+    MAX = 64 * 1024
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD"):
+            return await self.app(scope, receive, send)
+        body, more = b"", True
+        while more:
+            message = await receive()
+            if message["type"] != "http.request":
+                return
+            body, more = body + message.get("body", b""), message.get("more_body", False)
+            if len(body) > self.MAX:
+                return await JSONResponse({"ok": False, "error": "too_large"}, 413)(scope, receive, send)
+        sent = False
+
+        async def replay():
+            nonlocal sent
+            if sent:
+                return await receive()
+            sent = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        await self.app(scope, replay, send)
+
+
 app = FastAPI(title="Silah", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+app.add_middleware(BodyLimit)
 app.add_middleware(Delivery)  # gzip for text, a day's cache for fonts and pictures (server/delivery.py)
 
 
@@ -159,6 +191,9 @@ def origin_hash(request: Request) -> str | None:
     return hmac.new(key, address.encode(), hashlib.sha256).hexdigest()[:16]
 
 
+LB_ADDRESS = os.environ.get("SILAH_LB_ADDRESS", "136.82.153.18")
+
+
 def client_address(request: Request) -> str | None:
     """The caller's address for the coarse cookie limit only. Never stored.
 
@@ -166,6 +201,8 @@ def client_address(request: Request) -> str | None:
     X-Forwarded-For entry; anything to its left is sent by the client and can be
     forged, so only the right-most entry is used."""
     hops = [h.strip() for h in (request.headers.get("x-forwarded-for") or "").split(",") if h.strip()]
+    if len(hops) > 1 and hops[-1] == LB_ADDRESS:  # through the load balancer: "<client>, <load balancer>"
+        return hops[-2]
     return hops[-1] if hops else (request.client.host if request.client else None)
 
 
@@ -486,6 +523,10 @@ async def create_order(request: Request) -> Response:
     """A buyer's request on a "call me through Silah" shop, stored with status waiting (WP-P2). The form gets
     the buyer's order page; JSON gets {ok, order_code, status, page}. No value is logged."""
     form, as_json = await read_form_or_json(request)
+    return await run_in_threadpool(_create_order, request, form, as_json)
+
+
+def _create_order(request: Request, form: dict, as_json: bool) -> Response:
     lang = shop.pick_lang(str(form.get("lang") or ""))
     sticker = str(form.get("sticker") or "")
     if sticker not in STICKERS or sticker == "000":
@@ -607,13 +648,13 @@ async def _json(request: Request) -> dict:
 @app.post("/api/agent/tools/create_draft_shop")
 async def tool_create_draft_shop(request: Request) -> JSONResponse:
     body = await _json(request)
-    return _tool("create_draft_shop", request, lambda: agent_tools.create_draft_shop(body))
+    return await run_in_threadpool(_tool, "create_draft_shop", request, lambda: agent_tools.create_draft_shop(body))
 
 
 @app.post("/api/agent/tools/publish_shop")
 async def tool_publish_shop(request: Request) -> JSONResponse:
     body = await _json(request)
-    return _tool("publish_shop", request, lambda: agent_tools.publish_shop(body))
+    return await run_in_threadpool(_tool, "publish_shop", request, lambda: agent_tools.publish_shop(body))
 
 
 @app.get("/api/agent/tools/get_seller_orders")
@@ -624,7 +665,7 @@ def tool_get_seller_orders(request: Request, call_token: str | None = None, lang
 @app.post("/api/agent/tools/set_order_status")
 async def tool_set_order_status(request: Request) -> JSONResponse:
     body = await _json(request)
-    return _tool("set_order_status", request, lambda: agent_tools.set_order_status(body))
+    return await run_in_threadpool(_tool, "set_order_status", request, lambda: agent_tools.set_order_status(body))
 
 
 @app.get("/api/agent/tools/get_seller_morning_line")

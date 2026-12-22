@@ -15,7 +15,9 @@ runner carries, so the runner can call the buyer at the handover.
 
 from __future__ import annotations
 
+import functools
 import re
+import threading
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -28,6 +30,8 @@ clock = lambda: datetime.now(UAE)  # noqa: E731 - replaced in tests
 KEEP_BUYER_DAYS = 30
 MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
+WAITING_DAYS = 3  # an unanswered request stops holding a place in her queue
+MAX_WAITING_PER_ORIGIN = 10  # per seller and network
 MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
 MIN_VIEW_SECONDS = 30  # the visitor must have opened her shop at least this long before the request
 NEW_VISITOR_HOURLY = 5  # per seller: waiting requests in an hour from visitors first seen within the hour
@@ -38,6 +42,17 @@ STATUSES = ("waiting", "accepted", "changed", "declined")
 ANSWERS = ("accepted", "changed", "declined")
 TOWNS = ("liwa", "madinat_zayed", "ghayathi", "ruwais", "mirfa", "sila", "abu_dhabi", "elsewhere")
 PHONE = re.compile(r"^\+?[0-9]{8,15}$")
+
+
+_write = threading.RLock()  # one instance: check-then-write must not interleave
+
+
+def _locked(fn):
+    @functools.wraps(fn)
+    def run(*a, **k):
+        with _write:
+            return fn(*a, **k)
+    return run
 
 
 class OrderError(Exception):
@@ -102,12 +117,20 @@ def buyer(code: str) -> dict | None:
     return private_store.get(_buyer_name(code))
 
 
-def all_orders() -> list[dict]:
-    out = []
-    for name in private_store.names("orders"):
-        record = private_store.get(name)
-        if record:
-            out.append(record)
+_final: dict[str, dict] = {}  # finished orders never change again: read each once
+
+
+def all_orders(seller_code: str | None = None) -> list[dict]:
+    from concurrent.futures import ThreadPoolExecutor
+
+    start = f"orders/{seller_code.replace('-', '')}-" if seller_code else "orders/"
+    names = [n for n in private_store.names("orders") if n.startswith(start)]
+    with ThreadPoolExecutor(16) as pool:
+        fresh = dict(zip(todo := [n for n in names if n not in _final], pool.map(private_store.get, todo)))
+    for n, r in fresh.items():
+        if r and (r["status"] == "declined" or r.get("handed_over_at")):
+            _final[n] = r
+    out = [r for r in (_final.get(n) or fresh.get(n) for n in names) if r]
     return sorted(out, key=lambda r: (r["created_at"], r.get("seq", 0)))
 
 
@@ -115,6 +138,7 @@ def _step(record: dict, step: str, by: str) -> None:
     record.setdefault("history", []).append({"step": step, "at": now_iso(), "by": by})
 
 
+@_locked
 def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity: int, name: str, phone: str,
            deliver_to: str, consent: bool, fixture: bool, visitor: str | None = None,
            origin: str | None = None) -> dict:
@@ -140,7 +164,9 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
     first_seen = viewed_shop(visitor, seller_code)
     if first_seen is None:
         raise OrderError("wait")
-    waiting = [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+    waiting = waiting_for(seller_code)
+    if origin and sum(1 for o in waiting if o.get("origin") == origin) >= MAX_WAITING_PER_ORIGIN:
+        raise OrderError("busy")
     if sum(1 for o in waiting if o.get("visitor") == visitor) >= MAX_WAITING_PER_VISITOR:
         raise OrderError("too_many")
     if len(waiting) >= MAX_WAITING_PER_SELLER:
@@ -207,10 +233,15 @@ def viewed_shop(visitor: str, seller_code: str, now: datetime | None = None) -> 
     return min(datetime.fromisoformat(e["ts"]) for e in seen)
 
 
+def is_waiting(o: dict, now: datetime | None = None) -> bool:
+    """Waiting for her answer and not older than WAITING_DAYS."""
+    return o["status"] == "waiting" and datetime.fromisoformat(o["created_at"]) > (now or clock()) - timedelta(days=WAITING_DAYS)
+
+
 def waiting_for(seller_code: str, limit: int | None = None) -> list[dict]:
     """Her waiting requests. With a limit: each visitor's newest first, then each visitor's next, so many
     requests from one visitor cannot push everyone else's out of her call; then oldest first to read."""
-    waiting = [o for o in all_orders() if o["seller_code"] == seller_code and o["status"] == "waiting"]
+    waiting = [o for o in all_orders(seller_code) if is_waiting(o)]
     if limit is None:
         return waiting
     by_visitor: dict = {}
@@ -224,6 +255,7 @@ def waiting_for(seller_code: str, limit: int | None = None) -> list[dict]:
     return sorted(picked[:limit], key=lambda r: (r["created_at"], r.get("seq", 0)))
 
 
+@_locked
 def answer(*, seller_code: str, code: str, status: str, quantity: int | None = None,
            runner_wanted: bool | None = None, pickup_note: str | None = None, runner: str | None = None) -> dict:
     """The seller's answer on her call. Only a waiting request of her own changes, and only once."""
@@ -267,6 +299,7 @@ def answer(*, seller_code: str, code: str, status: str, quantity: int | None = N
 RUNNER_STEPS = ("picked_up", "handed_over")
 
 
+@_locked
 def runner_step(*, runner: str, code: str, step: str) -> dict:
     """A runner's tap on her own pickup: picked up, then handed over. Never anything else."""
     record = get(code)

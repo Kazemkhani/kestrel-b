@@ -44,7 +44,7 @@ def due(now: datetime | None = None) -> list[dict]:
     now = (now or datetime.now(UAE)).astimezone(UAE)
     by_seller: dict[str, list[dict]] = {}
     for o in orders.all_orders():
-        if o["status"] == "waiting":
+        if orders.is_waiting(o, now):
             by_seller.setdefault(o["seller_code"], []).append(o)
     out = []
     for seller, waiting in sorted(by_seller.items()):
