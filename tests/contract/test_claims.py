@@ -83,6 +83,11 @@ def test_everything_a_judge_reads_first_is_scanned(tmp_path, name):
     "Prices from Aramex and FedEx, for one parcel.",
     "The phone tools are live on the deployed server.",
     "It was tested by real sellers in Liwa.",
+    "The AI never makes up a price.",
+    "Read numbers.py (why the AI cannot invent a price).",
+    "18 of 18 simulated calls passed every check",
+    "She will contact you about delivery.",
+    "The stickers and the order message are live now.",
     "وكل صباح تصلك رسالة عربية قصيرة",
     "قائمة زبائن تبقى بعد كل فعالية",
 ])
@@ -91,6 +96,24 @@ def test_the_sentences_we_took_down_cannot_come_back(tmp_path, sentence):
     (root / "JUDGES.md").write_text(sentence + "\n", encoding="utf-8")
     code, out = claims(root)
     assert code == 1, sentence
+
+
+def test_the_words_a_page_keeps_in_the_code_are_scanned(tmp_path):
+    root = make_root(tmp_path)
+    (root / "server").mkdir()
+    (root / "server" / "seller.py").write_text('WORDS = "Each morning you get one short message"\n', encoding="utf-8")
+    code, out = claims(root)
+    assert code == 1 and "CLAIMS FAIL: server/seller.py:1:" in out
+
+
+def test_the_open_steps_of_the_phone_route_are_all_named():
+    """A judge must not think a save permission is the last step. Take one out here only when it is done."""
+    text = (ROOT / "JUDGES.md").read_text(encoding="utf-8")
+    status = text.split("PHONE STATUS")[1].split("\n\n")[0]
+    for step in ("could not yet save records", "no phone number yet", "start each call by hand",
+                 "translation is not switched on", "instructions of 17 December"):
+        assert step in status, step
+    assert "No printed sticker opens a shop yet" in text
 
 
 def test_the_true_position_of_the_phone_service_stands_in_one_place():

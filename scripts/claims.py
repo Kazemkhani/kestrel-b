@@ -3,14 +3,15 @@
 Usage: uv run python scripts/claims.py [--root <folder>]
 
 Reads the `forbidden` and `review` fenced blocks at the end of docs/RULES.md
-(format: `regex ||| reason`, case-insensitive). Scans web/, docs/proof/,
+(format: `regex ||| reason`, case-insensitive). Scans web/, server/ (some
+pages keep their words in the code), docs/proof/,
 docs/pitch/ (when there is one), JUDGES.md, README.md and LIBRARIES.md, never
 docs/RULES.md itself or vendor/.
 Prints "CLAIMS FAIL: <file>:<line>: <reason>" for each forbidden match
 (exit 1), "CLAIMS REVIEW: <file>:<line>: <reason>" for each review match
 (for a person to read; exit 0), and ends "CLAIMS OK" when nothing forbidden
-is found. Review matches in CSS are not listed (property names such as
-"color" are not prose).
+is found. Review matches in CSS and Python are not listed (property names
+such as "color", and code comments, are not what a visitor reads).
 """
 
 from __future__ import annotations
@@ -21,8 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN = ("web", "docs/proof", "docs/pitch", "JUDGES.md", "README.md", "LIBRARIES.md")
-TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".md", ".txt", ".svg"}
+SCAN = ("web", "server", "docs/proof", "docs/pitch", "JUDGES.md", "README.md", "LIBRARIES.md")
+TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".md", ".txt", ".svg", ".py"}
 FENCE = re.compile(r"^```(forbidden|review)\s*$(.*?)^```\s*$", re.M | re.S)
 
 
@@ -65,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
                 if pattern.search(line):
                     print(f"CLAIMS FAIL: {rel}:{number}: {reason}")
                     failed = True
-            if path.suffix == ".css":
+            if path.suffix in (".css", ".py"):
                 continue
             for pattern, reason in rules["review"]:
                 if pattern.search(line):

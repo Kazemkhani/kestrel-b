@@ -2,47 +2,47 @@
 
 Silah (صِلة, "the tie") gives a small seller in Al Dhafra her own online shop, made from her voice. She says what she sells and at what price, hears it read back in Arabic, and says yes. A numbered sticker on her box lets a visitor who met her at the festival order again from home.
 
-She takes orders in one of two ways. If she has WhatsApp, the order arrives there, in Arabic. If she has only a basic phone, **Silah calls her**, reads her each order, and she answers yes or no. Silah takes no commission and never holds money: the buyer pays the seller directly.
+She takes orders in one of two ways. If she has WhatsApp, the order arrives there, in Arabic. If she has only a basic phone, **Silah calls her**, reads her each order, and she answers yes or no. This second way is in testing, and section 1 says exactly how far it has got. Silah takes no commission and never holds money: the buyer pays the seller directly.
 
 Track 2, Community. Team Visionary. Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any government body, the festival or the sponsor.
 
 ## 1. Where the phone service stands today
 
 <!-- PHONE STATUS: change this one paragraph, and nothing else, once a full rehearsal passes on the live service. -->
-> **As of 23 December 2026:** the phone tools are built and tested with simulated callers. The live service could not yet save records when we checked on 23 December, and the fix is in progress. No real seller has been called yet.
+> **As of 23 December 2026:** the phone tools are built and tested with simulated callers. No real seller has been called yet. These steps are still open: (1) the live service could not yet save records when we checked on 23 December, and the fix is in progress; (2) the agent has no phone number yet; (3) a team member must start each call by hand, because an order does not start one; (4) translation is not switched on for phone shops, so such a shop would be in Arabic only; (5) the agent in our voice account still has its instructions of 17 December, not the corrected ones in this repository.
 
-Everything else in this file follows from that line. The sample shop, the stickers and the order message do not depend on it: they are live now.
+Everything else in this file follows from that paragraph. The sample shop and its order message do not depend on it: they are live now. No printed sticker opens a shop yet, because the numbers for sellers are not in use.
 
 ## 2. See it in two minutes
 
 | What | Where | What you will see |
 | --- | --- | --- |
-| A seller's shop, from her sticker | https://silah.amirkazemkhani.com/s/000 | The sample shop "Umm Hamad's Dates, Liwa" in seven languages (Arabic, English, Hindi, Urdu, Malayalam, Russian, Chinese), with prices and the order button |
-| An order | https://silah.amirkazemkhani.com/o/000?p=khalas-dates | The Arabic order message with its order code. The sample sticker shows the message instead of opening WhatsApp, so nothing is sent |
+| A seller's shop (the sample) | https://silah.amirkazemkhani.com/s/000 | The sample shop "Umm Hamad's Dates, Liwa" in seven languages (Arabic, English, Hindi, Urdu, Malayalam, Russian, Chinese), with prices and the order button |
+| An order | https://silah.amirkazemkhani.com/o/000?p=khalas-dates | The Arabic order message with its order code. The sample shop shows the message instead of opening WhatsApp, so nothing is sent |
 | Both phones, step by step | https://silah.amirkazemkhani.com/twin | The basic-phone route. Each step says whether it works today or is in testing |
-| The film | [92 seconds, release `film-2026-12-19`](https://github.com/Kazemkhani/kestrel-b/releases/tag/film-2026-12-19) | Umm Hamad's day in the Al Dhannah souq. Made with AI video and real site screens; it shows how Silah is meant to work, not a recording of it working. The site opens with an earlier film of 75 seconds |
+| The film | [92 seconds, release `film-2026-12-19`](https://github.com/Kazemkhani/kestrel-b/releases/tag/film-2026-12-19) | Umm Hamad's day in the Al Dhannah souq. Made with AI video and real site screens; it shows how Silah is meant to work, not a recording of it working. In one scene an order goes to her WhatsApp and Silah also calls her: the product keeps those two routes apart |
 | The seller line (phone) | [`docs/proof/PHONE-LIVE-TESTS.md`](docs/proof/PHONE-LIVE-TESTS.md) | What we tested with simulated callers, and the 12 faults we found in our own agent |
 
 ## 3. How it works
 
 ```mermaid
 flowchart LR
-  setup["Silah calls her, or she sends a voice note: what do you sell?"] --> draft["Draft shop, read back to her in Arabic"]
+  setup["Silah calls her, or a team member records her voice note: what do you sell?"] --> draft["Draft shop, read back to her in Arabic"]
   draft -->|"her yes"| shop["Shop page, up to 7 languages"]
   sticker["Sticker on her box"] --> shop
   shop --> choice{"How she takes orders"}
-  choice -->|"She has WhatsApp"| wa["Arabic order on her own WhatsApp. Silah does not see it"]
+  choice -->|"She has WhatsApp"| wa["Arabic order on her own WhatsApp, sent by the buyer"]
   choice -->|"Basic phone"| form["Buyer's form: name, number, quantity"]
-  form --> store["Private store, buyer details deleted after 30 days"]
+  form --> store["Private store, buyer details kept at most 30 days"]
   store --> call["Silah calls her and reads her the order"]
   call -->|"yes, no, or only 2"| store
   store --> status["Buyer's order page"]
-  store --> runner["Runner's page (proposed role)"]
+  store --> runner["Runner (proposed role) or the Silah team contacts the buyer"]
 ```
 
-The two routes never mix. A WhatsApp order goes from the buyer to the seller, and Silah never receives it. Only an order sent on the form is stored, and only that one is read to a seller by phone.
+The two routes never mix. On the WhatsApp route, Silah writes the message and keeps the order code, the product and the time of the tap. It does not see whether the message was sent, or who sent it. On the basic-phone route, the order sent on the form is stored and read to the seller by phone. She is never given the buyer's number, so after her yes a Runner or the Silah team contacts the buyer about delivery.
 
-Three files worth opening: [`onboard/numbers.py`](onboard/numbers.py) (why the AI cannot invent a price), [`server/call_token.py`](server/call_token.py) (why a caller cannot act for another seller), [`tests/phone/test_languages_told.py`](tests/phone/test_languages_told.py) (why she is never told her shop is in seven languages when it is not).
+Three files worth opening: [`onboard/numbers.py`](onboard/numbers.py) (how prices are checked), [`server/call_token.py`](server/call_token.py) (why a caller cannot act for another seller), [`tests/phone/test_languages_told.py`](tests/phone/test_languages_told.py) (how we stop her being told her shop is in seven languages when it is not).
 
 ## 4. Technical notes
 
@@ -53,9 +53,10 @@ Three files worth opening: [`onboard/numbers.py`](onboard/numbers.py) (why the A
   OFFLINE=1 uv run uvicorn server.app:app --port 8080   # then open http://localhost:8080/s/000
   bash scripts/gates.sh                                 # every check; last line ALL GATES PASS
   ```
-- **Prices.** The language model points at her words; code reads the number from them. A price she did not say stays empty.
-- **Languages.** The six translations are made by a language model, and no native speaker has checked any language yet, Arabic included. If a translation fails, her shop goes live in Arabic alone, and the agent is told to say so to her.
+- **Prices.** From a voice note, a separate speech service writes the transcript, the language model points at her words, and code reads each price from them. A price she did not say stays empty. On a call the check is weaker: the agent itself writes down her words, and code reads the price from what it wrote. So she hears every price and says yes before anything is published.
+- **Languages.** The six translations are made by a language model, and no native speaker has checked any language yet, Arabic included. If a translation fails, her shop goes live in Arabic alone, and the agent is instructed to say so to her (not yet tried with the agent, see section 1).
 - **Security.** The phone tools answer only a request that carries the agent's key, and the server, never the caller, decides which seller a call is about, from a token it signed for that call. Taps, orders and new visitors are rate limited; the phone tools rely on the key and the token. Secrets live in Google Secret Manager. See [`docs/SECURITY-ORDERS.md`](docs/SECURITY-ORDERS.md).
+- **Buyers' details.** The name and number from the order form are deleted from day 22, and our storage keeps a deleted file seven more days, so nothing should be left after 30. The deletion runs when somebody opens a shop or order page. A storage rule that needs no visitor is not switched on yet, and we will not open the form to real buyers before it is.
 - **Checks.** `scripts/gates.sh` runs the tests, the data contract ([`docs/CONTRACT.md`](docs/CONTRACT.md)) and the wording rules ([`docs/RULES.md`](docs/RULES.md)), which now read this file too.
 
 ## 5. What is new
@@ -70,14 +71,15 @@ Three files worth opening: [`onboard/numbers.py`](onboard/numbers.py) (why the A
 
 | Part | Status |
 | --- | --- |
-| Sample shop, order message, seven languages, sticker link | **Live** at silah.amirkazemkhani.com |
+| Sample shop, its order message and its seven languages, at `/s/000` | **Live** at silah.amirkazemkhani.com |
+| Printed stickers for sellers | **Not in use yet.** Their numbers open a page that says so |
 | Umm Hamad's Dates (sticker 000) | **Sample.** She is invented. Her voice note is a machine voice, and the page says so |
-| The seller-line agent and its five tools | **Built.** On 17 December all 18 simulated calls in the final round passed our checks, with tool answers from our server code running on a laptop. On the deployed service that day, 1 of 3 test scenarios passed, because it did not have the phone tools yet; we have not recorded a new run there |
+| The seller-line agent and its five tools | **Built.** On 17 December 16 of 18 simulated calls passed our checks, with tool answers from our server code running on a laptop. The other two, both of one simulated caller, were inconclusive; we changed one instruction and both then passed. The instructions changed again on 23 December, and no simulated call has run on them yet. On the deployed service that day, 1 of 3 test scenarios passed, because it did not have the phone tools yet; we have not recorded a new run there |
 | Phone tools on the live service | See section 1 |
 | Calls to people | **None yet** |
 | Tests by real users | We hold no written record of any, so we claim none here |
 | Silah Runners | **Proposal**, with a working page |
-| The films | **AI-generated** scenes with real site screens; the people are not real |
+| The film | **AI-generated** scenes with real site screens; the people are not real |
 | Al Dhannah souq visit | **Real**, 19 December 2026: see section 7 |
 
 The commit that is live now is on [`/version.json`](https://silah.amirkazemkhani.com/version.json).
@@ -89,12 +91,14 @@ The commit that is live now is on [`/version.json`](https://silah.amirkazemkhani
 
 ## 8. Since 19 December
 
-Written on 23 December 2026. Everything here is in this repository; it reaches the live site when this commit is deployed.
+Written on 23 December 2026. Everything here is in this repository. The site and the server change when this commit is deployed. The phone agent does not: it is updated separately, and section 1 says when that is done.
 
-- **The phone shop tells her the truth about languages.** We found that a failed translation would have published her shop in Arabic alone while the agent let her believe it was in seven languages. Now the tools say which languages are live, and the agent says it to her. A slow translation no longer cuts the call off, and no paid translation starts unless its cost can be counted.
+- **She is to be told which languages her shop really has.** We found that a failed translation would have published her shop in Arabic alone while the agent let her believe it was in seven languages. The tools now say which languages are complete, and the agent's instructions tell it to repeat that. The agent has not been updated or tested with this yet. A slow translation no longer cuts the call off, and no paid translation starts unless its cost can be counted.
 - **Orders hold up when several arrive together.** Limits are taken and checked in one step, so many buyers at once cannot pass them, and a hall sharing one Wi-Fi is not locked out after five buyers.
 - **The server is harder to misuse.** It refuses oversized requests and reads the buyer's real address behind Google's load balancer.
-- **The words match the product.** We took delivery prices off the site because no carrier had given them to us, corrected a quotation from Ma'an, labelled the sample voice as a machine voice, and removed promises Silah does not keep.
+- **The words are closer to the product.** We took delivery prices off the site because no carrier had given them to us, and with them the earlier film, which showed those prices and promised things Silah does not do. We corrected a quotation from Ma'an and labelled the sample voice as a machine voice.
+- **Buyers know who will contact them.** The order page used to say the seller would. She never receives the buyer's number, so it now says the Silah team will.
+- **She hears her shop's name too.** The read-back left it out, so a misheard name could have gone online unheard.
 - **The souq photos protect people.** Every person we could find in the 28 pictures is covered.
 - **The repository is easier to read.** Old planning folders are gone (they remain in the git history), and an automatic check reads this file, the README and `docs/proof/` for claims we may not make.
 

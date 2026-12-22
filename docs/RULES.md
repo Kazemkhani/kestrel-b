@@ -1,6 +1,6 @@
 # Words and claims: one word per idea, and the sentences we never say
 
-Written 9 December 2026, corrected 23 December 2026. Every screen, every pitch line, every README and every answer to a judge obeys this file. Gate G8 (`scripts/claims.py`) reads the last section and checks `web/`, `docs/proof/`, `JUDGES.md`, `README.md` and `LIBRARIES.md`.
+Written 9 December 2026, corrected 23 December 2026. Every screen, every pitch line, every README and every answer to a judge obeys this file. Gate G8 (`scripts/claims.py`) reads the last section and checks `web/`, the page words in `server/`, `docs/proof/`, `JUDGES.md`, `README.md` and `LIBRARIES.md`.
 
 ## 1. Writing rules
 
@@ -39,6 +39,10 @@ Written 9 December 2026, corrected 23 December 2026. Every screen, every pitch l
 | "She calls Silah." | "Silah calls her." | No number exists for her to call, and a call Silah did not place cannot know who she is |
 | "The phone line is live." | The one paragraph in `JUDGES.md` section 1, word for word. | It changes only after a full rehearsal passes on the live service |
 | "Her shop is in seven languages." (about a shop made by phone) | What the tool answered for that shop. | A translation can fail, and then her shop is in Arabic only |
+| "The AI cannot invent a price." | "She hears every price and says yes before it is published." | On a call the agent writes down her words itself, so it could write a wrong price |
+| "The stickers are live." | "The sample shop is live." | No printed number opens a shop yet |
+| "The seller will contact the buyer." (basic phone) | "The Silah team will contact you about delivery." | She never receives the buyer's number |
+| "18 of 18 simulated calls passed." | "16 of 18 passed on 17 December; the other two passed after one change." | Only one persona was run again |
 | "Repeat customers."                                                                             | "Enquiries more than 24 hours after the visitor's first scan."                                                                                                                              | We cannot see repeat purchase, only timing                                                                                                                              |
 | "Customers from Dubai."                                                                         | "Visitors who tapped Dubai."                                                                                                                                                                | Location is known only when tapped or reported                                                                                                                          |
 | "Al Dhafra's 325,735 residents benefit."                                                        | Never use the population as a beneficiary count.                                                                                                                                            | Most residents are working expatriates on industrial sites (`sources/track2-FACTS.md` section 5)                                                                       |
@@ -68,6 +72,13 @@ Written 9 December 2026, corrected 23 December 2026. Every screen, every pitch l
 Format: `regex ||| reason`. Case-insensitive. A match in the first block fails the gate. A match in the second block is listed for a person to read.
 
 ```forbidden
+\b(AI|it) (cannot|can't|never) (invents?|makes? up) a price ||| on a call the agent writes down her words; say she hears every price and says yes
+\b18 of (the )?18\b ||| 16 of 18 passed; one persona was run again after a change
+\bshe will (contact|call|phone) (you|him|the buyer) ||| on the basic-phone route she never receives the buyer's number
+\bstickers?\b[^.\n]{0,40}\b(is|are) (now )?live\b ||| no printed number opens a shop yet
+\bafter (30|thirty) days\b[^.\n]{0,20}\bdeleted?\b|\bdeletes? them after 30 days\b ||| within 30 days: docs/CONTRACT.md section 8
+لا يخترع سعر ||| on a call the agent writes down her words
+ستتواصل معك بخصوص ||| on the basic-phone route she never receives the buyer's number
 \bshe (calls|phones|rings) silah\b ||| Silah calls her; no number exists for her to call
 \b(each|every) morning\b[^.\n]{0,40}\b(message|line|call) ||| nothing is sent each morning
 \bone word on whatsapp\b ||| Silah reads no WhatsApp message
