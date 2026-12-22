@@ -1,8 +1,16 @@
 # Silah (صِلة, the tie)
 
-A numbered sticker that lets a festival visitor order again from the seller they met, on the seller's own WhatsApp.
+**Silah gives a small seller in Al Dhafra an online shop she can run by voice.** A sticker on her box brings the buyer back.
 
-Silah connects. It does not sell, deliver or take payment.
+- **See it:** the [sample shop](https://silah.amirkazemkhani.com/s/000) in seven languages, and the [story](https://silah.amirkazemkhani.com/).
+- **Read [JUDGES.md](JUDGES.md) first:** what works today, what is simulated, who we met, and what changed since 19 December.
+- **Watch:** the [film, 92 seconds](https://github.com/Kazemkhani/kestrel-b/releases/tag/film-2026-12-19), made with AI video and real site screens.
+- **Three files worth opening:** [`onboard/numbers.py`](onboard/numbers.py) (why the AI cannot invent a price), [`server/call_token.py`](server/call_token.py) (why a caller cannot act for another seller), [`docs/proof/PHONE-LIVE-TESTS.md`](docs/proof/PHONE-LIVE-TESTS.md) (12 faults we found in our own phone agent, with simulated callers).
+- **Who we met:** [the Al Dhannah souq visit](docs/proof/partners/README.md), 19 December 2026.
+
+A seller with WhatsApp gets each order there, in Arabic. A seller with only a basic phone gets a call from Silah instead, and says yes or no. The phone part is in testing; [JUDGES.md, section 1](JUDGES.md#1-where-the-phone-service-stands-today) says exactly where it stands.
+
+Silah connects the two. It does not sell, and it never takes or holds a payment. The buyer and the seller agree delivery between them; we propose that young people from Al Dhafra, the Silah Runners, could carry orders for a fee the seller agrees with them.
 
 Student prototype for the Tatweer Hackathon, Edition 2. Not a service of any government body, the festival or the sponsor.
 
@@ -14,19 +22,21 @@ OFFLINE=1 uv run uvicorn server.app:app --port 8080  # then open http://localhos
 bash scripts/gates.sh                                # every check; last line ALL GATES PASS
 ```
 
-Sticker `000` is never printed. It always shows the invented seller S-00, labelled STAND-IN DATA, NOT A RESULT, and its order button shows the Arabic order text instead of opening WhatsApp.
+Sticker `000` is never printed. It opens the sample shop, "Umm Hamad's Dates, Liwa": an invented seller, whose page says "Sample shop" at its foot. Its order button shows the Arabic message instead of opening WhatsApp.
 
 ## Where things are
 
-- `docs/CONTRACT.md`: the frozen data contract, version 1. Read it before writing any JSON.
-- `docs/RULES.md`: one word per idea, and the sentences we never say. Gate G8 reads it.
-- `docs/LANES.md`: who owns which folder.
-- `docs/SOURCES.md`: credits and licences, each with the date its terms were read.
+| Folder | What it holds |
+| --- | --- |
+| `server/` | The web server: shop, orders, the phone agent's tools |
+| `onboard/` | Voice to shop: her words to a page, with every price read by code |
+| `web/shop/` | The pages, their words in each language, the brand |
+| `m3/elevenlabs/` | The phone agent, as code |
+| `docs/` | [Data contract](docs/CONTRACT.md), [design](docs/DESIGN.md), [deploying](docs/DEPLOY.md), [models](docs/MODELS.md), [the words we never say](docs/RULES.md), [proof](docs/proof/README.md) |
+| `shipping/` | Delivery prices: built, not linked from any page, because no carrier has been asked |
 
-## Licence
+## Licence and credits
 
-MIT: see `LICENSE`. Every submission is open sourced.
+MIT: see `LICENSE`. [LIBRARIES.md](LIBRARIES.md) lists every library, font, picture, AI tool and piece of reused team code, with its licence.
 
-`vendor/` holds unmodified third-party files, each with its licence text beside it. Python libraries come in as pinned packages (`uv.lock`).
-
-All code is new, written in this repository during the hackathon.
+The code was written during the hackathon. The phone agent's shape comes from our own Track 1 entry, written in the same weeks, as LIBRARIES.md says.
