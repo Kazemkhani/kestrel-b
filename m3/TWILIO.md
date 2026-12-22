@@ -1,6 +1,6 @@
 # Twilio and ElevenLabs for Silah: what to reuse and suggested changes
 
-The team's Twilio number and ElevenLabs phone agent work and are tested, on the Saqi line (`kestrel-a/phone/`). Silah has no phone agent and no number of its own. Milestone 3 for Silah does not need a phone line: the core is the sticker, the shop page, the order text and voice to shop. This file says what Silah can reuse if the team adds the seller line in `AGENT.md`, and which changes we suggest.
+The team's Twilio number and ElevenLabs phone agent work and are tested, on the Saqi line (`kestrel-a/phone/`). Silah has an agent in ElevenLabs since 17 December 2026 (`AGENT.md`) but no number of its own, and it has called nobody. Milestone 3 for Silah does not need a phone line: the core is the sticker, the shop page, the order text and voice to shop. This file says what Silah can reuse if the team adds the seller line in `AGENT.md`, and which changes we suggest.
 
 ## What Silah already uses from ElevenLabs
 

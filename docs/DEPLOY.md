@@ -68,6 +68,8 @@ gcloud run services update silah-web --min-instances 1 --region me-central1 --pr
 ## Open
 
 - On 23 December 2026 `silah-run` could read the private bucket but not write to it, and could write events but not list them. So a phone shop, an order or an answer could not be saved, and `/api/live` lost its counts on a restart. Until its roles are changed and a full rehearsal passes, `JUDGES.md` section 1 stays as it is.
+- Buyers' details are deleted when somebody opens a shop or order page after their day (`server/orders.py`). A storage lifecycle rule on `buyers/` and `drafts/` (age 22 days) would delete them with no visit at all. It is a cloud change and is not made yet. The role that lets `silah-run` write must also let it delete (`storage.objects.delete`), or nothing is deleted. Do not open the order form to real buyers before both are checked.
+- The agent in ElevenLabs is not updated by a deploy. `python3 m3/tools/agentctl.py create --yes` sends it the instructions and tools in `m3/`, with Amir's yes, and the nine personas must then be run again.
 - The translation behind a phone shop also needs Vertex AI enabled in this project and a role for `silah-run`. Without them her shop goes ahead in Arabic only, and the agent tells her so.
 
 ## Deploys (first two; later ones are in the service's own revision list)
