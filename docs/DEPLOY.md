@@ -28,6 +28,14 @@ The script refuses a dirty working tree and an unpushed commit, runs `bash scrip
 
 Settings applied on every deploy: minimum instances 0 (or `MIN_INSTANCES`), **maximum instances 1** (rate limits, visitor counts and the catalogue cache live in memory), 512 MiB, 1 vCPU, concurrency 40, timeout 30 s, unauthenticated access (every route is a public page; the app's own routes decide what each shows), environment variables `GOOGLE_CLOUD_PROJECT`, `RUN_REGION`, `SILAH_PRIVATE_BUCKET`, `SILAH_EVENTS_BUCKET` (and `VERTEX_*` only if set in the shell), and the secret `silah-visitor-key` mounted as `SILAH_VISITOR_KEY`. `OFFLINE` is never set on the cloud. The ElevenLabs key never goes to the cloud: the audio is pre-made.
 
+## Slow translation
+
+A seller's shop by phone needs one live model call: six translations of her Arabic, which can take up to 30 seconds. Cloud Run ends a request at 30 seconds and the agent's tool gives up at 30. So the server waits **22 seconds** for the translation and then goes on without it (`TRANSLATE_SECONDS` in `server/agent_tools.py`). Her shop goes ahead in Arabic, the tool's answer says so, and the agent tells her so. If she corrects anything, the next draft tries the translation again.
+
+We chose this over a longer request. Raising the limit means changing Cloud Run and the live ElevenLabs agent together, and if only one changes the call breaks in the middle; it also leaves her on a silent line for longer. We chose it over translating after the answer because Cloud Run slows a service down between requests, so work left running may never finish. A test (`tests/phone/test_languages_told.py`) reads both limits from their own files and fails if the wait gets too close to either.
+
+**The spending cap.** Each translation is written to `var/costs/voice-to-shop.jsonl` before it starts, at the most it could cost, and corrected afterwards. The image's user may write in that one folder. If the line cannot be written, no paid call is made and the shop goes ahead in Arabic. The folder lives as long as the running instance, so the USD 20 cap holds per instance; there is never more than one instance, and the agent takes at most 30 calls a day. A project-wide ceiling is the budget alert below.
+
 ## Roll back
 
 Every deploy is a new revision; the previous ones keep their images.

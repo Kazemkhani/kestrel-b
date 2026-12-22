@@ -13,13 +13,25 @@ from the macOS Keychain). It is never written, printed or logged here, and an
 error message never carries it. Every call is logged in
 var/costs/voice-to-shop.jsonl (gitignored): Vertex tokens with an estimated
 cost, ElevenLabs characters or audio seconds. Vertex spend is capped at USD 20.
+
+The log is written twice for each paid call. Before the call, a reservation at the
+most the call could cost: if that line cannot be written or the log cannot be read,
+the call is refused (SpendNotRecorded), so no money is ever spent uncounted. After
+the call, the true cost: if that second line cannot be written, the finished work is
+kept and the reservation stays in the count, which can only make the cap stop us
+sooner. The Dockerfile gives the image's user this one folder to write in. In the
+cloud that folder lasts as long as the running instance, so the cap there is per
+instance (one instance at most, scripts/deploy.sh); a new instance counts from zero.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
+import secrets
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -40,12 +52,18 @@ ELEVEN = "https://api.elevenlabs.io/v1"
 USD_PER_M_INPUT = 1.50
 USD_PER_M_OUTPUT = 7.50
 VERTEX_CAP_USD = 20.0
-CALL_RESERVE_USD = 0.50  # refuse a call unless this much headroom is left under the cap
+CALL_RESERVE_USD = 0.50  # held before each call, and refused unless this much is left under the cap
+REFUSED_FREE = (400, 401, 403, 404, 429)  # answers that come before the model does any work
+CLIENT_TIMEOUT_MS = 60_000  # a call nobody waits for any more still ends
 ELEVEN_CHARACTER_CAP = 30_000  # of the account's 363,000 a month, for this work
 
 
 class SpendCapReached(Exception):
     pass
+
+
+class SpendNotRecorded(SpendCapReached):
+    """The cost log cannot be read or written, so no paid call may start."""
 
 
 class ProviderError(Exception):
@@ -60,25 +78,74 @@ def _sha(data: bytes | str) -> str:
     return hashlib.sha256(data if isinstance(data, bytes) else data.encode("utf-8")).hexdigest()
 
 
+log = logging.getLogger("silah.costs")
+
+
 class CostLog:
+    """One line of JSON per event. A paid call is `reserve` before it and `settle` after it (same call_id);
+    the count takes the settled line when there is one, else the reservation."""
+
+    _lock = threading.Lock()  # check and reserve in one step: two calls at once cannot both take the last headroom
+
     def __init__(self, path: Path = COST_LOG):
         self.path = Path(path)
 
     def entries(self) -> list[dict]:
-        if not self.path.is_file():
+        try:
+            text = self.path.read_text(encoding="utf-8")
+        except FileNotFoundError:
             return []
-        return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        except OSError as exc:
+            raise SpendNotRecorded(f"the cost log cannot be read ({type(exc).__name__}): no paid call") from None
+        try:
+            return [json.loads(line) for line in text.splitlines() if line.strip()]
+        except ValueError:  # a broken line hides a cost: never guess that it was nothing
+            raise SpendNotRecorded("the cost log is damaged: no paid call until a person has read it") from None
+
+    def _counted(self) -> list[dict]:
+        """One entry per paid call: the last line written for each call_id, and every line without one."""
+        plain, calls = [], {}
+        for e in self.entries():
+            if e.get("call_id"):
+                calls[e["call_id"]] = e
+            else:
+                plain.append(e)
+        return plain + list(calls.values())
 
     def vertex_usd(self) -> float:
-        return sum(e.get("estimated_usd", 0.0) for e in self.entries() if e.get("provider") == "vertex")
+        return sum(e.get("estimated_usd", 0.0) for e in self._counted() if e.get("provider") == "vertex")
 
     def eleven_characters(self) -> int:
-        return sum(e.get("characters", 0) for e in self.entries() if e.get("provider") == "elevenlabs")
+        return sum(e.get("characters", 0) for e in self._counted() if e.get("provider") == "elevenlabs")
 
     def add(self, entry: dict) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(dict(entry, ts=_now()), ensure_ascii=False, sort_keys=True) + "\n")
+
+    def reserve(self, entry: dict) -> str:
+        """Check the cap and write the most this call can cost, before it is made. Raises SpendCapReached at the
+        cap and SpendNotRecorded when the line cannot be written: either way the call must not be made."""
+        call_id = secrets.token_hex(8)
+        with self._lock:
+            if entry.get("provider") == "vertex":
+                self.check_vertex()
+            else:
+                self.check_eleven(entry.get("characters", 0))
+            try:
+                self.add(dict(entry, call_id=call_id, state="reserved"))
+            except OSError as exc:
+                raise SpendNotRecorded(f"the cost log cannot be written ({type(exc).__name__}): no paid call") from None
+        return call_id
+
+    def settle(self, call_id: str, entry: dict) -> None:
+        """Write what the call really cost. Never raises: the work is already paid for and must not be thrown
+        away, and the reservation above still counts at its full size."""
+        try:
+            with self._lock:
+                self.add(dict(entry, call_id=call_id, state="settled"))
+        except OSError as exc:
+            log.warning("the true cost of a call was not written (%s); its reservation stays counted", type(exc).__name__)
 
     def check_vertex(self) -> None:
         if self.vertex_usd() + CALL_RESERVE_USD > VERTEX_CAP_USD:
@@ -114,7 +181,8 @@ def _post_eleven(path: str, **kwargs):
 def speak(text: str, voice_id: str, language: str, out: Path, log: CostLog | None = None) -> Path:
     """ElevenLabs eleven_v4 text to speech, MP3. Characters are logged and capped."""
     log = log or CostLog()
-    log.check_eleven(len(text))
+    entry = {"provider": "elevenlabs", "model": TTS_MODEL, "op": "speech", "language": language, "characters": len(text), "file": out.name}
+    call_id = log.reserve(entry)
     r = _post_eleven(
         f"/text-to-speech/{voice_id}",
         params={"output_format": "mp3_44100_64"},
@@ -122,7 +190,7 @@ def speak(text: str, voice_id: str, language: str, out: Path, log: CostLog | Non
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(r.content)
-    log.add({"provider": "elevenlabs", "model": TTS_MODEL, "op": "speech", "language": language, "characters": len(text), "file": out.name})
+    log.settle(call_id, entry)
     return out
 
 
@@ -139,50 +207,45 @@ class Live:
     def transcribe(self, audio: bytes, mime: str) -> str:
         ext = {"audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/wav": "wav", "audio/ogg": "ogg", "audio/webm": "webm"}.get(mime, "bin")
         started = time.monotonic()
+        entry = {"provider": "elevenlabs", "model": STT_MODEL, "op": "speech_to_text", "characters": 0}
+        call_id = self.log.reserve(entry)
         r = _post_eleven(
             "/speech-to-text",
             files={"file": (f"voice-note.{ext}", audio, mime)},
             data={"model_id": STT_MODEL, "language_code": "ar", "tag_audio_events": "false", "diarize": "false"},
         )
         body = r.json()
-        self.log.add(
-            {
-                "provider": "elevenlabs",
-                "model": STT_MODEL,
-                "op": "speech_to_text",
-                "audio_seconds": body.get("audio_duration_secs"),
-                "characters": 0,
-                "seconds_waited": round(time.monotonic() - started, 1),
-            }
-        )
+        self.log.settle(call_id, dict(entry, audio_seconds=body.get("audio_duration_secs"),
+                                      seconds_waited=round(time.monotonic() - started, 1)))
         return body.get("text", "")
 
     def _gemini(self, op: str, prompt: str) -> dict:
         from google import genai
         from google.genai import types
 
-        self.log.check_vertex()
         if self._client is None:
             project = os.environ.get("GOOGLE_CLOUD_PROJECT") or DEFAULT_PROJECT
-            self._client = genai.Client(vertexai=True, project=project, location=VERTEX_LOCATION)
-        resp = self._client.models.generate_content(
-            model=TEXT_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
-        )
+            self._client = genai.Client(vertexai=True, project=project, location=VERTEX_LOCATION,
+                                        http_options=types.HttpOptions(timeout=CLIENT_TIMEOUT_MS))
+        entry = {"provider": "vertex", "model": TEXT_MODEL, "op": op}
+        call_id = self.log.reserve(dict(entry, estimated_usd=CALL_RESERVE_USD))
+        started = time.monotonic()
+        try:
+            resp = self._client.models.generate_content(
+                model=TEXT_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
+            )
+        except Exception as exc:
+            if getattr(exc, "code", None) in REFUSED_FREE:  # refused before any work: nothing was charged
+                self.log.settle(call_id, dict(entry, estimated_usd=0.0, refused=exc.code))
+            raise
         u = resp.usage_metadata
         tokens_in = u.prompt_token_count or 0
         tokens_out = (u.candidates_token_count or 0) + (getattr(u, "thoughts_token_count", 0) or 0)
-        self.log.add(
-            {
-                "provider": "vertex",
-                "model": TEXT_MODEL,
-                "op": op,
-                "input_tokens": tokens_in,
-                "output_tokens": tokens_out,
-                "estimated_usd": round(tokens_in / 1e6 * USD_PER_M_INPUT + tokens_out / 1e6 * USD_PER_M_OUTPUT, 6),
-            }
-        )
+        self.log.settle(call_id, dict(
+            entry, input_tokens=tokens_in, output_tokens=tokens_out, seconds_waited=round(time.monotonic() - started, 1),
+            estimated_usd=round(tokens_in / 1e6 * USD_PER_M_INPUT + tokens_out / 1e6 * USD_PER_M_OUTPUT, 6)))
         return json.loads(resp.text)
 
     def structure(self, transcript: str) -> dict:

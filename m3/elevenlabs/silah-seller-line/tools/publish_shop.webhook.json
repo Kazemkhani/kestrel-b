@@ -2,7 +2,7 @@
   "_about": "WP-P1: publish only with her yes and the hash of the read-back she heard. Route: POST /api/agent/tools/publish_shop.",
   "type": "webhook",
   "name": "publish_shop",
-  "description": "Put her shop page online. Call it only after she clearly said yes to the read-back from the last create_draft_shop, with that call's read_back_sha256. Only on a shop call.",
+  "description": "Put her shop page online. Call it only after she clearly said yes to the read-back from the last create_draft_shop, with that call's read_back_sha256. Its say_this_ar / say_this_en names the languages her page is really in: say it in full. Only on a shop call.",
   "response_timeout_secs": 20,
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/publish_shop",
