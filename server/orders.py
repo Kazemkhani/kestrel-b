@@ -30,7 +30,12 @@ KEEP_BUYER_DAYS = 30
 MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
 WAITING_DAYS = 3  # an unanswered request stops holding a place in her queue
-MAX_WAITING_PER_ORIGIN = 25  # per seller and network: a hall's Wi-Fi is one network, so half her list at most
+# Per seller and network. A hall's Wi-Fi is one network with many real buyers, so a network may hold more than a
+# few places, but only while her list is under half full. The other half is kept for networks holding fewer
+# than FEW_PER_ORIGIN, so one or two busy or hostile networks cannot shut everyone else out (it would take
+# at least six).
+MAX_WAITING_PER_ORIGIN = 25
+FEW_PER_ORIGIN = 5
 MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
 MIN_VIEW_SECONDS = 30  # the visitor must have opened her shop at least this long before the request
 NEW_VISITOR_HOURLY = 20  # per seller and network: waiting requests in an hour from visitors first seen within the hour
@@ -173,7 +178,8 @@ def _store(code: str, seller_code: str, sticker: str, product: dict, quantity: i
     if get(code) is not None:
         raise OrderError("bad_code")
     waiting = waiting_for(seller_code)
-    if origin and sum(1 for o in waiting if o.get("origin") == origin) >= MAX_WAITING_PER_ORIGIN:
+    held = sum(1 for o in waiting if o.get("origin") == origin)  # no known network counts as one network
+    if held >= MAX_WAITING_PER_ORIGIN or (held >= FEW_PER_ORIGIN and len(waiting) >= MAX_WAITING_PER_SELLER // 2):
         raise OrderError("busy")
     if sum(1 for o in waiting if o.get("visitor") == visitor) >= MAX_WAITING_PER_VISITOR:
         raise OrderError("too_many")

@@ -139,3 +139,43 @@ def test_the_site_answers_while_a_runner_step_waits_for_storage(phone, monkeypat
         finally:
             gate.set()
         assert step.result(timeout=5).status_code == 303
+
+
+# ---------- a shared network, and a hostile one ----------
+
+PRODUCT = {"product_id": "khalas", "names": {"ar": "خلاص"}, "unit_label": {}, "price": {"value": 35}}
+
+
+def request_from(network, i):
+    """One request from a new buyer on this network; the reason if it is refused, else "stored"."""
+    from server import order
+
+    try:
+        orders.create(code=order.make_order_code("S-91"), seller_code="S-91", sticker="091", product=PRODUCT, quantity=1,
+                      name="Test Buyer", phone="+15550000009", deliver_to="liwa", consent=True, fixture=True,
+                      visitor=f"{network}-{i}", origin=network)
+        return "stored"
+    except orders.OrderError as exc:
+        return exc.reason
+
+
+@pytest.fixture()
+def viewed(phone, monkeypatch):
+    monkeypatch.setattr(orders, "viewed_shop", lambda *_: orders.clock())  # every buyer is new and has seen her shop
+
+
+def test_twenty_buyers_on_one_halls_wifi_all_get_through(viewed):
+    assert [request_from("hall", i) for i in range(20)] == ["stored"] * 20
+
+
+def test_two_hostile_networks_cannot_fill_her_list(viewed):
+    for i in range(60):
+        request_from("bad-1", i)
+        request_from("bad-2", i)
+    assert len(orders.waiting_for("S-91")) <= orders.MAX_WAITING_PER_SELLER // 2
+    assert request_from("a-buyer-at-home", 0) == "stored"
+
+
+def test_requests_with_no_known_network_share_one_allowance(viewed):
+    got = [request_from(None, i) for i in range(60)]
+    assert got.count("stored") <= orders.MAX_WAITING_PER_ORIGIN
