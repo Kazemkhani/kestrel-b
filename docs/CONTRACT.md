@@ -1,13 +1,13 @@
 # Silah data contract, version 1
 
-Contract version 1, frozen on 9 December 2026. Only Lane 1 changes it, in one commit with the checker (`contract/check.py`) and the stand-in generator (`funnel/standin.py`), and says so in `coordination/lane-1.md`. A key may be added, never removed or renamed.
+Contract version 1, frozen on 9 December 2026. It changes only in one commit with the checker (`contract/check.py`) and the stand-in generator (`funnel/standin.py`). A key may be added, never removed or renamed.
 
 Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out here in full, with the exact shapes the checker enforces. Where this file adds a key that section 6.3 does not name, the line says "added at v1" and why.
 
 ## 1. Rules for every file
 
 1. JSON, UTF-8, keys in lower case with underscores. Positions are `[longitude, latitude]`. Times are ISO 8601 in UAE time with the offset, for example `2026-12-12T07:00:00+04:00`.
-2. Every file has a top-level `"fixture": true` or `false`, and every file in one bundle has the same value. A screen that loads a bundle with `"fixture": true` shows the band **STAND-IN DATA, NOT A RESULT** at the top of every view, at least 16 px tall on a phone.
+2. Every file has a top-level `"fixture": true` or `false`, and every file in one bundle has the same value. Since 16 December 2026 the pages show no band; the sample shop says "Sample shop, made for the Tatweer Hackathon." in its footer.
 3. **Every number that can reach a screen is a number object:**
 
 ```json

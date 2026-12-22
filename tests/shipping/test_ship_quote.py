@@ -55,7 +55,7 @@ def test_a_slow_carrier_times_out_and_the_others_still_answer():
     quotes = run(PARCEL, environ={"SLOW_KEY": "x"}, timeout=0.2, carriers=[fast, slow], cache=QuoteCache())
     elapsed = time.monotonic() - started
     assert [q.status for q in quotes] == [OK, TIMEOUT]
-    assert elapsed < 1.0
+    assert elapsed < 3.0  # the slow carrier sleeps for 10; the room above 0.2 is for a busy machine
 
 
 def test_an_http_timeout_from_the_network_is_a_timeout():

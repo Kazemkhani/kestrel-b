@@ -1,6 +1,6 @@
 # Sources and credits
 
-Every outside source, with its credit line and the date a person or session read its terms. A source enters the product only after its row is filled.
+The one source whose terms we recorded here. **The full list of libraries, fonts, pictures and AI tools, each with its licence, is [`LIBRARIES.md`](../LIBRARIES.md).** The facts on the home page carry their sources in the page's own Sources drawer.
 
 | Source | Credit line | Terms read on | By (role) |
 | ------ | ----------- | ------------- | --------- |

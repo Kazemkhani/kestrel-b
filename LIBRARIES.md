@@ -1,6 +1,6 @@
 # Libraries, fonts and pictures Silah uses
 
-The organisers asked every team to list the libraries it used. Every library here is used unmodified, under its own licence, at the version pinned in `uv.lock`. All of Silah's own code was written during the hackathon.
+The organisers asked every team to list the libraries it used. Every library here is used unmodified, under its own licence, at the version pinned in `uv.lock`. Silah's own code was written during the hackathon; the phone agent's shape comes from our Track 1 entry, as said below.
 
 ## Python packages (direct dependencies, from `pyproject.toml`, versions as locked in `uv.lock`)
 
@@ -12,12 +12,12 @@ The organisers asked every team to list the libraries it used. Every library her
 | pydantic                  | 2.14.4  | MIT          | Request checking inside FastAPI                                         |
 | httpx                     | 0.29.0  | BSD-3-Clause | Calls to the speech and language services in the voice-to-shop pipeline |
 | pillow                    | 13.0.0  | MIT-CMU      | Product photos                                                          |
-| qrcode                    | 8.2     | BSD-3-Clause | The sticker's code                                                      |
-| google-genai              | 3.8.0   | Apache-2.0   | The voice-to-shop pipeline (`onboard/`)                                 |
-| google-cloud-storage      | 3.18.0  | Apache-2.0   | The deploy's registry and media                                         |
-| google-cloud-texttospeech | 2.38.0  | Apache-2.0   | Listed as a text-to-speech fallback                                     |
+| qrcode                    | 8.2     | BSD-3-Clause | Installed, not used by the code in this repository. The sticker sheet is drawn outside it |
+| google-genai              | 3.8.0   | Apache-2.0   | Words and translation in voice to shop and the phone shop (`onboard/`)  |
+| google-cloud-storage      | 3.18.0  | Apache-2.0   | The live service's private records, sellers' pages and events           |
+| google-cloud-texttospeech | 2.38.0  | Apache-2.0   | Installed, not used: there is no such fallback in the code              |
 
-The shipping test prices at `/ship-quote` list their own in `shipping/LIBRARIES.md`.
+The delivery-price page, which no page links to, lists its own in `shipping/LIBRARIES.md`.
 
 Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with Chromium for the browser gates).
 
@@ -48,9 +48,20 @@ Check tools, not shipped: Lighthouse (Apache-2.0, through `npx lighthouse`) for 
 
 Hindi, Malayalam and Chinese are drawn by the phone's own font.
 
-## Pictures (in `web/shop/art/`, the team's own)
+## Pictures (in `web/shop/art/`, the team's own, made with AI)
 
-Stills from Team Visionary's own claymation film for Silah (December 2026), cropped and saved as WebP at 640 and 1200 pixels wide: the festival at night, Umm Hamad at her stall, Sara scanning at home, Umm Hamad at home, the lantern thread, the stall and its thread, the box with its green sticker; eight frames of the car leaving, from the film's own take, as one strip; and the sticker itself (`sticker-360.webp`), rendered from `field-kit/STICKER/sticker_v3.py` (the felt-green design, drawn from `web/shop/brand/mark.svg`). Each is described as a still from our clay film, never as a real person. The Silah mark is `web/shop/brand/mark.svg`, drawn from the sticker's code, its words shaped from Noto Sans Arabic and Noto Sans into paths.
+Stills from Team Visionary's own claymation-style film for Silah (December 2026), cropped and saved as WebP at 640 and 1200 pixels wide: the festival at night, Umm Hamad at her stall, Sara scanning at home, Umm Hamad at home, the lantern thread, the stall and its thread, the box with its green sticker; eight frames of the car leaving, from the film's own take, as one strip; and the sticker itself (`sticker-360.webp`), rendered from `field-kit/STICKER/sticker_v3.py` (the felt-green design, drawn from `web/shop/brand/mark.svg`). Each is described as a still from our clay film, never as a real person. The Silah mark is `web/shop/brand/mark.svg`, drawn from the sticker's code, its words shaped from Noto Sans Arabic and Noto Sans into paths.
+
+## AI tools
+
+| Tool | What it made or does |
+| --- | --- |
+| Google Veo 3.1 and Gemini 3 Pro Image (Vertex AI) | The clay-style film on the home page and the stills cut from it. Nobody modelled or filmed clay |
+| Google Veo and Gemini (Vertex AI), ElevenLabs voice | The film of 19 December (release `film-2026-12-19`). The people in it are not real |
+| Gemini 2.5 Flash Image (Vertex AI) | The sample shop's four product pictures (`fixtures/inputs/voice/S-00/pictures.json`) |
+| Models the product itself calls | `docs/MODELS.md` |
+| ElevenLabs voices | The sample shop's voice note and the shop read aloud: library and premade voices, never a real person's cloned voice |
+| Claude Code (Anthropic) | Helped write the code and the first drafts of the words, in sessions run by the team |
 
 ## The one photograph that is not ours (in `web/shop/photo/`)
 

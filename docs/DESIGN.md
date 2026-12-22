@@ -1,13 +1,15 @@
 # Silah design
 
+> **What changed later wins.** On 16 December the band, the About panel and the notes left every page (one footer line stays, and the Sources drawer). On 23 December the carriers' prices left the home page and the shop, the sample voice note began to say it is a machine voice, and the twin became the basic-phone route only. Sections below that describe those things are the history of the design.
+
 How this site applies the team's doctrine (`docs/DESIGN-DOCTRINE.md`). Rewritten on 10 December 2026 for the immersive pass (`wp/immersive`): Amir found the earlier pages basic and text-heavy ("I just want to skip it").
 
 ## Principles
 
 1. **One idea per screen, one accent, one picture at most.** The home page is a scroll story; every chapter is a screen with a few words and one moving picture.
-2. **Show, don't write.** The product appears as itself: the stand-in seller's voice note, her shop in seven languages, the sticker, the scan, the Arabic order, the carriers' prices. All of it is the product's own output, made by the server at render time (`server/home.py`), so the story cannot drift from what the product does.
+2. **Show, don't write.** The product appears as itself: the stand-in seller's voice note, her shop in seven languages, the sticker, the scan, the Arabic order. All of it is the product's own output, made by the server at render time (`server/home.py`), so the story cannot drift from what the product does.
 3. **Arabic and English are equal.** `/?lang=ar` and `/sellers?lang=ar` are whole right-to-left pages; the shop has seven languages.
-4. **Never alarm, never guess.** Every honesty note stays, gathered into one small, calm "About this prototype" panel near the end of each page instead of paragraphs across it. The stand-in band stays at the top. Every number carries its source, beside it and in the panel.
+4. **Never alarm, never guess.** One honesty line at the foot of each page, and a label on anything that is a sample or a machine voice. Every number carries its source, beside it and in the Sources drawer.
 
 ## The brand, and the one place to swap it
 
@@ -68,7 +70,7 @@ What moves, and what it means:
 | Voice note                               | The waveform steps; the stand-in voice note plays on tap                                                                                                                         | Her voice                                          |
 | Seven languages                          | The shop changes language every 1.4 s while in view; tap a language to hold it                                                                                                   | Every visitor reads it in their own language       |
 | Sticker                                  | Drops onto the box lid in held steps, one squash frame                                                                                                                           | It goes home on every box                          |
-| Scan, order, shipping                    | A scan line sweeps; the Arabic message arrives; the four carriers' prices step in                                                                                                | One tap, her phone, the cost                       |
+| Scan, order | A scan line sweeps; the Arabic message arrives | One tap, her phone                       |
 | The AI                                   | The seven languages appear from the AI chip; her words "بخمسة وثلاثين درهم" are underlined, then "35 AED" with a check                                                           | Where the AI is, and how its numbers are checked   |
 | The season                               | The thread draws and five dates drop onto it                                                                                                                                     | Five festivals, one tie                            |
 | Between pages                            | The mark stays; the page fades and rises (the browser's cross-page view transitions)                                                                                             | One world                                          |
@@ -83,8 +85,8 @@ The libraries are GSAP 3.15.1 with ScrollTrigger, SplitText and DrawSVG (GreenSo
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | (a) The tie            | "Order again from the stall you met." The call to action, and "For sellers" second                                                                                                         | The mark, tying itself                                               |
 | (b) The pain           | 700,000+ visitors in 23 days; then everyone drives home; and the sale ends at the stall                                                                                                    | Festival at night; the car leaving (film frames); Umm Hamad, dimming |
-| (c) How Silah works    | Six steps: voice note, shop in seven languages, sticker, scan, Arabic order, delivery price                                                                                                | A drawn phone with the real output; the sticker; Sara scanning       |
-| (d) Where the AI is    | AI turns her voice note into a shop in seven languages. Every price is checked against her own words. Nowhere else.                                                                        | A small diagram on the night background                              |
+| (c) How Silah works    | Five steps: voice note, shop in seven languages, sticker, scan, Arabic order                                                                                                | A drawn phone with the real output; the sticker; Sara scanning       |
+| (d) Where the AI is    | AI turns her voice note into a shop in seven languages. Every price is checked against her own words. Then the other places AI is used.                                                                        | A small diagram on the night background                              |
 | (e) Why it matters     | Five festivals a year in Al Dhafra, each sourced; the goals and a leader's words go here when the story brief's sourced lines are added to `home.json` (`goals`, `leader`); never invented | The season thread                                                    |
 | (f) The call to action | "The tie goes home." See the demo shop                                                                                                                                                     | The lantern thread                                                   |
 
@@ -120,7 +122,7 @@ Amir saw the "Why it matters" chapter (a cream quote card with a left border, an
 | --- | --- | --- |
 | The tie | Paper | The mark tying itself |
 | The pain | Deep Palm | 700,000+ as large as the phone allows; the car; the quiet stall |
-| How Silah works | Liwa Sand title, then Paper, Sand Light, Frond, Teal, Paper, Sand Ink | Each step its own field with its number drawn large in outline; the shipping prices as a parcel tag on its string |
+| How Silah works | Liwa Sand title, then Paper, Sand Light, Frond, Teal, Paper | Each step its own field with its number drawn large in outline |
 | Where the AI is | Deep Palm | Her spoken price circled by hand (Rough Notation), the price the shop shows underlined |
 | His words | Saqi Teal | WAM's official portrait (whole, credited), his name and office, then the words revealed one by one as you scroll (SplitText), the key phrase in Sand Light and underlined by hand once it has arrived. English verbatim from WAM; Arabic the official Arabic release, verbatim. Cut only at the start |
 | Three public goals | Paper | Three perforated stamps (Sand Light, Frond, Teal), each with a drawn picture, a few of the programme's own words, its name and one line on how Silah helps; the "not part of these programmes" line under them |
@@ -144,4 +146,4 @@ Amir found the sample shop fake ("STAND-IN DATA", "Stall S-00, Experimental Mark
 - **The sample shop is Umm Hamad's Dates, Liwa** (fictional; she is the seller in our clay film). Her voice note was written for her and spoken by an ElevenLabs voice-library voice (Gulf Arabic), then run through the real voice-to-shop pipeline (Scribe and Gemini, 16 Dec 2026, recorded in `fixtures/inputs/voice/S-00/model-record.json`). Khalas AED 35 and Fard AED 30 the one-kilo box (inside the research's retail range), date syrup AED 20, luqaimat made to order ("Ask for the price"). Product pictures are clay-style images made with Vertex AI (`pictures.json`).
 - **The shop page** opens on her film still, her name large, her words, and "Hear this shop in your language" (a warm introduction in each language). No band, no notes, no provenance folds. One footer line.
 - **The order page** shows WhatsApp opening with her Arabic message, ready to send.
-- **The digital twin** (`server/twin.py`, `web/shop/twin.js`, `/twin` and on the home page under the hero): her basic phone (a call screen, with what is said as Arabic and English bubbles) and her customer's smartphone (sticker scan, her shop in Malayalam, Hindi or Urdu, WhatsApp in Arabic, accepted), in eight steps with autoplay and a step control. Steps 3 to 6 are marked "Works today"; the phone calls (1, 2, 7, 8) are marked "Coming" (plan/PHONE-FIRST-SELLER.md). Side by side on a laptop; stacked on a phone, the resting phone shrinks, the caption stays at the top and the controls at the bottom. Reduced motion: nothing plays by itself.
+- **The digital twin** (`server/twin.py`, `web/shop/twin.js`, `/twin` and on the home page under the hero): her basic phone (a call screen, with what is said as Arabic and English bubbles) and her customer's smartphone (sticker scan, her shop in Malayalam, Hindi or Urdu, the short order form's answer, accepted), in eight steps with autoplay and a step control. Steps 4 and 5 are marked "Works today"; every step that needs a call or a stored order is marked "In testing" (JUDGES.md section 1). Side by side on a laptop; stacked on a phone, the resting phone shrinks, the caption stays at the top and the controls at the bottom. Reduced motion: nothing plays by itself.

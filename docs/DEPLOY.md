@@ -67,9 +67,10 @@ gcloud run services update silah-web --min-instances 1 --region me-central1 --pr
 
 ## Open
 
-- The private registry `registry.json` is not in `tatweer-visionary-7595-silah-private` yet. Until Lane 4 uploads it, stickers `001` to `060` show the "sorry" notice (503); sticker `000` (the stand-in) does not use the registry.
+- On 23 December 2026 `silah-run` could read the private bucket but not write to it, and could write events but not list them. So a phone shop, an order or an answer could not be saved, and `/api/live` lost its counts on a restart. Until its roles are changed and a full rehearsal passes, `JUDGES.md` section 1 stays as it is.
+- The translation behind a phone shop also needs Vertex AI enabled in this project and a role for `silah-run`. Without them her shop goes ahead in Arabic only, and the agent tells her so.
 
-## Deploys
+## Deploys (first two; later ones are in the service's own revision list)
 
 | Date | Commit | Who | Result |
 | ---- | ------ | --- | ------ |

@@ -1,1 +1,1 @@
-Lane 4, except data/proof/ (Lane 5). THE BUNDLE that screens read. Written by programs only; see docs/CONTRACT.md.
+The sample bundle the server reads: invented data in the real shape, written by programs only (docs/CONTRACT.md). It is not served on the site.

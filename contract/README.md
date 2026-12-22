@@ -1,6 +1,6 @@
 # contract/
 
-Lane 1. The Silah contract v1 checker. Rules in `docs/CONTRACT.md`.
+The Silah contract v1 checker. Rules in `docs/CONTRACT.md`.
 
 `uv run python contract/check.py <folder>` reads every `.json` under the folder and prints `CONTRACT OK: <n> files, fixture=<true|false>`, or one `CONTRACT FAIL:` line per problem and exits 1.
 
