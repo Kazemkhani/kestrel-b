@@ -3,8 +3,9 @@
 Usage: uv run python scripts/claims.py [--root <folder>]
 
 Reads the `forbidden` and `review` fenced blocks at the end of docs/RULES.md
-(format: `regex ||| reason`, case-insensitive). Scans web/, docs/pitch/,
-README.md, console/ and room/, never docs/RULES.md itself or vendor/.
+(format: `regex ||| reason`, case-insensitive). Scans web/, docs/proof/,
+docs/pitch/ (when there is one), JUDGES.md, README.md and LIBRARIES.md, never
+docs/RULES.md itself or vendor/.
 Prints "CLAIMS FAIL: <file>:<line>: <reason>" for each forbidden match
 (exit 1), "CLAIMS REVIEW: <file>:<line>: <reason>" for each review match
 (for a person to read; exit 0), and ends "CLAIMS OK" when nothing forbidden
@@ -20,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SCAN = ("web", "docs/pitch", "README.md", "console", "room")
+SCAN = ("web", "docs/proof", "docs/pitch", "JUDGES.md", "README.md", "LIBRARIES.md")
 TEXT_SUFFIXES = {".html", ".css", ".js", ".json", ".md", ".txt", ".svg"}
 FENCE = re.compile(r"^```(forbidden|review)\s*$(.*?)^```\s*$", re.M | re.S)
 
