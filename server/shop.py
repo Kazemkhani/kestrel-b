@@ -165,9 +165,11 @@ def voice_html(seller: dict, lang: str, standin: bool) -> str:
     if not (seller.get("voice_playable") is True and seller.get("voice_note")):
         return ""  # she did not agree that visitors may hear her voice: her words show as text only
     s = strings(lang)
+    # The sample shop's note is a machine voice, and says so. A real seller's note is her own voice.
+    heading = s["voice_heading_sample" if standin else "voice_heading"]
     return (
         '<section class="voice" data-test="voice">'
-        f"<h2>{esc(s['voice_heading'])}</h2>"
+        f"<h2>{esc(heading)}</h2>"
         f'<audio controls preload="none" src="/{escape(seller["voice_note"])}" data-test="voice-audio" lang="ar"></audio>'
         "</section>"
     )
@@ -212,7 +214,6 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
     about = pick(seller.get("description") or seller.get("intro"), lang)
     if not about:  # an entry from before voice to shop
         about = seller.get("intro_ar") if lang == "ar" else seller.get("intro_en") or seller.get("intro_ar") or ""
-    market = seller.get("market", {})
     products = seller.get("products", [])
     return fill(
         template("index.html"),
@@ -236,7 +237,6 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "order_button": esc(order_button(seller, lang)),
             "delivery_heading": esc(s["delivery_heading"]),
             "delivery": esc(pick(seller.get("delivery"), lang)),
-            "ship_link": ship_link(market, lang),
             "footer": footer(lang, sample=standin),
         },
     )
@@ -248,23 +248,6 @@ def order_button(seller: dict, lang: str) -> str:
         phone = json.loads((SHOP / "i18n" / "phone.json").read_text(encoding="utf-8"))
         return (phone.get(lang) or phone["en"])["order_button_call"]
     return strings(lang)["order_button"]
-
-
-def ship_link(market: dict, lang: str) -> str:
-    """A link from "How she delivers" to the shipping test prices (/ship-quote), from her town when it is one of
-    the four the page knows. The shipping page is in English and Arabic; Arabic and Urdu readers get Arabic, as
-    the header's home link does."""
-    from urllib.parse import urlencode
-
-    from shipping.places import SELLER_TOWNS
-
-    query = {"lang": "ar" if lang in ("ar", "ur") else "en"}
-    town = str(market.get("town") or "").strip().lower()
-    key = next((k for k, (en, ar) in SELLER_TOWNS.items() if town in (k, en.lower(), ar)), None)
-    if key:
-        query = {"town": key, **query}
-    text = esc(strings(lang)["ship_link"])
-    return f'<a class="quiet-link ship-link" href="/ship-quote?{escape(urlencode(query))}" data-test="ship-link">{text}</a>'
 
 
 def render_demo_order(sticker: str, lang: str, message_ar: str, gloss_en: str, order_code: str | None,

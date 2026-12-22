@@ -11,10 +11,10 @@ from server import catalogue, registry, shop, twin
 from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
-# Works today: voice to shop, the shop page, the sticker, the order on WhatsApp, the counts.
-# Coming before 19 December (plan/PHONE-FIRST-SELLER.md): the seller's phone calls.
-TODAY = {3, 4, 5, 6}
-COMING = {1, 2, 7, 8}
+# Works today: the sticker opens the shop, in the buyer's language.
+# In testing: everything on this route that needs a call or a stored order (JUDGES.md section 1).
+TODAY = {4, 5}
+COMING = {1, 2, 3, 6, 7, 8}
 
 
 @pytest.fixture()
@@ -28,7 +28,7 @@ def client(monkeypatch):
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_twin_page_has_eight_steps_each_marked_today_or_coming(client, lang):
+def test_the_twin_page_has_eight_steps_each_marked_today_or_in_testing(client, lang):
     r = client.get(f"/twin?lang={lang}")
     assert r.status_code == 200
     assert f'<html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}">' in r.text
@@ -47,8 +47,15 @@ def test_the_customer_phone_shows_the_real_shop_and_order():
         assert f'data-blang="{code}"' in html
         for product in seller["products"]:
             assert shop.esc(shop.product_name(product, code)) in html
-    assert "السلام عليكم" in html and twin.EXAMPLE_CODE in html
-    assert "رأيت منتجاتكم في ليوا" in html
+        assert shop.esc(twin.phone_words()[code]["st_waiting"]) in html  # his order page's own words
+    assert twin.EXAMPLE_CODE in html
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_a_basic_phone_seller_gets_no_whatsapp(client, lang):
+    """One seller takes orders one way: on her WhatsApp, or by Silah's call. The twin shows the call."""
+    text = client.get(f"/twin?lang={lang}").text
+    assert "WhatsApp" not in text and "واتساب" not in text and "واٹس ایپ" not in text
 
 
 def test_her_words_on_the_call_are_her_voice_notes_words():

@@ -2,11 +2,12 @@
 
 Left (or above, on a phone): Umm Hamad's basic phone, styled as a call screen, with what is said shown as
 bubbles in Arabic with English. Right (or below): her customer's smartphone: the sticker scan, her shop in
-his language, WhatsApp with the Arabic order, and the answer. Each step says whether it works today or is
-coming (the seller's phone calls, plan/PHONE-FIRST-SELLER.md).
+his language, the short order form a basic-phone seller's page opens, and the answer. Each step says whether it
+works today or is in testing (everything that needs a call, plan/PHONE-FIRST-SELLER.md). A seller who has
+WhatsApp gets the order there instead, and Silah does not call her: that route is the story further down.
 
 Everything the customer's phone shows is the product's own output, made here at render time from the sample
-shop (server/catalogue.py) and the order text (server/order.py), so the twin cannot drift from the shop.
+shop (server/catalogue.py) and the order pages' own words (web/shop/i18n/phone.json), so the twin cannot drift from the shop.
 The words live in web/shop/i18n/twin.json. web/shop/twin.js plays the steps; without it the first step shows
 and every step's caption is listed in the step control. With reduced motion nothing plays by itself.
 """
@@ -17,7 +18,7 @@ import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, catalogue, order, shop
+from server import brand, catalogue, shop
 
 TWIN_LANGS = ("en", "ar")
 EXAMPLE_CODE = "S00-7KQ4PM"  # an example in the real code shape; never stored
@@ -43,6 +44,12 @@ def words() -> dict:
     return json.loads((shop.SHOP / "i18n" / "twin.json").read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=None)
+def phone_words() -> dict:
+    """The order form's and the buyer's order page's own words (server/phone_pages.py uses the same file)."""
+    return json.loads((shop.SHOP / "i18n" / "phone.json").read_text(encoding="utf-8"))
+
+
 def esc(text: str) -> str:
     return escape(text, quote=False)
 
@@ -59,10 +66,6 @@ PHONE_ICON = (
 CHECK = (
     '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 10.5 8.2 14.5 16 5.5" fill="none" '
     'stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-)
-TICKS = (
-    '<svg viewBox="0 0 18 10" aria-hidden="true" focusable="false"><path d="M1 5.5 4 8.5 10 1.5M7.5 8.5l6-7" '
-    'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 )
 
 
@@ -131,18 +134,18 @@ def buyer_shop(seller: dict, lang: str) -> str:
     return (
         f'<div class="sp-shop" lang="{lang}" dir="{s["dir"]}" data-blang="{lang}">'
         f'<p class="sp-name">{esc(shop.pick(seller.get("stall_name"), lang))}</p>'
-        f'<ul>{"".join(rows)}</ul><span class="sp-order">{esc(s["order_button"])}</span></div>'
+        f'<ul>{"".join(rows)}</ul><span class="sp-order">{esc(phone_words()[lang]["order_button_call"])}</span></div>'
     )
 
 
 def buyer_phone(seller: dict, w: dict, all_words: dict, lang: str = "en") -> str:
     langs = all_words["buyer_langs"]
-    product = seller["products"][0]
-    message = order.message_ar(
-        market=seller["market"]["name_ar"],
-        product=shop.product_name(product, "ar"),
-        unit=(product.get("unit_label") or {}).get("ar", ""),
-        code=EXAMPLE_CODE,
+    # What the buyer's own order page says once he has sent the form, in his language.
+    waiting = "".join(
+        f'<p class="sp-msg" lang="{code}" dir="{shop.strings(code)["dir"]}" data-blang="{code}">'
+        f'{esc(phone_words()[code]["st_waiting"])}<br>{esc(phone_words()[code]["st_code"])} '
+        f'<bdi class="nowrap">{EXAMPLE_CODE}</bdi></p>'
+        for code in langs
     )
     chips = "".join(
         f'<button type="button" class="sp-lang{" on" if i == 0 else ""}" data-blang-chip="{code}" lang="{code}" '
@@ -167,7 +170,7 @@ def buyer_phone(seller: dict, w: dict, all_words: dict, lang: str = "en") -> str
         f'aria-label="{escape(w["steps"][4][1])}">{chips}</div>{shops}</div>'
         f'<div class="sp-scr chat" data-on="{on(BUYER_SCREEN["chat"])}" aria-hidden="true">'
         f'<div class="sp-chat-top"><span class="chat-avatar"></span><b>{esc(name_en)}</b></div>'
-        f'<div class="sp-chat-body"><p class="sp-msg" lang="ar" dir="rtl">{esc(message).replace(EXAMPLE_CODE, f'<bdi class="nowrap">{EXAMPLE_CODE}</bdi>', 1)}<span class="sp-ticks">{TICKS}</span></p></div>'
+        f'<div class="sp-chat-body">{waiting}</div>'
         '<div class="sp-chat-send"><span></span><i></i></div></div>'
         f'<div class="sp-scr accepted" data-on="{on(BUYER_SCREEN["accepted"])}" aria-hidden="true">'
         f'<span class="sp-ok">{CHECK}</span><b>{esc(name_en)}</b>{accepted}</div>'

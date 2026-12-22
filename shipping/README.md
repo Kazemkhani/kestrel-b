@@ -1,10 +1,12 @@
 # shipping/: shipping test prices at /ship-quote
 
-A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks where the parcel goes (a UAE city, or a main city in Saudi Arabia, Oman, Qatar, Bahrain or Kuwait) and a weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town". English at `/ship-quote`, Arabic (a whole right-to-left page) at `/ship-quote?lang=ar`. Prices appear only after the visitor presses "Get test prices" (the button sends `go=1`); a link with `town`, `city` and `kg` but no `go`, such as the home page's, only fills in the form.
+A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks where the parcel goes (a UAE city, or a main city in Saudi Arabia, Oman, Qatar, Bahrain or Kuwait) and a weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town". English at `/ship-quote`, Arabic (a whole right-to-left page) at `/ship-quote?lang=ar`. Prices appear only after the visitor presses "Get test prices" (the button sends `go=1`); a link with `town`, `city` and `kg` but no `go` only fills in the form.
 
-The page wears the Silah brand (`docs/DESIGN.md`): the title on a Sand Light field stitched like the felt sticker, a plain form with weight chips, and the prices on the same parcel tag the home page's step 6 shows. The shop links to it from "How she delivers", starting from her town when it is one of the four.
+**No page of the site links here** (since 23 December 2026). No carrier has ever been asked, so every price the page can show today is one we invented (`fixtures/`), and it stood under real carriers' names. The code stays for later; the links come back only when real answers do.
 
-Silah does not book, carry or take payment for parcels. These prices come from each carrier's **test system** (sandbox), not from a live account, so they are for comparing only. Lane 4 (Silah builder).
+The page wears the Silah brand (`docs/DESIGN.md`): the title on a Sand Light field stitched like the felt sticker, a plain form with weight chips, and the prices on a parcel tag.
+
+Silah does not book, carry or take payment for parcels. When carrier keys are set, prices come from each carrier's **test system** (sandbox), not from a live account, so they are for comparing only.
 
 ## Run it
 

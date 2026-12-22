@@ -52,6 +52,30 @@ def test_the_home_page_says_where_the_ai_is_and_that_silah_only_connects(client)
     assert "Every price is checked against her own words." in r.text
     assert "The AI never makes up a price." in r.text
     assert "Silah connects buyer and seller. It never takes payment." in r.text
+    assert "Nowhere else" not in r.text  # the calls, the machine voices, the pictures and the film are AI too
+    assert "speaks on Silah&#x27;s calls" in r.text or "speaks on Silah's calls" in r.text
+
+
+@pytest.mark.parametrize("path", ["/", "/sellers", "/twin"])
+def test_no_page_promises_what_silah_does_not_do(client, path):
+    """23 Dec 2026: no morning message is sent, no WhatsApp message is read, no customer list is kept, a tap is not
+    an order, and she hears the Arabic only (the other six languages are never read to her)."""
+    en, ar = client.get(path).text, client.get(path + "?lang=ar").text
+    for never in ("Each morning", "one word on WhatsApp", "customer list", "every order", "every word first"):
+        assert never not in en, never
+    for never in ("كل صباح", "بكلمة واحدة", "قائمة زبائن", "كل طلب", "على كل كلمة"):
+        assert never not in ar, never
+
+
+def test_maans_words_are_really_on_the_linked_page():
+    """The sentence as the Abu Dhabi Media Office published it, opened again on 23 Dec 2026. The stamp and every
+    quoted part of the goal must stand in it, not only in our own copy."""
+    published = ("more competitive, sustainable and market-ready businesses",
+                 "branding and digital marketing, artificial intelligence (AI) tools and market readiness")
+    maan = home.words()["goals"][0]
+    assert any(maan["stamp"] in p for p in published)
+    for quoted in re.findall("“([^”]+)”", maan["goal"]):
+        assert any(quoted in p for p in published), quoted
 
 
 def test_the_visitor_number_carries_its_source_beside_it_and_in_the_panel(client):
@@ -77,14 +101,11 @@ def test_no_band_no_notes_one_footer_line_and_the_sources_drawer(client, path):
 
 
 def test_the_story_shows_the_products_real_output(client):
-    """The order message, the seven-language shop and the shipping prices come from the product's own code."""
+    """The order message and the seven-language shop come from the product's own code."""
     r = client.get("/")
     assert "السلام عليكم" in r.text and home.EXAMPLE_CODE in r.text
     assert r.text.count('class="mini-shop') == 7 and r.text.count("data-lang-chip") == 7
     assert "35 AED" in r.text and "35 درهم" in r.text
-    for carrier in ("Aramex", "DHL Express", "FedEx", "UPS"):
-        assert carrier in r.text
-    assert r.text.count('<span class="t">estimate</span>') == 4
 
 
 def test_the_voice_quote_is_the_voice_notes_own_words():

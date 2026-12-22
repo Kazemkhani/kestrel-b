@@ -150,26 +150,21 @@ def test_a_bad_value_is_explained_in_the_page_language(client):
     assert r.status_code == 400 and "اختر وجهة من القائمة." in r.text
 
 
-def test_the_shop_links_to_what_delivery_costs_in_its_language(client):
-    en = client.get("/s/000?lang=en").text
-    assert re.search(r'href="/ship-quote\?town=liwa&amp;lang=en" data-test="ship-link">See delivery prices', en)
-    ar = client.get("/s/000?lang=ar").text
-    assert 'href="/ship-quote?town=liwa&amp;lang=ar" data-test="ship-link"' in ar
-    hi = client.get("/s/000?lang=hi").text
-    assert 'href="/ship-quote?town=liwa&amp;lang=en" data-test="ship-link"' in hi
+@pytest.mark.parametrize("path", ["/", "/sellers", "/twin", "/s/000", "/o/000?p=khalas-dates"])
+@pytest.mark.parametrize("lang", ["en", "ar", "hi", "ur", "ml", "ru", "zh"])
+def test_no_page_links_to_the_invented_prices_or_names_a_carrier(client, path, lang):
+    """23 Dec 2026: every price /ship-quote can show today is invented, under four real carriers' names. The code
+    stays; no page a visitor or a judge walks through leads there."""
+    html = client.get(path + ("&" if "?" in path else "?") + f"lang={lang}").text
+    assert "ship-quote" not in html
+    for carrier in ("Aramex", "DHL", "FedEx", "UPS"):
+        assert carrier not in html, carrier
 
 
-def test_the_shop_link_starts_from_her_town_when_it_is_known():
-    from server.shop import ship_link
+def test_the_page_itself_says_the_example_prices_are_invented(client):
+    from shipping.page import WORDS
 
-    assert 'href="/ship-quote?town=madinat-zayed&amp;lang=en"' in ship_link({"town": "Madinat Zayed"}, "en")
-    assert 'href="/ship-quote?town=liwa&amp;lang=ar"' in ship_link({"town": "ليوا"}, "ar")
-    assert 'href="/ship-quote?lang=en"' in ship_link({"town": "None: invented for the stand-in"}, "en")
-
-
-def test_home_shipping_step_keeps_the_reader_language(client):
-    assert 'href="/ship-quote?town=liwa&amp;city=dubai&amp;kg=2&amp;lang=ar"' in client.get("/?lang=ar").text
-    assert "Prices from four carriers, for one parcel." in client.get("/").text
+    assert "one we invented" in WORDS["en"]["about_connect"] and "اخترعناه" in WORDS["ar"]["about_connect"]
 
 
 def test_a_link_only_fills_in_the_form_and_prices_wait_for_the_button(client):

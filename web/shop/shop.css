@@ -4655,20 +4655,15 @@ html[dir="rtl"] .twin-h,
   line-height: 1.75;
   animation: tw-pop 520ms var(--ease-out) 0.4s both;
 }
-.sp-ticks {
-  position: absolute;
-  left: 10px;
-  bottom: 6px;
-  width: 16px;
-  color: #8a9a92;
+.sp-msg[data-blang] {
+  display: none;
+  padding-bottom: 12px;
 }
-.twin[data-step="7"] .sp-ticks {
-  color: #2f8bcf;
-}
-.sp-ticks svg {
+.sp-screen[data-blang="ml"] .sp-msg[data-blang="ml"],
+.sp-screen[data-blang="hi"] .sp-msg[data-blang="hi"],
+.sp-screen[data-blang="ur"] .sp-msg[data-blang="ur"],
+.sp-screen:not([data-blang]) .sp-msg:first-of-type {
   display: block;
-  width: 16px;
-  height: 9px;
 }
 .sp-chat-send {
   display: flex;

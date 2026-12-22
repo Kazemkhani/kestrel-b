@@ -45,7 +45,7 @@ def test_s_000_in_english_reads_like_a_real_shop(client):
         assert price in r.text
     seen = re.sub(r"<[^>]+>", " ", r.text)  # the words a visitor sees, not file paths
     for gone in ("S-00", "Stall S-00", "Stand-in", "STAND-IN", "Experimental Market", "estimate:", "not by the seller",
-                 "machine voice", "ElevenLabs", "demo", "About this prototype"):
+                 "ElevenLabs", "demo", "About this prototype"):
         assert gone not in seen, gone
     assert "Hear this shop in your language" in r.text
 

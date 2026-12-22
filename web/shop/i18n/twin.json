@@ -9,7 +9,7 @@
     "buyer_label": "Her customer",
     "buyer_kind": "Smartphone, at home.",
     "today": "Works today",
-    "coming": "Coming",
+    "coming": "In testing",
     "play": "Play",
     "pause": "Pause",
     "prev": "Back",
@@ -23,7 +23,7 @@
     "langs7": "7 languages",
     "new_orders": "2 new orders",
     "accepted_short": "Accepted",
-    "tally": "Silah counts every scan and every order.",
+    "tally": "Silah counts scans and taps.",
     "scan_hint": "Point at the sticker",
     "sent": "Sent",
     "steps": [
@@ -40,7 +40,7 @@
       [
         "Her words become a shop in seven languages.",
         "She hears it read back and says yes first.",
-        "today"
+        "coming"
       ],
       [
         "A week later, he scans the sticker on the box.",
@@ -53,9 +53,9 @@
         "today"
       ],
       [
-        "He taps Order. WhatsApp opens, in Arabic.",
-        "Silah writes the order for her. He just sends it.",
-        "today"
+        "He taps Order and leaves his number.",
+        "A short form on her page. No app, no payment.",
+        "coming"
       ],
       [
         "Silah calls her: two new orders.",
@@ -116,7 +116,7 @@
     "buyer_label": "زبونها",
     "buyer_kind": "هاتف ذكي، في البيت.",
     "today": "يعمل اليوم",
-    "coming": "قريباً",
+    "coming": "قيد الاختبار",
     "play": "تشغيل",
     "pause": "إيقاف",
     "prev": "السابق",
@@ -130,7 +130,7 @@
     "langs7": "٧ لغات",
     "new_orders": "طلبان جديدان",
     "accepted_short": "تم القبول",
-    "tally": "صِلة تحسب كل مسح وكل طلب.",
+    "tally": "صِلة تحسب المسحات والضغطات.",
     "scan_hint": "وجّه الكاميرا إلى الملصق",
     "sent": "أُرسلت",
     "steps": [
@@ -147,7 +147,7 @@
       [
         "كلامها يصير متجراً بسبع لغات.",
         "تسمعه أولاً وتقول نعم قبل النشر.",
-        "today"
+        "coming"
       ],
       [
         "بعد أسبوع، يمسح الملصق على العلبة.",
@@ -160,9 +160,9 @@
         "today"
       ],
       [
-        "يضغط اطلب. يفتح واتساب بالعربية.",
-        "صِلة تكتب الطلب لها. هو يرسله فقط.",
-        "today"
+        "يضغط اطلب ويترك رقمه.",
+        "نموذج قصير في صفحتها. بلا تطبيق ولا دفع.",
+        "coming"
       ],
       [
         "صِلة تتصل بها: طلبان جديدان.",

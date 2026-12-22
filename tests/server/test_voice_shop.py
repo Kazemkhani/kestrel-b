@@ -59,10 +59,21 @@ def test_every_language_shows_her_shop_with_no_notes(client, lang):
 def test_the_voice_clip_is_her_original_audio(client):
     r = client.get("/s/000?lang=en")
     assert 'src="/shop/standin/S-00/voice.mp3"' in r.text
-    assert "In her own voice" in r.text
+    assert "Hear her voice note (sample, machine voice)" in r.text and "In her own voice" not in r.text
     clip = client.get("/shop/standin/S-00/voice.mp3")
     assert clip.status_code == 200
     assert clip.content == (ROOT / "fixtures" / "inputs" / "voice" / "S-00" / "voice-note.mp3").read_bytes()
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_sample_note_is_called_a_machine_voice_and_a_real_one_her_own(client, lang):
+    """The sample shop's voice note is a library voice (scripts/standin_voice.py), so it never says "her own voice"."""
+    words = shop.strings(lang)
+    assert words["voice_heading_sample"] != words["voice_heading"]
+    page = client.get(f"/s/000?lang={lang}").text
+    assert shop.esc(words["voice_heading_sample"]) in page and f"<h2>{shop.esc(words['voice_heading'])}</h2>" not in page
+    real = shop.voice_html(dict(standin(), voice_playable=True, voice_note="m/S-01/voice.mp3"), lang, standin=False)
+    assert shop.esc(words["voice_heading"]) in real
 
 
 @pytest.mark.parametrize("lang", LANGS)
