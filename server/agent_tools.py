@@ -1,4 +1,4 @@
-"""The Silah seller line's server tools (plan/PHONE-FIRST-SELLER.md WP-P1 and WP-P3).
+"""The Silah seller line's server tools (docs/PHONE-ROUTE.md P1 and P3).
 
 The ElevenLabs agent (m3/elevenlabs/silah-seller-line/) calls these as webhooks during a call:
 
@@ -85,7 +85,17 @@ def _today() -> str:
     return datetime.now(UAE).date().isoformat()
 
 
-# ---------- WP-P1: a shop from one call ----------
+# ---------- P1: a shop from one call ----------
+
+def usable(answer, fields: dict) -> dict:
+    """The part of a translation answer the pipeline can read: {language: {field: words}}. The model is asked for
+    that shape and may still send another; whatever does not fit is dropped, so it can never lose her draft."""
+    if not isinstance(answer, dict):
+        return {}
+    kept = {lang: {k: v for k, v in words.items() if k in fields and isinstance(v, str)}
+            for lang, words in answer.items() if isinstance(words, dict)}
+    return {lang: words for lang, words in kept.items() if words}
+
 
 class _SafeModels:
     """The language models behind the pipeline. Only translation is used on the phone path (the agent
@@ -112,7 +122,7 @@ class _SafeModels:
 
         def work() -> None:
             try:
-                box["got"] = self.inner.translate(fields) or {}
+                box["got"] = usable(self.inner.translate(fields), fields)
             except SpendCapReached as exc:
                 box["error"] = ("spend_stopped", type(exc).__name__)
             except Exception as exc:  # noqa: BLE001 - the shop stays in Arabic; the answer says so
@@ -122,9 +132,11 @@ class _SafeModels:
         thread = threading.Thread(target=work, name="silah-translate", daemon=True)
         thread.start()
         thread.join(TRANSLATE_SECONDS)
-        if "got" in box:
+        if box.get("got"):
             self.outcome = "done"
             return box["got"]
+        if "got" in box:  # the model answered, but not in a shape that holds a translation
+            box["error"] = ("failed", "no usable translation in the answer")
         self.outcome, why = box.get("error") or ("timed_out", f"over {TRANSLATE_SECONDS:g} seconds")
         log.warning("translation %s (%s): the shop stays in Arabic", self.outcome, why)  # never her words
         return {}
@@ -135,6 +147,17 @@ LANGUAGE_NAMES = {
     "ur": ("الأردية", "Urdu"), "ml": ("المليالامية", "Malayalam"), "ru": ("الروسية", "Russian"),
     "zh": ("الصينية", "Chinese"),
 }
+
+
+def complete_languages(shop: dict) -> list[str]:
+    """The languages in which nothing on her page is missing. The page counts a language once the product names are
+    there and shows Arabic for the rest; what she is told must be stricter, so every field she has in Arabic
+    (her shop's name, the description, delivery, each name and unit) must be there too."""
+    fields = [shop.get("stall_name"), shop.get("description"), shop.get("delivery")]
+    for p in shop.get("products") or []:
+        fields += [p.get("names"), p.get("unit_label")]
+    spoken = [f for f in fields if f and f.get("ar")]
+    return [code for code in shop["languages"] if all(f.get(code) for f in spoken)]
 
 
 def languages_report(languages: list[str]) -> dict:
@@ -209,7 +232,7 @@ def create_draft_shop(body: dict) -> dict:
         "read_back_sha256": draft["read_back_sha256"],
         "products_heard": len(draft["products"]),
         "ask_price_for": ask,
-        **languages_report(draft["languages"]),
+        **languages_report(complete_languages(draft)),
         "translation": models.outcome,
         "next": "Read read_back to her word for word, then say say_languages_ar (or say_languages_en) as it is: never "
                 "name another language or number of languages. Publish only if she says yes, passing read_back_sha256.",
@@ -241,7 +264,7 @@ def publish_shop(body: dict) -> dict:
     except private_store.StoreUnavailable as exc:  # her page is online: never tell her it is not
         log.warning("a published draft was not deleted (%s)", exc)
     stickers = registry.stickers_for(seller)
-    spoken = languages_report(entry["languages"])
+    spoken = languages_report(complete_languages(entry))
     done_ar = "تم. صفحة دكانك صارت على الإنترنت." if stickers else "تم. فريق صلة يربط ملصقاتك بصفحتك قريبا."
     done_en = "Done. Your shop page is online." if stickers else "Done. The Silah team will tie your stickers to your page soon."
     return {
@@ -255,7 +278,7 @@ def publish_shop(body: dict) -> dict:
     }
 
 
-# ---------- WP-P3: her requests, and her answers ----------
+# ---------- P3: her requests, and her answers ----------
 
 AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 

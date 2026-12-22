@@ -349,3 +349,12 @@ def test_approve_publishes_the_transcript_only_for_the_stand_in(tmp_path):
     tampered["read_back_sha256"] = pipeline.draft_hash(tampered)
     entry = pipeline.approve(tampered, approve=True, sha=tampered["read_back_sha256"], when="2026-12-10T10:00:00+04:00")
     assert "transcript_ar" not in entry
+
+
+@pytest.mark.parametrize("given", [None, {"ar": "تمور النخلة"}])
+def test_the_shops_name_is_read_back_to_her(tmp_path, given):
+    """It is the page's title: until 23 Dec 2026 a misheard name went online without her ever hearing it."""
+    draft = make(tmp_path, stall_name=given)
+    name = draft["stall_name"]["ar"]
+    assert f"اسم المتجر في الصفحة: {name}." in draft["read_back_ar"].splitlines()
+    assert "Shop name on the page:" in draft["read_back_en"]

@@ -50,6 +50,15 @@ class EnglishOnly(StubModels):
         return {"en": super().translate(fields)["en"]}
 
 
+class HindiNamesOnly(StubModels):
+    """The product names came back in Hindi; the shop's name, the units and the rest did not."""
+
+    def translate(self, fields):
+        got = super().translate(fields)
+        got["hi"] = {k: v for k, v in got["hi"].items() if k.startswith("name:")}
+        return got
+
+
 def says_seven(text: str) -> bool:
     return bool(re.search(r"seven|سبع|\b7\b|٧", text))
 
@@ -89,6 +98,58 @@ def test_a_partly_translated_shop_names_the_languages_it_has(phone, monkeypatch)
     assert body["languages"] == ["ar", "en"]
     assert "Arabic and English." in body["say_this_en"] and "العربية والإنجليزية" in body["say_this_ar"]
     assert not says_seven(body["say_this_en"]) and not says_seven(body["say_this_ar"])
+
+
+def test_a_language_with_a_gap_is_not_called_ready(phone, monkeypatch):
+    """The Hindi page would show Arabic for her shop's name and units, so she is not told that it is ready."""
+    monkeypatch.setitem(agent_tools.MODELS, "factory", HindiNamesOnly)
+    draft = phone.post(URL, json=shop_call(), headers=HEADERS).json()
+    assert draft["all_seven_languages"] is False and draft["languages_missing"] == ["hi"]
+    body = publish_call_shop(phone)
+    assert body["languages"] == ["ar", "en", "ur", "ml", "ru", "zh"] and "Hindi" not in body["say_this_en"]
+    assert not says_seven(body["say_this_en"]) and not says_seven(body["say_this_ar"])
+
+
+@pytest.mark.parametrize("field", ["stall_name", "description", "delivery", "unit:0", "name:1"])
+def test_any_one_missing_field_keeps_a_language_off_the_list(phone, monkeypatch, field):
+    class Gap(StubModels):
+        def translate(self, fields):
+            assert field in fields
+            got = super().translate(fields)
+            del got["ru"][field]
+            return got
+
+    monkeypatch.setitem(agent_tools.MODELS, "factory", Gap)
+    more = {"words_ar": shop_call()["words_ar"] + " التوصيل داخل ليوا. تمر من مزرعتنا.",
+            "delivery_quote": "التوصيل داخل ليوا", "description_quote": "تمر من مزرعتنا"}
+    draft = phone.post(URL, json=shop_call(**more), headers=HEADERS).json()
+    assert draft["languages_missing"] == ["ru"] and draft["all_seven_languages"] is False
+
+
+@pytest.mark.parametrize("answer", [[{"en": {"name:0": "x"}}], "words", {"hi": "words"}, {"hi": ["a"]}, None, 7,
+                                    {"en": {"name:0": 5}}, {"en": {"other": "x"}}])
+def test_a_translation_in_the_wrong_shape_never_loses_her_draft(phone, monkeypatch, answer):
+    """The model is asked for {language: {field: words}} but no schema holds it to that. The call is paid for by
+    then; a blank error 500 would also throw her words away."""
+    class Odd(StubModels):
+        def translate(self, fields):
+            return answer
+
+    monkeypatch.setitem(agent_tools.MODELS, "factory", Odd)
+    r = phone.post(URL, json=shop_call(), headers=HEADERS)
+    assert r.status_code == 200, r.text
+    assert r.json()["languages"] == ["ar"] and r.json()["translation"] == "failed"
+    assert private_store.get("drafts/S-91.json") is not None
+
+
+def test_the_good_part_of_a_mixed_answer_is_kept(phone, monkeypatch):
+    class Mixed(StubModels):
+        def translate(self, fields):
+            return dict(super().translate(fields), hi="words", ru=["a"])
+
+    monkeypatch.setitem(agent_tools.MODELS, "factory", Mixed)
+    draft = phone.post(URL, json=shop_call(), headers=HEADERS).json()
+    assert draft["translation"] == "done" and draft["languages"] == ["ar", "en", "ur", "ml", "zh"]
 
 
 def test_a_slow_translation_never_outlasts_the_request(phone, monkeypatch):

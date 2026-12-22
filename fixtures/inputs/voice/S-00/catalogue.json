@@ -50,7 +50,7 @@
   "made_by": {
     "approved_at": "2026-12-16T00:15:00+04:00",
     "made_on": "2026-12-16",
-    "read_back_sha256": "ce72606a79c94e408d5cc2efc1e1aba1f4154be42a134d04d03d86fa3dd8f08f",
+    "read_back_sha256": "fb15b272f5b9e1ee2b2d6cef05961e8b6ef4991ab348ae7a1f9247a08bb4139c",
     "speech_to_text": "scribe_v3",
     "text_model": "gemini-3.8-flash"
   },

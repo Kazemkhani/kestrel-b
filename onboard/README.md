@@ -29,5 +29,6 @@ uv run python -m onboard approve --seller S-01 --sha <sha256> --approve
 
 ## Not built yet
 
+- A way for a seller to send a voice note herself: there is no address or number for it. A teammate records it with her.
 - The presenter page for the phone at the stall (record, photograph, read back, approve in the browser). Today a teammate uses the command.
 - Corrections at the read-back: if she corrects a product, record the note again or drop it; there is no edit command.

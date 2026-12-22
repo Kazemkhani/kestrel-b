@@ -6,6 +6,8 @@ could not be written, and no paid call starts unless its cost is already counted
 from __future__ import annotations
 
 import json
+import threading
+import time
 import types
 
 import pytest
@@ -124,3 +126,72 @@ def test_speech_is_reserved_too_and_kept_when_the_second_line_fails(tmp_path, mo
                         if e.get("state") == "settled" else real_add(self, e))
     out = providers.speak("مرحبا", "voice", "ar", tmp_path / "a.mp3", log)
     assert out.read_bytes() == b"mp3" and log.eleven_characters() == 5
+
+
+@pytest.mark.parametrize("op", ["translate", "speak"])
+def test_no_paid_call_when_only_the_first_line_cannot_be_written(tmp_path, monkeypatch, op):
+    """The live service on 23 Dec 2026: the log could be read (it was not there yet) and not written."""
+    path, client, posted = tmp_path / "log.jsonl", StubClient(), []
+
+    def add(self, entry):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(providers.CostLog, "add", add)
+    monkeypatch.setattr(providers, "_post_eleven", lambda *a, **k: posted.append(a))
+    with pytest.raises(providers.SpendNotRecorded):
+        if op == "translate":
+            live(path, client).translate(FIELDS)
+        else:
+            providers.speak("مرحبا", "voice", "ar", tmp_path / "a.mp3", providers.CostLog(path))
+    assert client.calls == 0 and posted == []
+
+
+def test_no_paid_call_when_the_log_cannot_be_read(tmp_path, monkeypatch):
+    """A log nobody can read hides what was spent: it is never taken for an empty one, even if it can be written."""
+    path, client = tmp_path / "log.jsonl", StubClient()
+    providers.CostLog(path).add({"provider": "vertex", "estimated_usd": 19.9})
+    real = type(path).read_text
+
+    def read_text(self, *a, **k):
+        if self == path:
+            raise PermissionError("not allowed")
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(type(path), "read_text", read_text)
+    with pytest.raises(providers.SpendNotRecorded):
+        live(path, client).translate(FIELDS)
+    assert client.calls == 0
+
+
+def test_calls_at_the_same_moment_cannot_all_take_the_last_headroom(tmp_path, monkeypatch):
+    """USD 1.00 is left and each call holds 0.50: of 12 calls at once exactly 2 may start."""
+    path = tmp_path / "log.jsonl"
+    providers.CostLog(path).add({"provider": "vertex", "estimated_usd": providers.VERTEX_CAP_USD - 2 * providers.CALL_RESERVE_USD})
+    real_check = providers.CostLog.check_vertex
+
+    def slow_check(self):  # widen the gap between the check and the line that follows it
+        real_check(self)
+        time.sleep(0.02)
+
+    monkeypatch.setattr(providers.CostLog, "check_vertex", slow_check)
+    done = threading.Event()  # no call finishes, and settles at its small true cost, before all 12 were decided
+    client = StubClient(before=lambda: done.wait(10))
+    gate, refused = threading.Barrier(12), []
+
+    def one():
+        gate.wait()
+        try:
+            live(path, client).translate(FIELDS)
+        except providers.SpendCapReached:
+            refused.append(1)
+
+    threads = [threading.Thread(target=one) for _ in range(12)]
+    for t in threads:
+        t.start()
+    deadline = time.monotonic() + 8
+    while client.calls + len(refused) < 12 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    done.set()
+    for t in threads:
+        t.join()
+    assert (client.calls, len(refused)) == (2, 10)
