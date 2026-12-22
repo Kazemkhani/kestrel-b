@@ -95,7 +95,7 @@ def seller_for_token(token: str | None) -> str | None:
     return found
 
 
-# ---------- The phone line and Silah Runners (plan/PHONE-FIRST-SELLER.md WP-P3, WP-P5) ----------
+# ---------- The phone line and Silah Runners (docs/PHONE-ROUTE.md P3, P5) ----------
 # Optional keys on a seller: "phone" (E.164, for Silah's call to her; used only by server/calls.py to place
 # that call), "call_time" ("HH:MM", UAE time, the daily call she chose), "runner" (the runner code who set
 # her up and carries her orders). A top-level "runners" map: runner code R-nn -> {"token", "status"}.

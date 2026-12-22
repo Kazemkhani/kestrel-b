@@ -2,7 +2,7 @@
 
 A seller in Liwa, Mezaira'a, Madinat Zayed or Ghayathi picks where the parcel goes (a UAE city, or a main city in Saudi Arabia, Oman, Qatar, Bahrain or Kuwait) and a weight from 1 to 5 kg. The page asks Aramex, DHL Express, FedEx and UPS at the same time and shows, for each: the price in AED labelled "test price", the days in transit, or "not available from this town". English at `/ship-quote`, Arabic (a whole right-to-left page) at `/ship-quote?lang=ar`. Prices appear only after the visitor presses "Get test prices" (the button sends `go=1`); a link with `town`, `city` and `kg` but no `go` only fills in the form.
 
-**No page of the site links here** (since 23 December 2026). No carrier has ever been asked, so every price the page can show today is one we invented (`fixtures/`), and it stood under real carriers' names. The code stays for later; the links come back only when real answers do.
+**Switched off on the site** (since 23 December 2026): the page answers 404 unless `SILAH_SHIP_QUOTE=1` is set, and nothing links to it. No carrier has ever been asked, so every price the page can show today is one we invented (`fixtures/`), and it stood under real carriers' names. The code stays for later; the links come back only when real answers do.
 
 The page wears the Silah brand (`docs/DESIGN.md`): the title on a Sand Light field stitched like the felt sticker, a plain form with weight chips, and the prices on a parcel tag.
 
@@ -11,7 +11,7 @@ Silah does not book, carry or take payment for parcels. When carrier keys are se
 ## Run it
 
 ```
-OFFLINE=1 uv run uvicorn server.app:app --port 8080
+SILAH_SHIP_QUOTE=1 OFFLINE=1 uv run uvicorn server.app:app --port 8080
 # open http://localhost:8080/ship-quote
 # or  http://localhost:8080/ship-quote?town=ghayathi&city=dubai&kg=2&go=1
 # or  http://localhost:8080/ship-quote?town=liwa&city=riyadh&kg=2&lang=ar&go=1

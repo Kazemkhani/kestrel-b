@@ -12,7 +12,7 @@ import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, catalogue, film, order, shop, twin
+from server import brand, catalogue, order, shop, twin
 
 HOME_LANGS = ("en", "ar")
 EXAMPLE_CODE = "S00-7KQ4PM"  # an example in the real code shape; never stored
@@ -192,7 +192,7 @@ def leader(lang: str, all_words: dict) -> str:
 def stamps(lang: str, all_words: dict) -> str:
     """The three programmes Silah serves, as three stamps: a drawn picture, the programme's own words (verbatim,
     a few of them), its name, and one short line on how Silah helps. Sources go to the drawer. The guardrail from
-    the story brief stays: Silah serves a goal; it is never part of, endorsed by or delivering a programme."""
+    the story brief stays: Silah serves a goal; it is never part of a programme and no programme endorses it."""
     w, sources = all_words[lang], all_words["sources"]
     items = []
     for i, g in enumerate(all_words["goals"]):
@@ -255,7 +255,6 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
         "band": shop.band(fixture),
         "header": header(lang, w),
-        "film": film.block(lang),
         "hero_mark": brand.hero_mark(),
         "voice_quote": esc(all_words["voice_quote_ar"]),
         "wave": WAVE,

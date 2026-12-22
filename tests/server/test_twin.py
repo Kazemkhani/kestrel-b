@@ -11,10 +11,11 @@ from server import catalogue, registry, shop, twin
 from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
-# Works today: the sticker opens the shop, in the buyer's language.
-# In testing: everything on this route that needs a call or a stored order (JUDGES.md section 1).
-TODAY = {4, 5}
-COMING = {1, 2, 3, 6, 7, 8}
+# Works today: a shop opens in the buyer's language (the sample shop does, live).
+# In testing: the sticker itself, because no printed number opens a shop yet (checked live, 23 Dec 2026), and
+# everything on this route that needs a call or a stored order (JUDGES.md section 1).
+TODAY = {5}
+COMING = {1, 2, 3, 4, 6, 7, 8}
 
 
 @pytest.fixture()
@@ -65,6 +66,28 @@ def test_her_words_on_the_call_are_her_voice_notes_words():
     assert said.split("،")[0] in transcript  # "عندنا تمر خلاص من مزرعتنا"
 
 
+def test_every_product_in_the_card_was_said_on_the_call():
+    """Step 3 shows her words as a shop: a product or a price she did not say would look invented by the AI."""
+    from onboard import numbers
+
+    said = [line for line in twin.words()["ar"]["say"] if line[0] == "her" and line[1] == 2][0][2]
+    gloss = [line for line in twin.words()["en"]["say"] if line[0] == "her" and line[1] == 2][0][2].lower()
+    for p in catalogue.standin_seller()["products"]:
+        assert p["quotes"]["name"].removeprefix("تمر ").removeprefix("ال") in said, p["product_id"]
+        if p["price"]["value"] is not None:
+            price = int(p["price"]["value"])
+            assert price in numbers.numbers_in_arabic(said), p["product_id"]
+    for word in ("khalas", "fard", "syrup", "luqaimat", "price to agree"):
+        assert word in gloss
+
+
+def test_the_buyer_is_never_told_the_seller_will_call_him(client):
+    """She never receives his number on the basic-phone route."""
+    for path in ("/twin", "/"):
+        assert "She will call him" not in client.get(path).text
+    assert "The Silah team will contact him about delivery." in client.get("/twin").text
+
+
 def test_silah_says_it_is_an_ai_and_the_call_is_recorded_first():
     first = next(line for line in twin.words()["en"]["say"] if line[0] == "silah")
     assert "AI" in first[2] and "recorded" in first[2]
@@ -78,10 +101,10 @@ def test_english_and_arabic_have_the_same_words():
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_home_page_shows_the_twin_under_the_film_above_the_story(client, lang):
+def test_the_home_page_shows_the_twin_under_the_hero_above_the_story(client, lang):
     r = client.get(f"/?lang={lang}")
-    film, tw, story = (r.text.index(m) for m in ('data-test="film"', 'data-test="twin"', 'data-test="ch-hero"'))
-    assert film < tw < story
+    hero, tw, story = (r.text.index(m) for m in ('data-test="ch-hero"', 'data-test="twin"', 'data-test="ch-pain"'))
+    assert hero < tw < story
     assert r.text.count('data-test="twin"') == 1
 
 

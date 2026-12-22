@@ -95,8 +95,8 @@ On a phone, once the first screen has gone, "See the demo shop" stays in reach a
 ## Pages
 
 - **Shop** (`/s/<n>`): header with the mark and "About"; seven language chips; the stall name in Rubik; "Listen"; her words as a quote; the products with "Where this price comes from" under each; the sticky order button; delivery; her voice; one film still; the About panel (machine translation, stand-in, Silah connects).
-- **Order** (`/o/<n>`): the message as it would arrive, in a drawn chat; the English gloss; the order code; back; the box still; the About panel.
-- **Shipping test prices** (`/ship-quote`): the form and one row per carrier, each with "test price" and its source line; the About panel.
+- **Order** (`/o/<n>`): the message as it would arrive, in a drawn chat with no send button and no delivery ticks, because the sample sends nothing; the English gloss; the order code; back; the box still; the About panel.
+- **Shipping test prices** (`/ship-quote`, switched off on the site): the form and one row per carrier, each with "test price" and its source line; the About panel.
 - **Sellers** (`/sellers`): one picture, "Your stall, on every box.", three steps, the terms, the demo shop.
 - **Notices**: the mark, the message in English and Arabic, a way home.
 

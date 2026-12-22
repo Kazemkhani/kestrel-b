@@ -50,9 +50,10 @@ def test_the_home_page_says_where_the_ai_is_and_that_silah_only_connects(client)
     r = client.get("/")
     assert "AI turns her voice note into a shop in seven languages." in r.text
     assert "Every price is checked against her own words." in r.text
-    assert "The AI never makes up a price." in r.text
+    # On a call the agent itself writes her words down, so "the AI never makes up a price" is not ours to say.
+    assert "never makes up a price" not in r.text and "she hears every price and says yes first" in r.text
     assert "Silah connects buyer and seller. It never takes payment." in r.text
-    assert "Nowhere else" not in r.text  # the calls, the machine voices, the pictures and the film are AI too
+    assert "Nowhere else" not in r.text  # the calls, the machine voices and the pictures are AI too
     assert "speaks on Silah&#x27;s calls" in r.text or "speaks on Silah's calls" in r.text
 
 
@@ -65,6 +66,23 @@ def test_no_page_promises_what_silah_does_not_do(client, path):
         assert never not in en, never
     for never in ("كل صباح", "بكلمة واحدة", "قائمة زبائن", "كل طلب", "على كل كلمة"):
         assert never not in ar, never
+
+
+@pytest.mark.parametrize("path", ["/", "/?lang=ar"])
+def test_the_old_film_is_gone(client, path):
+    """23 Dec 2026: it showed three carriers' prices, a morning message and a WhatsApp stop word, and no wording
+    gate can read a video. A film comes back to the site only after a person has checked it frame by frame."""
+    text = client.get(path).text
+    assert "<video" not in text and "/shop/film" not in text
+    assert client.get("/shop/film/silah-film-9x16.mp4").status_code == 404
+    assert not list((ROOT / "web").rglob("*.mp4")), "a film on the site must be checked frame by frame first"
+
+
+def test_the_sellers_page_says_how_a_voice_note_reaches_us_and_that_we_can_call(client):
+    en, ar = client.get("/sellers").text, client.get("/sellers?lang=ar").text
+    assert "A member of our team records it with you." in en and "Send one voice note" not in en
+    assert "No WhatsApp? Silah calls you with each order instead (in testing)." in en
+    assert "ليس لديك واتساب؟" in ar and "قيد الاختبار" in ar
 
 
 def test_maans_words_are_really_on_the_linked_page():
@@ -133,7 +151,7 @@ def test_the_sellers_page_has_three_steps_the_terms_and_the_demo_shop(client, la
         assert term in r.text
 
 
-@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000?lang=en", "/o/000?p=khalas-dates&lang=en", "/s/999", "/ship-quote"])
+@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000?lang=en", "/o/000?p=khalas-dates&lang=en", "/s/999"])
 def test_every_page_wears_the_same_header_and_brand(client, path):
     r = client.get(path)
     assert r.text.count('data-test="bar"') == 1 and r.text.count('data-test="mark"') == 1
@@ -141,7 +159,7 @@ def test_every_page_wears_the_same_header_and_brand(client, path):
     assert "prefers-reduced-motion" in r.text  # the motion switch respects reduced motion
 
 
-@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000", "/ship-quote"])
+@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000"])
 def test_no_page_loads_a_script_or_style_from_another_address(client, path):
     r = client.get(path)
     assert not re.search(r'<(script|link)[^>]+(src|href)="(https?:)?//', r.text)

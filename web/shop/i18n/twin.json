@@ -1,5 +1,5 @@
 {
-  "note": "Words of the digital twin (home page and /twin). English and Arabic. The Arabic is a draft for a native speaker to check. The transcript lines are the seller's own words from the sample shop's voice note; Silah's lines follow plan/PHONE-FIRST-SELLER.md.",
+  "note": "Words of the digital twin (home page and /twin). English and Arabic. The Arabic is a draft for a native speaker to check. The transcript lines are the seller's own words from the sample shop's voice note; Silah's lines follow docs/PHONE-ROUTE.md.",
   "en": {
     "title": "See it from both sides.",
     "sub": "Her phone, and her customer's. Press play, or tap a step.",
@@ -45,7 +45,7 @@
       [
         "A week later, he scans the sticker on the box.",
         "The sticker went home on every box.",
-        "today"
+        "coming"
       ],
       [
         "Her shop opens in his language.",
@@ -64,7 +64,7 @@
       ],
       [
         "He sees: accepted.",
-        "She will call him about delivery.",
+        "The Silah team will contact him about delivery.",
         "coming"
       ]
     ],
@@ -82,7 +82,7 @@
       [
         "her",
         2,
-        "Khalas dates from our farm, the one-kilo box for thirty-five dirhams. And Fard, the box for thirty."
+        "Khalas dates from our farm, a box for thirty-five dirhams. Fard, thirty. Date syrup, twenty. Luqaimat to order, price to agree."
       ],
       [
         "silah",
@@ -152,7 +152,7 @@
       [
         "بعد أسبوع، يمسح الملصق على العلبة.",
         "الملصق راح البيت مع كل علبة.",
-        "today"
+        "coming"
       ],
       [
         "يفتح متجرها بلغته.",
@@ -171,7 +171,7 @@
       ],
       [
         "يرى: تم القبول.",
-        "ستتصل به لترتيب التوصيل.",
+        "فريق صِلة يتواصل معه لترتيب التوصيل.",
         "coming"
       ]
     ],
@@ -189,7 +189,7 @@
       [
         "her",
         2,
-        "عندنا تمر خلاص من مزرعتنا، العلبة كيلو بخمسة وثلاثين درهم. وتمر فرض، العلبة بثلاثين."
+        "عندنا تمر خلاص من مزرعتنا، العلبة بخمسة وثلاثين درهم. وتمر فرض بثلاثين. ودبس تمر بعشرين. واللقيمات على الطلب، والسعر نتفق عليه."
       ],
       [
         "silah",
@@ -215,9 +215,9 @@
     "cta": "شاهد متجرها"
   },
   "accepted": {
-    "ml": "ഓർഡർ സ്വീകരിച്ചു. ഡെലിവറിക്കായി അവർ നിങ്ങളെ വിളിക്കും.",
-    "hi": "ऑर्डर स्वीकार हुआ। डिलीवरी के लिए वह आपको फ़ोन करेंगी।",
-    "ur": "آرڈر قبول ہو گیا۔ ترسیل کے لیے وہ آپ کو فون کریں گی۔"
+    "ml": "ഓർഡർ സ്വീകരിച്ചു. ഡെലിവറിക്കായി സില ടീം നിങ്ങളെ ബന്ധപ്പെടും.",
+    "hi": "ऑर्डर स्वीकार हुआ। डिलीवरी के लिए सिला की टीम आपसे संपर्क करेगी।",
+    "ur": "آرڈر قبول ہو گیا۔ ترسیل کے لیے صلہ کی ٹیم آپ سے رابطہ کرے گی۔"
   },
   "buyer_langs": [
     "ml",

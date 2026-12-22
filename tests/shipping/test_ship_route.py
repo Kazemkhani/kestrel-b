@@ -161,6 +161,23 @@ def test_no_page_links_to_the_invented_prices_or_names_a_carrier(client, path, l
         assert carrier not in html, carrier
 
 
+@pytest.mark.parametrize("query", ["", "?town=liwa&city=dubai&kg=2&go=1", "?town=liwa&city=riyadh&kg=2&lang=ar&go=1"])
+def test_the_page_is_switched_off_on_the_site(client, monkeypatch, query):
+    monkeypatch.delenv("SILAH_SHIP_QUOTE")
+    r = client.get("/ship-quote" + query)
+    assert r.status_code == 404
+    for word in ("Aramex", "DHL", "FedEx", "UPS", "AED"):
+        assert word not in r.text, word
+
+
+def test_no_deploy_script_switches_it_on():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    for f in [root / "Dockerfile", root / "scripts" / "deploy.sh", *(root / ".github").rglob("*.yml")]:
+        assert "SILAH_SHIP_QUOTE" not in f.read_text(encoding="utf-8"), f
+
+
 def test_the_page_itself_says_the_example_prices_are_invented(client):
     from shipping.page import WORDS
 

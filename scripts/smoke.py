@@ -100,11 +100,7 @@ def main() -> int:
                     page.route(re.compile(r"^(?!http://127\.0\.0\.1:%d/).*" % port), outside)
                     page.on("console", lambda m, e=errors: m.type == "error" and e.append(f"console error: {m.text}"))
                     page.on("pageerror", lambda exc, e=errors: e.append(f"page error: {exc}"))
-                    # The home page's film streams in ranges and the browser cancels the ones it no longer needs
-                    # (net::ERR_ABORTED): how video plays, not a failure.
-                    page.on("requestfailed", lambda r, e=errors: None
-                            if r.url.endswith(".mp4") and "ERR_ABORTED" in (r.failure or "")
-                            else e.append(f"request failed: {r.url}"))
+                    page.on("requestfailed", lambda r, e=errors: e.append(f"request failed: {r.url}"))
                     page.on(
                         "response",
                         lambda r, e=errors: r.status >= 400 and e.append(f"HTTP {r.status}: {r.url}"),

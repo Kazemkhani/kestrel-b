@@ -243,7 +243,7 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
 
 
 def order_button(seller: dict, lang: str) -> str:
-    """"Order on WhatsApp", or "Order" when she chose "call me through Silah" (plan/PHONE-FIRST-SELLER.md WP-P2)."""
+    """"Order on WhatsApp", or "Order" when she chose "call me through Silah" (docs/PHONE-ROUTE.md P2)."""
     if seller.get("order_via") == "silah_call":
         phone = json.loads((SHOP / "i18n" / "phone.json").read_text(encoding="utf-8"))
         return (phone.get(lang) or phone["en"])["order_button_call"]

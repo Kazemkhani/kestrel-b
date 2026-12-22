@@ -77,6 +77,8 @@ def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
     assert "wa.me" not in r.text
     assert BAND not in r.text
     assert "Your order is ready to send." in r.text
+    assert "This is a sample shop, so nothing is sent." in r.text
+    assert "send-btn" not in r.text and "ticks" not in r.text  # no painted send button, no delivery ticks
     assert NAME in r.text
     assert "رأيت منتجاتكم في ليوا" in r.text
     assert "السلام عليكم" in r.text

@@ -11,8 +11,6 @@
     <link rel="icon" href="data:," />
     <title>{{title}}</title>
     {{styles}}
-    <link rel="stylesheet" href="/shop/film.css" />
-    <script src="/shop/film.js" defer></script>
     <script src="/shop/twin.js" defer></script>
     <script
       src="/shop/story.js"
@@ -23,9 +21,6 @@
   <body class="story">
     {{band}} {{header}}
     <main data-test="home">
-      <!-- The film comes first (server/film.py), then the twin (server/twin.py). The story starts at the hero below them. -->
-      {{film}}
-      {{twin}}
       <section class="ch hero" data-test="ch-hero" aria-labelledby="hero-h">
         {{hero_mark}}
         <h1 id="hero-h" class="display hero-h">{{hero_h1}}</h1>
@@ -54,6 +49,9 @@
             /></svg
         ></a>
       </section>
+
+      <!-- The twin (server/twin.py): one order seen from both phones, before the story. -->
+      {{twin}}
 
       <section class="ch night pain" id="pain" data-test="ch-pain" data-pin>
         {{tie}}

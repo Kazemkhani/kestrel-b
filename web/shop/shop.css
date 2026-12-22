@@ -2956,18 +2956,6 @@ html[dir="rtl"] .demo-heading {
   line-height: 1.8;
   box-shadow: 0 1px 0 rgba(25, 63, 56, 0.12);
 }
-.message .ticks {
-  position: absolute;
-  bottom: 8px;
-  left: 12px;
-  width: 18px;
-  color: var(--frond);
-}
-.message .ticks svg {
-  display: block;
-  width: 18px;
-  height: 10px;
-}
 html.motion .message {
   animation: bubble-send calc(var(--frame) * 4) steps(4, end) 200ms both;
 }
@@ -3832,46 +3820,6 @@ html[dir="rtl"] .listen-button {
   padding: 22px 14px 18px;
   background-image: radial-gradient(rgba(25, 63, 56, 0.07) 1.2px, transparent 1.3px);
   background-size: 14px 14px;
-}
-.thread-send {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 10px 12px 12px;
-}
-.send-field {
-  flex: 1;
-  height: 40px;
-  border-radius: 999px;
-  background: var(--raised);
-}
-.send-btn {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.send-btn svg {
-  width: 20px;
-  height: 20px;
-}
-html[dir="rtl"] .send-btn svg {
-  transform: scaleX(-1);
-}
-html.motion .send-btn {
-  animation: send-pulse 1.8s var(--ease-out) 1.2s 3;
-}
-@keyframes send-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(72, 110, 78, 0.45);
-  }
-  60% {
-    box-shadow: 0 0 0 12px rgba(72, 110, 78, 0);
-  }
 }
 .page .gloss {
   margin: 0 0 6px;
@@ -4970,7 +4918,7 @@ body.twin-in-view .dock {
     grid-row: 1 / span 2;
     align-self: center;
     max-width: 380px;
-    margin: 0;
+    margin: 0 0 56px; /* her longest line clears the controls at 1440 x 900 */
   }
   .tw-card {
     margin-top: 4px;

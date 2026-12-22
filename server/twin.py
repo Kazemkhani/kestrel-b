@@ -3,7 +3,7 @@
 Left (or above, on a phone): Umm Hamad's basic phone, styled as a call screen, with what is said shown as
 bubbles in Arabic with English. Right (or below): her customer's smartphone: the sticker scan, her shop in
 his language, the short order form a basic-phone seller's page opens, and the answer. Each step says whether it
-works today or is in testing (everything that needs a call, plan/PHONE-FIRST-SELLER.md). A seller who has
+works today or is in testing (everything that needs a call, docs/PHONE-ROUTE.md). A seller who has
 WhatsApp gets the order there instead, and Silah does not call her: that route is the story further down.
 
 Everything the customer's phone shows is the product's own output, made here at render time from the sample

@@ -42,7 +42,7 @@
   "about_title": "About this prototype",
   "about_link": "About",
   "footer_sample": "Sample shop, made for the Tatweer Hackathon.",
-  "demo_sub": "WhatsApp opens with this message, in Arabic. You tap send.",
-  "demo_next": "She replies on WhatsApp to confirm.",
+  "demo_sub": "This is a sample shop, so nothing is sent. In a real shop, WhatsApp opens with this message, in Arabic, and you tap send.",
+  "demo_next": "In a real shop, the seller then replies on WhatsApp to confirm.",
   "currency_spoken": "dirhams"
 }

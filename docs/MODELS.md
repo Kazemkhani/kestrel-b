@@ -10,7 +10,7 @@ Every model the product calls, pinned to its exact ID. The first three were read
 | The phone agent: what it says and which tool it calls | `claude-sonnet-5-5`; backups `gemini-3.5-flash`, then `claude-haiku-5-5` | Through ElevenLabs agents | 17 Dec 2026 | Chosen after the comparison in `docs/proof/PHONE-LIVE-TESTS.md` |
 | The phone agent's voice | `eleven_v4_turbo` | ElevenLabs agents | 17 Dec 2026 | `agent.json` |
 
-The tools behind the pictures and the films are in `LIBRARIES.md`; the product does not call them.
+The tools behind the pictures and the film are in `LIBRARIES.md`; the product does not call them.
 
 ## Rules
 

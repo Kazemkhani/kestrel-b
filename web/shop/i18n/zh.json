@@ -42,7 +42,7 @@
   "about_title": "关于此原型",
   "about_link": "说明",
   "footer_sample": "示例店铺，为 Tatweer 黑客松制作。",
-  "demo_sub": "WhatsApp 会打开并附上这条阿拉伯语消息。你点发送即可。",
-  "demo_next": "她会在 WhatsApp 上回复确认。",
+  "demo_sub": "这是示例店铺，因此不会发送任何内容。在真实店铺中，WhatsApp 会打开并附上这条阿拉伯语消息，你点发送即可。",
+  "demo_next": "在真实店铺中，卖家随后会在 WhatsApp 上回复确认。",
   "currency_spoken": "迪拉姆"
 }

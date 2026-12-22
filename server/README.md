@@ -11,6 +11,6 @@ Routes:
 - `/api/live`: counts only (docs/CONTRACT.md section 5), cached 10 seconds.
 - `/team`: mark a teammate's phone with the presenter code, so its events are never counted.
 - `/api/agent/tools/*`: the phone agent's five tools (`server/agent_tools.py`), behind a key and a signed token for each call. `POST /api/orders`, `/o/<order code>`, `/r/<token>`: a basic-phone seller's orders, the buyer's order page and the Runner's page.
-- `/twin`; `/ship-quote` (no page links to it); `/`, `/sellers`, `/version.json`, `/healthz`; static files from `dist/site/` when it exists, else `web/`.
+- `/twin`; `/ship-quote` (404 unless `SILAH_SHIP_QUOTE=1`); `/`, `/sellers`, `/version.json`, `/healthz`; static files from `dist/site/` when it exists, else `web/`.
 
 Events (`server/events.py`): one JSON file per event in `gs://$SILAH_EVENTS_BUCKET/events/<date>/`, or `var/events/` with `OFFLINE=1`. A failed write never stops a page. The real funnel: `uv run python -m funnel.live`.

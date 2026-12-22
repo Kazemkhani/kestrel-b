@@ -56,7 +56,7 @@ Stills from Team Visionary's own claymation-style film for Silah (December 2026)
 
 | Tool | What it made or does |
 | --- | --- |
-| Google Veo 3.1 and Gemini 3 Pro Image (Vertex AI) | The clay-style film on the home page and the stills cut from it. Nobody modelled or filmed clay |
+| Google Veo 3.1 and Gemini 3 Pro Image (Vertex AI) | The clay-style stills on the site, cut from the team's own earlier film (no longer on the site). Nobody modelled or filmed clay |
 | Google Veo and Gemini (Vertex AI), ElevenLabs voice | The film of 19 December (release `film-2026-12-19`). The people in it are not real |
 | Gemini 2.5 Flash Image (Vertex AI) | The sample shop's four product pictures (`fixtures/inputs/voice/S-00/pictures.json`) |
 | Models the product itself calls | `docs/MODELS.md` |

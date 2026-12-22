@@ -38,7 +38,7 @@
     "alt_car": "A small clay car drives away along a winding road through the dunes towards distant towers.",
     "alt_stall": "Umm Hamad, a clay date seller, holds out a small box of dates at her lantern-lit stall.",
     "how_kicker": "How Silah works",
-    "step_voice": "She sends one voice note.",
+    "step_voice": "She records one voice note.",
     "step_voice_sub": "What she sells, her prices, how she delivers. In her own words.",
     "voice_play": "Play the sample voice note",
     "voice_label": "Umm Hamad, Liwa (sample, machine voice)",
@@ -60,12 +60,12 @@
     "ai_voice_in": "Her voice note",
     "ai_voice_out": "Her shop",
     "ai_price": "Every price is checked against her own words.",
-    "ai_price_sub": "The AI never makes up a price. A price she did not say stays empty.",
+    "ai_price_sub": "From a voice note, code reads each price in her words, not the AI. A price she did not say stays empty. On a call the AI writes her words down, so she hears every price and says yes first.",
     "ai_heard": "She said",
     "ai_heard_gloss": "the one-kilo box for thirty-five dirhams",
     "ai_read": "The shop shows",
     "ai_read_item": "Khalas dates, kilogram box",
-    "ai_nowhere": "AI also reads the shop aloud, speaks on Silah's calls, and drew the clay pictures and the film. Silah connects buyer and seller. It never takes payment.",
+    "ai_nowhere": "AI also reads the shop aloud, speaks on Silah's calls, and drew the clay pictures. Silah connects buyer and seller. It never takes payment.",
     "why_h": "Five festivals a year in Al Dhafra. Five chances to meet her customers.",
     "why_sub": "Silah keeps each one, so her customers find her again from one season to the next.",
     "why_dalma": "The Dalma festival sets out to “support productive families and artisans”.",
@@ -164,8 +164,8 @@
     "sellers_sub": "Your customers go home. Now they can still order from you.",
     "sellers_steps": [
       [
-        "Send one voice note.",
-        "Say what you sell, your prices and how you deliver, and add two photos. We read it all back to you in Arabic, and nothing is shown until you approve every product and price."
+        "Record one voice note with us.",
+        "A member of our team records it with you. Say what you sell, your prices and how you deliver, and add two photos. We read it all back to you in Arabic, and nothing is shown until you approve every product and price."
       ],
       [
         "Put the stickers on.",
@@ -173,7 +173,7 @@
       ],
       [
         "Your customers order on your WhatsApp.",
-        "Each message comes to you in Arabic, with an order code, from your customer's own WhatsApp. You answer it yourself."
+        "Each message comes to you in Arabic, with an order code, from your customer's own WhatsApp. You answer it yourself. No WhatsApp? Silah calls you with each order instead (in testing)."
       ]
     ],
     "sellers_terms": [
@@ -213,7 +213,7 @@
     "alt_car": "سيارة صغيرة من الصلصال تبتعد على طريق متعرج بين الكثبان نحو أبراج بعيدة.",
     "alt_stall": "أم حمد، بائعة تمر من الصلصال، تمد علبة تمر صغيرة عند بسطتها المضاءة بالفوانيس.",
     "how_kicker": "كيف تعمل صِلة",
-    "step_voice": "ترسل رسالة صوتية واحدة.",
+    "step_voice": "تسجّل رسالة صوتية واحدة.",
     "step_voice_sub": "ما تبيعه، وأسعارها، وكيف توصّل. بكلماتها هي.",
     "voice_play": "شغّل الرسالة الصوتية النموذجية",
     "voice_label": "أم حمد، ليوا (عيّنة بصوت آلي)",
@@ -235,12 +235,12 @@
     "ai_voice_in": "رسالتها الصوتية",
     "ai_voice_out": "متجرها",
     "ai_price": "كل سعر يُطابَق مع كلماتها هي.",
-    "ai_price_sub": "الذكاء الاصطناعي لا يخترع سعراً. السعر الذي لم تقله يبقى فارغاً.",
+    "ai_price_sub": "في الرسالة الصوتية يقرأ البرنامج كل سعر من كلماتها، لا الذكاء الاصطناعي. والسعر الذي لم تقله يبقى فارغاً. وفي المكالمة يكتب الذكاء الاصطناعي كلماتها، فتسمع هي كل سعر وتقول نعم أولاً.",
     "ai_heard": "قالت",
     "ai_heard_gloss": "",
     "ai_read": "ويعرض المتجر",
     "ai_read_item": "تمر خلاص، العلبة كيلو",
-    "ai_nowhere": "والذكاء الاصطناعي يقرأ المتجر بصوت آلي أيضاً، ويتكلم في مكالمات صِلة، ورسم صور الصلصال والفيلم. صِلة تصل الزبون بالبائعة. ولا تأخذ أي مال.",
+    "ai_nowhere": "والذكاء الاصطناعي يقرأ المتجر بصوت آلي أيضاً، ويتكلم في مكالمات صِلة، ورسم صور الصلصال. صِلة تصل الزبون بالبائعة. ولا تأخذ أي مال.",
     "why_h": "خمسة مهرجانات في السنة في الظفرة. خمس فرص لتلتقي بزبائنها.",
     "why_sub": "صِلة تحفظ كل واحدة منها، فيجدها زبائنها من موسم إلى موسم.",
     "why_dalma": "يهدف مهرجان دلما إلى «دعم الأسر المنتجة والحرفيين».",
@@ -339,8 +339,8 @@
     "sellers_sub": "زبائنك يعودون إلى بيوتهم. والآن يستطيعون الطلب منك مع ذلك.",
     "sellers_steps": [
       [
-        "أرسلي رسالة صوتية واحدة.",
-        "قولي ما تبيعين وأسعارك وكيف توصّلين، وأرسلي صورتين. نقرأ لك كل شيء بالعربية، ولا يظهر شيء قبل أن توافقي على كل منتج وسعر."
+        "سجّلي معنا رسالة صوتية واحدة.",
+        "يسجّلها معك أحد أعضاء فريقنا. قولي ما تبيعين وأسعارك وكيف توصّلين، وأضيفي صورتين. نقرأ لك كل شيء بالعربية، ولا يظهر شيء قبل أن توافقي على كل منتج وسعر."
       ],
       [
         "ضعي الملصقات.",
@@ -348,7 +348,7 @@
       ],
       [
         "زبائنك يطلبون عبر واتسابك.",
-        "تصلك كل رسالة بالعربية وفيها رمز الطلب، من واتساب زبونك نفسه. وأنت تردّين عليها بنفسك."
+        "تصلك كل رسالة بالعربية وفيها رمز الطلب، من واتساب زبونك نفسه. وأنت تردّين عليها بنفسك. ليس لديك واتساب؟ تتصل بك صِلة وتقرأ لك الطلبات (قيد الاختبار)."
       ]
     ],
     "sellers_terms": [

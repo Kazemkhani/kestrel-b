@@ -1,4 +1,4 @@
-"""The phone-first pages (plan/PHONE-FIRST-SELLER.md WP-P2, WP-P4, WP-P5), in the shop's seven languages:
+"""The phone-first pages (docs/PHONE-ROUTE.md P2, P4, P5), in the shop's seven languages:
 
 - the order form, on a shop whose seller chose "call me through Silah" (no WhatsApp anywhere);
 - the buyer's order page /o/<code>: one thread with four knots, sent, her answer, picked up, handed over;
@@ -54,7 +54,7 @@ def page(lang: str, title: str, body: str, *, refresh: int | None = None, path: 
     )
 
 
-# ---------- WP-P2: the order form ----------
+# ---------- P2: the order form ----------
 
 def render_form(seller: dict, sticker: str, product_id: str, code: str | None, lang: str,
                 error: str | None = None, values: dict | None = None) -> str:
@@ -109,7 +109,7 @@ def render_form(seller: dict, sticker: str, product_id: str, code: str | None, l
     return page(lang, t(lang, "form_title", shop=shop_name), body)
 
 
-# ---------- WP-P2 and WP-P4: the buyer's order page ----------
+# ---------- P2 and P4: the buyer's order page ----------
 
 def _knot(state: str, label: str, when: str = "", test: str = "") -> str:
     """One knot on the thread: done (filled), now (the accent, pulsing once), next (hollow), or no (crossed)."""
@@ -183,7 +183,7 @@ def render_status_missing(lang: str) -> str:
     return page(lang, t(lang, "st_title"), body)
 
 
-# ---------- WP-P5: the Silah Runner's page ----------
+# ---------- P5: the Silah Runner's page ----------
 
 def render_runner(token: str, runner: str, records: list[dict], sellers: dict[str, dict], buyers: dict[str, dict],
                   lang: str) -> str:

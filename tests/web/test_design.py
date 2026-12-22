@@ -59,7 +59,7 @@ def free_port() -> int:
 @pytest.fixture(scope="module")
 def base():
     port = free_port()
-    env = dict(os.environ, OFFLINE="1", SILAH_SITE="web")
+    env = dict(os.environ, OFFLINE="1", SILAH_SITE="web", SILAH_SHIP_QUOTE="1")  # off on the site
     env.pop("SILAH_REGISTRY_PATH", None)
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "server.app:app", "--host", "127.0.0.1", "--port", str(port)],
@@ -161,7 +161,7 @@ def test_the_story_plays_with_motion_and_keeps_her_shop_in_reach(base, browser):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/", wait_until="load")  # the film plays and streams, so the network is never idle
+    page.goto(base + "/", wait_until="load")
     page.wait_for_timeout(1500)
     assert page.evaluate("document.documentElement.classList.contains('motion')")
     page.wait_for_timeout(2600)
