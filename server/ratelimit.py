@@ -25,6 +25,7 @@ funnel shows it as "taps not counted (limit reached): N".
 
 from __future__ import annotations
 
+import threading
 import time
 from collections import Counter, OrderedDict, deque
 
@@ -38,6 +39,7 @@ class Limiter:
     def __init__(self, limit: int, window: float = WINDOW_SECONDS, max_keys: int = 10_000, clock=time.monotonic):
         self.limit, self.window, self.max_keys, self.clock = limit, window, max_keys, clock
         self._hits: OrderedDict[str, deque] = OrderedDict()
+        self._lock = threading.RLock()  # pages run in a thread pool: check-then-add must not interleave
 
     def _window(self, key: str) -> deque:
         now = self.clock()
@@ -53,14 +55,23 @@ class Limiter:
 
     def has_room(self, key: str) -> bool:
         """True if one more hit fits, without spending it."""
-        return len(self._window(key)) < self.limit
+        with self._lock:
+            return len(self._window(key)) < self.limit
 
     def allow(self, key: str) -> bool:
-        hits = self._window(key)
-        if len(hits) >= self.limit:
-            return False
-        hits.append(self.clock())
-        return True
+        with self._lock:
+            hits = self._window(key)
+            if len(hits) >= self.limit:
+                return False
+            hits.append(self.clock())
+            return True
+
+    def refund(self, key: str) -> None:
+        """Give back the newest hit, for a request that was refused after its place was taken."""
+        with self._lock:
+            hits = self._hits.get(key)
+            if hits:
+                hits.pop()
 
     def size(self) -> int:
         return len(self._hits)
@@ -69,7 +80,8 @@ class Limiter:
         return len(self._hits.get(key, ()))
 
     def reset(self) -> None:
-        self._hits.clear()
+        with self._lock:
+            self._hits.clear()
 
 
 _signed = Limiter(VISITOR_LIMIT, max_keys=10_000)
@@ -121,27 +133,42 @@ ORDER_VISITOR_PER_MINUTE = 3
 ORDER_VISITOR_PER_DAY = 10
 ORDER_SELLER_PER_HOUR = 60
 
+ORDER_ATTEMPTS_PER_MINUTE = 20  # tries, refused ones included: a refused request still costs storage reads
+
+_order_attempts = Limiter(ORDER_ATTEMPTS_PER_MINUTE, window=60.0, max_keys=10_000)
 _order_minute = Limiter(ORDER_VISITOR_PER_MINUTE, window=60.0, max_keys=10_000)
 _order_day = Limiter(ORDER_VISITOR_PER_DAY, window=86_400.0, max_keys=10_000)
 _order_seller = Limiter(ORDER_SELLER_PER_HOUR, window=3_600.0, max_keys=200)
 
 
-def order_room(seller_code: str, visitor_id: str | None) -> str | None:
-    """None if one more request fits, else why not: no_visitor, seller_limit or visitor_limit. Spends nothing:
-    the quota is spent only by spend_order(), after the request is valid and stored."""
+_reserving = threading.Lock()
+
+
+def reserve_order(seller_code: str, visitor_id: str | None) -> str | None:
+    """Take one place in every order limit at once. None if taken, else why not: no_visitor, attempt_limit,
+    seller_limit or visitor_limit (then nothing is held). Taking the place before the request is stored means
+    requests arriving together cannot all pass the same check. A request that is then refused gives its place
+    back with refund_order(), so only a stored request spends the quota."""
     if visitor_id is None:
         return "no_visitor"
-    if not _order_seller.has_room(seller_code):
-        return "seller_limit"
-    if not (_order_minute.has_room(visitor_id) and _order_day.has_room(visitor_id)):
-        return "visitor_limit"
+    if not _order_attempts.allow(visitor_id):
+        return "attempt_limit"
+    with _reserving:
+        if not _order_seller.has_room(seller_code):
+            return "seller_limit"
+        if not (_order_minute.has_room(visitor_id) and _order_day.has_room(visitor_id)):
+            return "visitor_limit"
+        _order_minute.allow(visitor_id)
+        _order_day.allow(visitor_id)
+        _order_seller.allow(seller_code)
     return None
 
 
-def spend_order(seller_code: str, visitor_id: str) -> None:
-    _order_minute.allow(visitor_id)
-    _order_day.allow(visitor_id)
-    _order_seller.allow(seller_code)
+def refund_order(seller_code: str, visitor_id: str) -> None:
+    with _reserving:
+        _order_minute.refund(visitor_id)
+        _order_day.refund(visitor_id)
+        _order_seller.refund(seller_code)
 
 
 # A coarse limit on new visitor cookies per network address, so one client cannot mint identities without end.
@@ -159,6 +186,7 @@ def allow_mint(address: str | None) -> bool:
 
 def reset_orders() -> None:
     _mints.reset()
+    _order_attempts.reset()
     _order_minute.reset()
     _order_day.reset()
     _order_seller.reset()

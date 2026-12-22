@@ -15,7 +15,6 @@ runner carries, so the runner can call the buyer at the handover.
 
 from __future__ import annotations
 
-import functools
 import re
 import threading
 import time
@@ -31,10 +30,10 @@ KEEP_BUYER_DAYS = 30
 MAX_QUANTITY = 20
 MAX_WAITING_PER_SELLER = 50
 WAITING_DAYS = 3  # an unanswered request stops holding a place in her queue
-MAX_WAITING_PER_ORIGIN = 10  # per seller and network
+MAX_WAITING_PER_ORIGIN = 25  # per seller and network: a hall's Wi-Fi is one network, so half her list at most
 MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
 MIN_VIEW_SECONDS = 30  # the visitor must have opened her shop at least this long before the request
-NEW_VISITOR_HOURLY = 5  # per seller: waiting requests in an hour from visitors first seen within the hour
+NEW_VISITOR_HOURLY = 20  # per seller and network: waiting requests in an hour from visitors first seen within the hour
 ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
 SELLER_CODE = re.compile(r"^S-\d\d$")
 RUNNER_CODE = re.compile(r"^R-\d\d$")
@@ -44,15 +43,17 @@ TOWNS = ("liwa", "madinat_zayed", "ghayathi", "ruwais", "mirfa", "sila", "abu_dh
 PHONE = re.compile(r"^\+?[0-9]{8,15}$")
 
 
-_write = threading.RLock()  # one instance: check-then-write must not interleave
+# One instance: a check and the write that follows it must not interleave. One lock per seller, so slow
+# storage for one seller never holds up another (at most 100 sellers: S-00 to S-99).
+_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
 
 
-def _locked(fn):
-    @functools.wraps(fn)
-    def run(*a, **k):
-        with _write:
-            return fn(*a, **k)
-    return run
+def _seller_lock(prefix: str) -> threading.Lock:
+    """The lock for a seller, from her code (S-91) or the start of one of her order codes (S91-...)."""
+    key = prefix.replace("-", "")[:3]
+    with _locks_guard:
+        return _locks.setdefault(key, threading.Lock())
 
 
 class OrderError(Exception):
@@ -138,7 +139,6 @@ def _step(record: dict, step: str, by: str) -> None:
     record.setdefault("history", []).append({"step": step, "at": now_iso(), "by": by})
 
 
-@_locked
 def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity: int, name: str, phone: str,
            deliver_to: str, consent: bool, fixture: bool, visitor: str | None = None,
            origin: str | None = None) -> dict:
@@ -157,13 +157,21 @@ def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity
         raise OrderError("phone")
     if deliver_to not in TOWNS:
         raise OrderError("deliver_to")
-    if get(code) is not None:
-        raise OrderError("bad_code")
     if not visitor:
         raise OrderError("wait")
-    first_seen = viewed_shop(visitor, seller_code)
+    first_seen = viewed_shop(visitor, seller_code)  # read before the lock: it may list every event
     if first_seen is None:
         raise OrderError("wait")
+    with _seller_lock(seller_code):
+        return _store(code, seller_code, sticker, product, quantity, clean, number, deliver_to, fixture, visitor,
+                      origin, first_seen)
+
+
+def _store(code: str, seller_code: str, sticker: str, product: dict, quantity: int, clean: str, number: str,
+           deliver_to: str, fixture: bool, visitor: str, origin: str | None, first_seen: datetime) -> dict:
+    """The part of create() that must not interleave: check her list, then write. Called with her lock held."""
+    if get(code) is not None:
+        raise OrderError("bad_code")
     waiting = waiting_for(seller_code)
     if origin and sum(1 for o in waiting if o.get("origin") == origin) >= MAX_WAITING_PER_ORIGIN:
         raise OrderError("busy")
@@ -255,10 +263,14 @@ def waiting_for(seller_code: str, limit: int | None = None) -> list[dict]:
     return sorted(picked[:limit], key=lambda r: (r["created_at"], r.get("seq", 0)))
 
 
-@_locked
-def answer(*, seller_code: str, code: str, status: str, quantity: int | None = None,
-           runner_wanted: bool | None = None, pickup_note: str | None = None, runner: str | None = None) -> dict:
+def answer(*, seller_code: str, code: str, **said) -> dict:
     """The seller's answer on her call. Only a waiting request of her own changes, and only once."""
+    with _seller_lock(seller_code):
+        return _answer(seller_code=seller_code, code=code, **said)
+
+
+def _answer(*, seller_code: str, code: str, status: str, quantity: int | None = None,
+            runner_wanted: bool | None = None, pickup_note: str | None = None, runner: str | None = None) -> dict:
     record = get(code)
     if record is None or record["seller_code"] != seller_code:
         raise OrderError("not_found")
@@ -299,9 +311,15 @@ def answer(*, seller_code: str, code: str, status: str, quantity: int | None = N
 RUNNER_STEPS = ("picked_up", "handed_over")
 
 
-@_locked
 def runner_step(*, runner: str, code: str, step: str) -> dict:
     """A runner's tap on her own pickup: picked up, then handed over. Never anything else."""
+    if not ORDER_CODE.match(code or ""):
+        raise OrderError("not_found")
+    with _seller_lock(code):
+        return _runner_step(runner=runner, code=code, step=step)
+
+
+def _runner_step(*, runner: str, code: str, step: str) -> dict:
     record = get(code)
     if record is None or record.get("runner") != runner:
         raise OrderError("not_found")

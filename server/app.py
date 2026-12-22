@@ -373,14 +373,17 @@ def seller_home(token: str, saved: str | None = None) -> HTMLResponse:
 @app.post("/seller/{token}/confirm")
 async def seller_confirm(request: Request, token: str) -> Response:
     """One of her three answers for one of her own order codes, written as a confirm event."""
+    body = (await request.body())[:2048].decode("utf-8", "replace")
+    return await run_in_threadpool(_seller_confirm, token, {k: v[0] for k, v in parse_qs(body).items()})
+
+
+def _seller_confirm(token: str, form: dict) -> Response:
     try:
         code = seller_for(token)
     except registry.RegistryUnavailable:
         return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
     if code is None:
         return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
-    body = (await request.body())[:2048].decode("utf-8", "replace")
-    form = {k: v[0] for k, v in parse_qs(body).items()}
     answer, order_code = form.get("confirm"), form.get("order_code", "")
     tap = next((r for r in seller_page.enquiries(code, events.all_events()) if r["order_code"] == order_code), None)
     if answer not in seller_page.CONFIRMS or tap is None:
@@ -547,12 +550,14 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
         quantity = 0
     consent = form.get("consent") in ("yes", "on", True, "true")
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # signed and at least 30 seconds old
+    held = stored = False
     try:
         if product is None:
             raise orders.OrderError("bad_code")
-        limited = ratelimit.order_room(seller["seller_code"], vid)
-        if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored, nothing spent
+        limited = ratelimit.reserve_order(seller["seller_code"], vid)
+        if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored
             raise orders.OrderError("wait" if limited == "no_visitor" else "busy")
+        held = True  # her place is taken now and given back below if the request is not stored
         try:
             record = orders.create(code=code, seller_code=seller["seller_code"], sticker=sticker, product=product,
                                    quantity=quantity, name=str(form.get("name") or ""), phone=str(form.get("phone") or ""),
@@ -566,6 +571,7 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
                                    phone=str(form.get("phone") or ""), deliver_to=str(form.get("deliver_to") or ""),
                                    consent=consent, fixture=fixture, visitor=vid,
                                    origin=origin_hash(request))
+        stored = True
     except orders.OrderError as exc:
         if as_json:
             return JSONResponse({"ok": False, "error": exc.reason}, 400, headers=PRIVATE_HEADERS)
@@ -574,7 +580,9 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
         return HTMLResponse(html, 400, headers=PRIVATE_HEADERS)
     except private_store.StoreUnavailable:
         return HTMLResponse(shop.render_notice("sorry", fixture), 503, headers=PRIVATE_HEADERS)
-    ratelimit.spend_order(seller["seller_code"], vid)  # only a stored request spends the quota
+    finally:
+        if held and not stored:  # only a stored request spends the quota
+            ratelimit.refund_order(seller["seller_code"], vid)
     try:
         orders.purge()  # buyers' details older than 30 days go, every time a new request arrives
     except Exception:  # noqa: BLE001 - the daily job (python -m server.orders purge) catches up
@@ -611,13 +619,17 @@ def runner_home(token: str, lang: str | None = None) -> HTMLResponse:
 
 @app.post("/r/{token}/step")
 async def runner_step(request: Request, token: str) -> Response:
+    form, _ = await read_form_or_json(request, 1024)
+    return await run_in_threadpool(_runner_step, token, form)
+
+
+def _runner_step(token: str, form: dict) -> Response:
     try:
         runner = registry.runner_for_token(token)
     except registry.RegistryUnavailable:
         return HTMLResponse(shop.render_notice("sorry", bundle_is_fixture()), 503, headers=PRIVATE_HEADERS)
     if runner is None:
         return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
-    form, _ = await read_form_or_json(request, 1024)
     lang = shop.pick_lang(str(form.get("lang") or ""))
     try:
         orders.runner_step(runner=runner, code=str(form.get("order_code") or ""), step=str(form.get("step") or ""))
