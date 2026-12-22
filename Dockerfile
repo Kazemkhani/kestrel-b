@@ -21,8 +21,10 @@ COPY data/ data/
 COPY fixtures/bundle/ fixtures/bundle/
 COPY dist/site/ dist/site/
 
-# Run as a user that cannot write the application files.
-RUN useradd --system --no-create-home --uid 10001 silah
+# Run as a user that cannot write the application files. The one exception is var/costs/, the cost log of the
+# translation calls (onboard/providers.py): if it cannot be written, no paid call is made.
+RUN useradd --system --no-create-home --uid 10001 silah \
+  && mkdir -p var/costs && chown silah var/costs && chmod 700 var/costs
 USER silah
 
 # --no-server-header: the response does not name the server software.

@@ -1,5 +1,5 @@
 {
-  "_about": "WP-P3: her waiting requests. Route: GET /api/agent/tools/get_seller_orders. Read only. No buyer name or number is ever returned.",
+  "_about": "P3: her waiting requests. Route: GET /api/agent/tools/get_seller_orders. Read only. No buyer name or number is ever returned.",
   "type": "webhook",
   "name": "get_seller_orders",
   "description": "Her new requests waiting for her answer: say_first, then for each request its order_code and say_this (product, quantity, price, code, and 'Can you do it?'). Call it before saying any request. Only on an orders or morning call, never on a shop call.",

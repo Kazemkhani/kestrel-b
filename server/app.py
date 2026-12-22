@@ -230,6 +230,7 @@ def is_team(request: Request) -> bool:
 
 @app.get("/s/{n}", response_class=HTMLResponse)
 def shop_page(request: Request, n: str, lang: str | None = None) -> HTMLResponse:
+    orders.purge_if_due()  # a visit is the clock that deletes old buyers' details (server/orders.py)
     vid, new_cookie = visitor_for(request)
     response, seller_code, fixture = _shop_page(n, lang)
     if seller_code is not None and not is_prefetch(request):
@@ -266,7 +267,7 @@ def is_prefetch(request: Request) -> bool:
 
 @app.get("/o/{n}", response_class=HTMLResponse)
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
-    if ORDER_CODE.match(n):  # the buyer's order page (plan/PHONE-FIRST-SELLER.md WP-P2, WP-P4)
+    if ORDER_CODE.match(n):  # the buyer's order page (docs/PHONE-ROUTE.md P2, P4)
         return order_status_page(n, lang)
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
@@ -441,7 +442,10 @@ async def ship_quote(
     go: str | None = None,
 ) -> HTMLResponse:
     """Shipping test prices from four carriers' sandboxes, English or Arabic, once the visitor presses the
-    button (go=1); a link without go only fills in the form (see shipping/README.md)."""
+    button (go=1); a link without go only fills in the form (see shipping/README.md). Off on the site: no carrier
+    has given us a price, so it answers 404 unless SILAH_SHIP_QUOTE=1 (the tests and a developer's machine)."""
+    if os.environ.get("SILAH_SHIP_QUOTE") != "1":
+        return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     html, status = await shipping.respond(town, city, kg, bundle_is_fixture(), lang, go)
     return page(html, status)
 
@@ -478,7 +482,7 @@ def media(code: str, name: str) -> Response:
     return Response(body, media_type=MEDIA_TYPES[name.rsplit(".", 1)[1]], headers={"Cache-Control": "private, max-age=300"})
 
 
-# ---------- Phone-first Silah (plan/PHONE-FIRST-SELLER.md WP-P1 to WP-P5) ----------
+# ---------- Phone-first Silah (docs/PHONE-ROUTE.md P1 to P5) ----------
 
 
 def call_me_tap(request: Request, n: str, seller: dict, product: dict, aged_vid: str | None, fixture: bool,
@@ -499,6 +503,7 @@ def call_me_tap(request: Request, n: str, seller: dict, product: dict, aged_vid:
 
 
 def order_status_page(code: str, lang: str | None) -> HTMLResponse:
+    orders.purge_if_due()
     shown = shop.pick_lang(lang)
     try:
         record = orders.get(code)
@@ -523,7 +528,7 @@ async def read_form_or_json(request: Request, limit: int = 4096) -> tuple[dict, 
 
 @app.post("/api/orders")
 async def create_order(request: Request) -> Response:
-    """A buyer's request on a "call me through Silah" shop, stored with status waiting (WP-P2). The form gets
+    """A buyer's request on a "call me through Silah" shop, stored with status waiting (P2). The form gets
     the buyer's order page; JSON gets {ok, order_code, status, page}. No value is logged."""
     form, as_json = await read_form_or_json(request)
     return await run_in_threadpool(_create_order, request, form, as_json)
@@ -583,10 +588,7 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
     finally:
         if held and not stored:  # only a stored request spends the quota
             ratelimit.refund_order(seller["seller_code"], vid)
-    try:
-        orders.purge()  # buyers' details older than 30 days go, every time a new request arrives
-    except Exception:  # noqa: BLE001 - the daily job (python -m server.orders purge) catches up
-        pass
+    orders.purge_if_due()
     where = f"/o/{record['order_code']}?lang={lang}"
     if as_json:
         return JSONResponse({"ok": True, "order_code": record["order_code"], "status": record["status"], "page": where},
@@ -613,7 +615,7 @@ def _runner_page(token: str, lang: str) -> HTMLResponse:
 
 @app.get("/r/{token}", response_class=HTMLResponse)
 def runner_home(token: str, lang: str | None = None) -> HTMLResponse:
-    """The Silah Runner's page (WP-P5): today's pickups, each with Picked up, then Handed over."""
+    """The Silah Runner's page (P5): today's pickups, each with Picked up, then Handed over."""
     return _runner_page(token, shop.pick_lang(lang))
 
 
@@ -687,7 +689,7 @@ def tool_get_seller_morning_line(request: Request, call_token: str | None = None
 
 @app.get("/api/agent/calls/due")
 def calls_due(request: Request) -> JSONResponse:
-    """Who is due a Silah call now (WP-P3), for a scheduler: seller codes and reasons, never a number."""
+    """Who is due a Silah call now (P3), for a scheduler: seller codes and reasons, never a number."""
     return _tool("calls_due", request, lambda: {"ok": True, "due": calls.due()})
 
 

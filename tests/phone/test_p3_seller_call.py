@@ -1,4 +1,4 @@
-"""WP-P3: the seller's call. get_seller_orders reads her waiting requests (no buyer name or number);
+"""P3: the seller's call. get_seller_orders reads her waiting requests (no buyer name or number);
 set_order_status records her own answer once; only her yes makes a request accepted. The daily call trigger
 lists who is due and never places a call without --yes, SILAH_CALLS_LIVE=1 and Amir's yes."""
 
@@ -119,6 +119,24 @@ def test_placing_a_call_needs_yes_and_the_live_switch_and_never_prints_her_numbe
 
     assert call_token.verify(dyn["call_token"], ("orders",)) == "S-91"
     assert calls.place("S-92", yes=True)[0] is False  # no call number in the registry
+
+
+def test_a_seller_who_asked_to_stop_is_never_due_and_cannot_be_called(phone, monkeypatch, capsys):
+    """The agent tells her "Silah will not call again": after the team's one command, the server holds to it."""
+    two_requests(phone)
+    sent = []
+    monkeypatch.setattr(calls, "send", lambda body: sent.append(body) or {"success": True})
+    monkeypatch.setenv("SILAH_CALLS_LIVE", "1")
+    for name in ("ELEVENLABS_API_KEY", "SILAH_AGENT_ID", "ELEVENLABS_PHONE_NUMBER_ID"):
+        monkeypatch.setenv(name, "test-value")
+    assert [d["seller_code"] for d in calls.due()] == ["S-91"]
+    assert calls.main(["stop", "--seller", "S-91"]) == 0 and "STOP OK S-91" in capsys.readouterr().out
+    assert calls.due() == []
+    ok, msg = calls.place("S-91", yes=True)
+    assert not ok and "asked not to be called again" in msg and not sent
+    calls.note_call("S-91")  # a later note keeps her answer
+    assert calls.due() == [] and calls.place("S-91", yes=True)[0] is False
+    assert calls.main(["stop", "--seller", "../x"]) == 1
 
 
 def test_a_shop_token_or_no_token_cannot_answer_for_her(phone):

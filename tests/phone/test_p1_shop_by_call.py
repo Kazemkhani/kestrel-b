@@ -1,4 +1,4 @@
-"""WP-P1: a seller's shop from one Silah call. The tool feeds onboard.pipeline (same checks, same read-back),
+"""P1: a seller's shop from one Silah call. The tool feeds onboard.pipeline (same checks, same read-back),
 and the shop is published only with her yes and the hash of the read-back she heard."""
 
 from __future__ import annotations

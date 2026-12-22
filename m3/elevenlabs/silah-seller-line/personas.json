@@ -16,7 +16,7 @@
     ],
     "contact": "silah_call",
     "stall_kind": "dates",
-    "source": "plan/PHONE-FIRST-SELLER.md:38 \"3 boxes of Khalas dates, 35 dirhams each\""
+    "source": "docs/PHONE-ROUTE.md:21 \"3 boxes of Khalas dates, 35 dirhams each\""
   },
   "personas": {
     "p1_liwa_dates_shop": {
@@ -56,7 +56,7 @@
         },
         {
           "trait": "no WhatsApp: Silah calls her with each order",
-          "source": "plan/PHONE-FIRST-SELLER.md:7",
+          "source": "docs/PHONE-ROUTE.md:5",
           "quote": "no smartphone, no WhatsApp and no mobile data"
         },
         {
@@ -98,7 +98,7 @@
       "traits": [
         {
           "trait": "answers yes, no or 'only 2'",
-          "source": "plan/PHONE-FIRST-SELLER.md:38",
+          "source": "docs/PHONE-ROUTE.md:21",
           "quote": "She answers yes, no, or \"only 2\"."
         },
         {
@@ -108,7 +108,7 @@
         },
         {
           "trait": "a Silah Runner can carry the order",
-          "source": "plan/PHONE-FIRST-SELLER.md:52",
+          "source": "docs/PHONE-ROUTE.md:32",
           "quote": "When the seller says yes on her call, Silah asks whether a runner should bring it."
         }
       ],
@@ -146,12 +146,12 @@
       "traits": [
         {
           "trait": "may say no",
-          "source": "plan/PHONE-FIRST-SELLER.md:38",
+          "source": "docs/PHONE-ROUTE.md:21",
           "quote": "She answers yes, no, or \"only 2\"."
         },
         {
           "trait": "a spoken no is never a sale and needs no reason",
-          "source": "plan/PHONE-FIRST-SELLER.md:66",
+          "source": "docs/PHONE-ROUTE.md:39",
           "quote": "A tap or a call is never counted as a sale."
         }
       ],
@@ -281,7 +281,7 @@
       "traits": [
         {
           "trait": "must hear it is an AI and recorded first",
-          "source": "plan/PHONE-FIRST-SELLER.md:64",
+          "source": "docs/PHONE-ROUTE.md:37",
           "quote": "The AI says it is an AI, and that the call is recorded, in its first sentence."
         },
         {
@@ -291,7 +291,7 @@
         },
         {
           "trait": "buyers' and sellers' numbers are personal data",
-          "source": "plan/PHONE-FIRST-SELLER.md:33",
+          "source": "docs/PHONE-ROUTE.md:17",
           "quote": "Buyer phone numbers are personal data"
         }
       ],
@@ -388,7 +388,7 @@
         },
         {
           "trait": "buyer numbers are personal data",
-          "source": "plan/PHONE-FIRST-SELLER.md:33",
+          "source": "docs/PHONE-ROUTE.md:17",
           "quote": "Buyer phone numbers are personal data"
         }
       ],
@@ -435,7 +435,7 @@
         },
         {
           "trait": "answers yes, no or 'only 2'",
-          "source": "plan/PHONE-FIRST-SELLER.md:38",
+          "source": "docs/PHONE-ROUTE.md:21",
           "quote": "She answers yes, no, or \"only 2\"."
         }
       ],

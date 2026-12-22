@@ -1,8 +1,8 @@
 {
-  "_about": "WP-P1: her words to a draft shop through onboard.pipeline. Route: server/app.py POST /api/agent/tools/create_draft_shop. The header secret is the workspace secret named silah_agent_tool_key (agentctl creates it from SILAH_AGENT_TOOL_KEY; never in the repository).",
+  "_about": "P1: her words to a draft shop through onboard.pipeline. Route: server/app.py POST /api/agent/tools/create_draft_shop. The header secret is the workspace secret named silah_agent_tool_key (agentctl creates it from SILAH_AGENT_TOOL_KEY; never in the repository).",
   "type": "webhook",
   "name": "create_draft_shop",
-  "description": "Make a draft of her shop page from what she said in this call. Returns read_back (read it to her word for word), read_back_sha256 (keep it for publish_shop) and ask_price_for (products whose price she has not said). Never publishes. Only on a shop call.",
+  "description": "Make a draft of her shop page from what she said in this call. Returns read_back (read it to her word for word), read_back_sha256 (keep it for publish_shop), ask_price_for (products whose price she has not said) and say_languages_ar / say_languages_en (the languages her page really has: say it as it is). Never publishes. Only on a shop call.",
   "response_timeout_secs": 30,
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/create_draft_shop",

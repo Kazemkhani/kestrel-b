@@ -1,6 +1,6 @@
 # Twilio and ElevenLabs for Silah: what to reuse and suggested changes
 
-The team's Twilio number and ElevenLabs phone agent work and are tested, on the Saqi line (`kestrel-a/phone/`). Silah has no phone agent and no number of its own. Milestone 3 for Silah does not need a phone line: the core is the sticker, the shop page, the order text and voice to shop. This file says what Silah can reuse if the team adds the seller line in `AGENT.md`, and which changes we suggest.
+The team's Twilio number and ElevenLabs phone agent work and are tested, on the Saqi line (`kestrel-a/phone/`). Silah has an agent in ElevenLabs since 17 December 2026 (`AGENT.md`) but no number of its own, and it has called nobody. Milestone 3 for Silah does not need a phone line: the core is the sticker, the shop page, the order text and voice to shop. This file says what Silah can reuse if the team adds the seller line in `AGENT.md`, and which changes we suggest.
 
 ## What Silah already uses from ElevenLabs
 
@@ -30,7 +30,7 @@ We suggest **B for testing**, with Amir's yes per call, and **A for the demo** i
 
 ## Suggested changes
 
-1. **Silah does not need Twilio for Milestone 3.** Spend this week's time on testers (`TEST-PLAN.md`).
+1. **Silah does not need Twilio for Milestone 3.** Spend this week's time on testers.
 2. **If the seller line is built, call out rather than wait for calls in.** A seller at a stall will not dial a US number; a call at a time she chose is how a morning line works.
 3. **Ask the time she wants the call** in the test session, and keep it in the tester record (route M), not in the repository with any number.
 4. **Keep call limits low**: 2 at a time, 20 a day, 3 minutes a call (already in `elevenlabs/silah-seller-line/agent.json`).

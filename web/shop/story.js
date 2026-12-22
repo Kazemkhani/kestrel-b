@@ -214,13 +214,14 @@
     var first = document.querySelector("[data-hero-cta]");
     var last = document.querySelector("[data-end-cta]");
     if (!bar || !first || !last) return;
-    var seen = { first: true, last: false };
+    var twin = document.querySelector("[data-twin]");
+    var seen = { first: true, last: false, twin: false };
     var firstInView = true;
     var queued = false;
     function update() {
-      // Not reached yet (the film sits above it) counts as not gone: the dock waits until it has scrolled past.
+      // Not reached yet counts as not gone: the dock waits until the hero's button has scrolled past.
       seen.first = firstInView || first.getBoundingClientRect().top > 0;
-      bar.classList.toggle("show", !seen.first && !seen.last);
+      bar.classList.toggle("show", !seen.first && !seen.last && !seen.twin);
     }
     window.addEventListener(
       "scroll",
@@ -242,6 +243,16 @@
       },
       0,
     );
+    // The twin has its own buttons at the foot of the screen: the dock never covers them.
+    if (twin)
+      watch(
+        twin,
+        function (v) {
+          seen.twin = v;
+          update();
+        },
+        0.01,
+      );
     watch(
       last,
       function (v) {

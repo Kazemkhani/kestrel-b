@@ -1,5 +1,5 @@
 {
-  "note": "Words of the digital twin (home page and /twin). English and Arabic. The Arabic is a draft for a native speaker to check. The transcript lines are the seller's own words from the sample shop's voice note; Silah's lines follow plan/PHONE-FIRST-SELLER.md.",
+  "note": "Words of the digital twin (home page and /twin). English and Arabic. The Arabic is a draft for a native speaker to check. The transcript lines are the seller's own words from the sample shop's voice note; Silah's lines follow docs/PHONE-ROUTE.md.",
   "en": {
     "title": "See it from both sides.",
     "sub": "Her phone, and her customer's. Press play, or tap a step.",
@@ -9,7 +9,7 @@
     "buyer_label": "Her customer",
     "buyer_kind": "Smartphone, at home.",
     "today": "Works today",
-    "coming": "Coming",
+    "coming": "In testing",
     "play": "Play",
     "pause": "Pause",
     "prev": "Back",
@@ -23,7 +23,7 @@
     "langs7": "7 languages",
     "new_orders": "2 new orders",
     "accepted_short": "Accepted",
-    "tally": "Silah counts every scan and every order.",
+    "tally": "Silah counts scans and taps.",
     "scan_hint": "Point at the sticker",
     "sent": "Sent",
     "steps": [
@@ -40,12 +40,12 @@
       [
         "Her words become a shop in seven languages.",
         "She hears it read back and says yes first.",
-        "today"
+        "coming"
       ],
       [
         "A week later, he scans the sticker on the box.",
         "The sticker went home on every box.",
-        "today"
+        "coming"
       ],
       [
         "Her shop opens in his language.",
@@ -53,9 +53,9 @@
         "today"
       ],
       [
-        "He taps Order. WhatsApp opens, in Arabic.",
-        "Silah writes the order for her. He just sends it.",
-        "today"
+        "He taps Order and leaves his number.",
+        "A short form on her page. No app, no payment.",
+        "coming"
       ],
       [
         "Silah calls her: two new orders.",
@@ -64,7 +64,7 @@
       ],
       [
         "He sees: accepted.",
-        "She will call him about delivery.",
+        "The Silah team will contact him about delivery.",
         "coming"
       ]
     ],
@@ -82,7 +82,7 @@
       [
         "her",
         2,
-        "Khalas dates from our farm, the one-kilo box for thirty-five dirhams. And Fard, the box for thirty."
+        "Khalas dates from our farm, a box for thirty-five dirhams. Fard, thirty. Date syrup, twenty. Luqaimat to order, price to agree."
       ],
       [
         "silah",
@@ -116,7 +116,7 @@
     "buyer_label": "زبونها",
     "buyer_kind": "هاتف ذكي، في البيت.",
     "today": "يعمل اليوم",
-    "coming": "قريباً",
+    "coming": "قيد الاختبار",
     "play": "تشغيل",
     "pause": "إيقاف",
     "prev": "السابق",
@@ -130,7 +130,7 @@
     "langs7": "٧ لغات",
     "new_orders": "طلبان جديدان",
     "accepted_short": "تم القبول",
-    "tally": "صِلة تحسب كل مسح وكل طلب.",
+    "tally": "صِلة تحسب المسحات والضغطات.",
     "scan_hint": "وجّه الكاميرا إلى الملصق",
     "sent": "أُرسلت",
     "steps": [
@@ -147,12 +147,12 @@
       [
         "كلامها يصير متجراً بسبع لغات.",
         "تسمعه أولاً وتقول نعم قبل النشر.",
-        "today"
+        "coming"
       ],
       [
         "بعد أسبوع، يمسح الملصق على العلبة.",
         "الملصق راح البيت مع كل علبة.",
-        "today"
+        "coming"
       ],
       [
         "يفتح متجرها بلغته.",
@@ -160,9 +160,9 @@
         "today"
       ],
       [
-        "يضغط اطلب. يفتح واتساب بالعربية.",
-        "صِلة تكتب الطلب لها. هو يرسله فقط.",
-        "today"
+        "يضغط اطلب ويترك رقمه.",
+        "نموذج قصير في صفحتها. بلا تطبيق ولا دفع.",
+        "coming"
       ],
       [
         "صِلة تتصل بها: طلبان جديدان.",
@@ -171,7 +171,7 @@
       ],
       [
         "يرى: تم القبول.",
-        "ستتصل به لترتيب التوصيل.",
+        "فريق صِلة يتواصل معه لترتيب التوصيل.",
         "coming"
       ]
     ],
@@ -189,7 +189,7 @@
       [
         "her",
         2,
-        "عندنا تمر خلاص من مزرعتنا، العلبة كيلو بخمسة وثلاثين درهم. وتمر فرض، العلبة بثلاثين."
+        "عندنا تمر خلاص من مزرعتنا، العلبة بخمسة وثلاثين درهم. وتمر فرض بثلاثين. ودبس تمر بعشرين. واللقيمات على الطلب، والسعر نتفق عليه."
       ],
       [
         "silah",
@@ -215,9 +215,9 @@
     "cta": "شاهد متجرها"
   },
   "accepted": {
-    "ml": "ഓർഡർ സ്വീകരിച്ചു. ഡെലിവറിക്കായി അവർ നിങ്ങളെ വിളിക്കും.",
-    "hi": "ऑर्डर स्वीकार हुआ। डिलीवरी के लिए वह आपको फ़ोन करेंगी।",
-    "ur": "آرڈر قبول ہو گیا۔ ترسیل کے لیے وہ آپ کو فون کریں گی۔"
+    "ml": "ഓർഡർ സ്വീകരിച്ചു. ഡെലിവറിക്കായി സില ടീം നിങ്ങളെ ബന്ധപ്പെടും.",
+    "hi": "ऑर्डर स्वीकार हुआ। डिलीवरी के लिए सिला की टीम आपसे संपर्क करेगी।",
+    "ur": "آرڈر قبول ہو گیا۔ ترسیل کے لیے صلہ کی ٹیم آپ سے رابطہ کرے گی۔"
   },
   "buyer_langs": [
     "ml",

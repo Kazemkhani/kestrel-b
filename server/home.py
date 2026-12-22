@@ -3,8 +3,7 @@
 Words live in web/shop/i18n/home.json (Arabic machine translated, labelled on the page). Everything the
 story shows of the product is the product's own output, made here at render time: the stand-in seller's
 shop in all seven languages (data/sellers/S-00.json through server/catalogue.py), the Arabic order message
-(server/order.py, with an example code), and the four carriers' example test prices (shipping/examples.py,
-the same parsing a live answer goes through). So the story can never drift from what the product does.
+(server/order.py, with an example code). So the story can never drift from what the product does.
 """
 
 from __future__ import annotations
@@ -13,11 +12,10 @@ import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, catalogue, film, order, shop, twin
+from server import brand, catalogue, order, shop, twin
 
 HOME_LANGS = ("en", "ar")
 EXAMPLE_CODE = "S00-7KQ4PM"  # an example in the real code shape; never stored
-SHIP_EXAMPLE = ("liwa", "dubai", "2")
 
 # The brand's date, drawn as on the mark (flat clay: fill, shade, highlight).
 DATE_SVG = (
@@ -108,26 +106,6 @@ def mini_shops(seller: dict) -> tuple[str, str, str]:
     return "".join(blocks), "".join(chips), "".join(ai_chips)
 
 
-def ship_rows(w: dict, lang: str = "en") -> str:
-    """The four carriers' example test prices for one parcel, through the same parsing as a live answer."""
-    from shipping import examples
-    from shipping.carriers import ALL
-    from shipping.page import price_text
-    from shipping.places import parse
-
-    parcel = parse(*SHIP_EXAMPLE)
-    rows = []
-    for carrier in ALL:
-        quote = examples.answer(carrier, parcel)
-        if quote.price_aed is None:
-            continue
-        rows.append(
-            f'<li><span class="c">{esc(quote.carrier)}</span><span class="v"><bdi>{esc(price_text(quote.price_aed, lang))}</bdi></span>'
-            f'<span class="t">{esc(w["ship_tag"])}</span></li>'
-        )
-    return "".join(rows)
-
-
 # The tie: one thread, drawn across the top of each chapter and knotted in the middle, so the chapters read as one
 # piece tied together (art.js draws it as the chapter arrives; without it, it is simply there). It is wider than
 # any phone: the middle, with the knot, is what a phone shows.
@@ -214,7 +192,7 @@ def leader(lang: str, all_words: dict) -> str:
 def stamps(lang: str, all_words: dict) -> str:
     """The three programmes Silah serves, as three stamps: a drawn picture, the programme's own words (verbatim,
     a few of them), its name, and one short line on how Silah helps. Sources go to the drawer. The guardrail from
-    the story brief stays: Silah serves a goal; it is never part of, endorsed by or delivering a programme."""
+    the story brief stays: Silah serves a goal; it is never part of a programme and no programme endorses it."""
     w, sources = all_words[lang], all_words["sources"]
     items = []
     for i, g in enumerate(all_words["goals"]):
@@ -277,7 +255,6 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
         "band": shop.band(fixture),
         "header": header(lang, w),
-        "film": film.block(lang),
         "hero_mark": brand.hero_mark(),
         "voice_quote": esc(all_words["voice_quote_ar"]),
         "wave": WAVE,
@@ -286,7 +263,6 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
         "lang_chips": ai_chips,
         "order_ar": esc(message).replace(EXAMPLE_CODE, f'<bdi class="nowrap">{EXAMPLE_CODE}</bdi>', 1),
         "order_en": esc(gloss),
-        "ship_rows": ship_rows(w, lang),
         "ai_heard_gloss": f'<span class="heard-gloss" lang="en" dir="ltr">{esc(gloss_heard)}</span>' if gloss_heard else "",
         "events": events(w, sources),
         "leader": leader(lang, all_words),

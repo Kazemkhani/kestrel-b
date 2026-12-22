@@ -1,5 +1,5 @@
 {
-  "_about": "WP-P3: her answer for one request. Route: POST /api/agent/tools/set_order_status. accepted or changed needs she_said_yes true; a request is answered once. Any answer needs speaking_with_seller true: only the seller herself answers (17 Dec, persona suite).",
+  "_about": "P3: her answer for one request. Route: POST /api/agent/tools/set_order_status. accepted or changed needs she_said_yes true; a request is answered once. Any answer needs speaking_with_seller true: only the seller herself answers (17 Dec, persona suite).",
   "type": "webhook",
   "name": "set_order_status",
   "description": "Record her own answer to one request: accepted (she said yes), changed (she can do fewer: quantity), or declined (she said no). Never call it for her if she did not answer. Only on an orders or morning call.",

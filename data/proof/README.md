@@ -1,1 +1,1 @@
-Lane 5. data/proof/tests.json, written by the entry script in proof/.
+Empty. `tests.json` would hold records of tests with real people (docs/CONTRACT.md section 2). There are none yet.

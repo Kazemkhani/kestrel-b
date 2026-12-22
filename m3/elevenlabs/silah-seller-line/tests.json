@@ -1,5 +1,5 @@
 {
-  "_about": "Simulated seller calls for m3/tools/agentctl.py test (plan/PHONE-FIRST-SELLER.md WP-P1, WP-P3). Each runs against the agent with its real tools on the stand-in seller S-00 or a rehearsal seller. Checks of the agent, never counted as testers. Run only after Amir's yes (each simulation uses ElevenLabs credit).",
+  "_about": "Simulated seller calls for m3/tools/agentctl.py test (docs/PHONE-ROUTE.md P1, P3). Each runs against the agent with its real tools on the stand-in seller S-00 or a rehearsal seller. Checks of the agent, never counted as testers. Run only after Amir's yes (each simulation uses ElevenLabs credit).",
   "scenarios": {
     "ar_shop": {
       "language": "ar",

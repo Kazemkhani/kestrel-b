@@ -11,7 +11,7 @@ This page records exactly what happened, with the evidence for each part. It is 
 | Place          | Al Dhannah Traditional Souq (سوق الظنة التراثي), Sheikh Khalifa Road, Al Dhannah City, Al Dhafra region, Abu Dhabi                                                                                |
 | When           | Saturday 19 December 2026, late afternoon to evening                                                                                                                                              |
 | Who            | Amir Hossein Kazemkhani, team lead, Team Visionary                                                                                                                                                |
-| What we showed | The live site, https://silah.amirkazemkhani.com: a seller's shop page, the numbered sticker, and how Silah calls the seller with each order on a basic phone                                      |
+| What we showed | The live site, https://silah.amirkazemkhani.com: a sample shop page and the numbered sticker. We explained how Silah would call a seller with a basic phone; no seller has been called yet |
 | Location proof | [`photos/location-souq-6-17pm.jpg`](photos/location-souq-6-17pm.jpg), a map screenshot taken on site at 6:17 pm, and [`photos/location-al-dhannah-wide.jpg`](photos/location-al-dhannah-wide.jpg) |
 
 ![The souq at dusk](photos/souq-at-dusk.jpg)
@@ -29,11 +29,13 @@ We spoke to every shop we could reach. We list only the six whose goods suit Sil
 | Farjana Tailoring and Abaya (G-024) | Abayas and jalabiyas, made to order | Orders by phone, collected or delivered | [photo](photos/farjana-tailoring-abaya.jpg)   |
 | Asami Gents Tailoring (G-032)       | Kanduras, made to order             | Repeat orders from regular customers    | [photo](photos/asami-gents-tailoring.jpg)     |
 
-Faces of the people inside the shops are blurred. We did not record their names, and we did not ask anyone to sign anything on the day.
+People in the photos are covered (how is just below). We did not record their names, and we did not ask anyone to sign anything on the day.
 
 ### More from the visit
 
-Every photo below was taken on 19 December 2026 at the Al Dhannah Traditional Souq. People are blurred.
+Every photo below is from 19 December 2026 in or beside the Al Dhannah Traditional Souq, except the Etihad Rail one, which is a screenshot of a public post.
+
+**How people are covered.** On 19 and 23 December 2026 we looked through all 28 pictures at full size and covered every person we could find, including small figures in the distance, with a block that is averaged down to a few colours and then blurred, so the face cannot be read back from the file. On 23 December we also covered the phone numbers and one car's number plate that were readable. The camera's own data (time, place, device) is removed. What still looks like a person is a shop's mannequin, or a printed poster or window picture. If you see anyone we missed, tell us and we will cover them.
 
 **The place.** Silah is for this kind of souq: small family shops in a new heritage-style market, far from the big malls.
 

@@ -16,7 +16,6 @@
   "no_photo": "暂无商品照片",
   "order_button": "通过 WhatsApp 订购",
   "delivery_heading": "配送",
-  "ship_link": "查看配送价格",
   "her_words_mark": "（她的原话）",
   "quote_open": "“",
   "quote_close": "”",
@@ -35,6 +34,7 @@
   "no_code": "这次没有订单码。消息仍会告诉卖家您想要什么。",
   "price_not_stated": "价格请询问",
   "voice_heading": "听她亲口说",
+  "voice_heading_sample": "听她的语音留言（示例，机器语音）",
   "voice_label_seller": "她本人的声音，在她的摊位录制，经她同意播放",
   "listen_button": "用你的语言听这家店",
   "listen_intro": "欢迎光临。",
@@ -42,7 +42,7 @@
   "about_title": "关于此原型",
   "about_link": "说明",
   "footer_sample": "示例店铺，为 Tatweer 黑客松制作。",
-  "demo_sub": "WhatsApp 会打开并附上这条阿拉伯语消息。你点发送即可。",
-  "demo_next": "她会在 WhatsApp 上回复确认。",
+  "demo_sub": "这是示例店铺，因此不会发送任何内容。在真实店铺中，WhatsApp 会打开并附上这条阿拉伯语消息，你点发送即可。",
+  "demo_next": "在真实店铺中，卖家随后会在 WhatsApp 上回复确认。",
   "currency_spoken": "迪拉姆"
 }

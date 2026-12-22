@@ -1,4 +1,4 @@
-"""The Silah seller line's server tools (plan/PHONE-FIRST-SELLER.md WP-P1 and WP-P3).
+"""The Silah seller line's server tools (docs/PHONE-ROUTE.md P1 and P3).
 
 The ElevenLabs agent (m3/elevenlabs/silah-seller-line/) calls these as webhooks during a call:
 
@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import os
 import re
 import tempfile
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -35,6 +37,12 @@ CONTACTS = ("whatsapp", "silah_call")
 STALL_KINDS = ("dates", "food", "craft", "other")
 SAY_LANGS = ("ar", "en")
 SELLER_CODE = re.compile(r"^S-\d\d$")
+log = logging.getLogger("silah.agent_tools")
+# How long a call waits for the six translations. Cloud Run ends a request at 30 seconds (scripts/deploy.sh) and
+# the agent's tool gives up at 30 (create_draft_shop.webhook.json), so the wait ends well before both: she always
+# gets her Arabic read-back and a true sentence about the languages, never a dead line. Why this and not a longer
+# request: docs/DEPLOY.md, "Slow translation".
+TRANSLATE_SECONDS = 22.0
 DEFAULT_MARKET = {"name_ar": "الظفرة", "name_en": "Al Dhafra", "town": ""}
 
 
@@ -77,17 +85,29 @@ def _today() -> str:
     return datetime.now(UAE).date().isoformat()
 
 
-# ---------- WP-P1: a shop from one call ----------
+# ---------- P1: a shop from one call ----------
+
+def usable(answer, fields: dict) -> dict:
+    """The part of a translation answer the pipeline can read: {language: {field: words}}. The model is asked for
+    that shape and may still send another; whatever does not fit is dropped, so it can never lose her draft."""
+    if not isinstance(answer, dict):
+        return {}
+    kept = {lang: {k: v for k, v in words.items() if k in fields and isinstance(v, str)}
+            for lang, words in answer.items() if isinstance(words, dict)}
+    return {lang: words for lang, words in kept.items() if words}
+
 
 class _SafeModels:
     """The language models behind the pipeline. Only translation is used on the phone path (the agent
-    already pointed at her words); a translation failure leaves the shop in Arabic with a flag."""
+    already pointed at her words). A translation that fails, is refused by the spending cap or takes too long
+    leaves the shop in Arabic; `outcome` says which, and the tool's answer tells the agent (say_languages)."""
 
     stt_model = "phone call (ElevenLabs agent, Silah seller line)"
 
     def __init__(self, inner):
         self.inner = inner
         self.text_model = getattr(inner, "text_model", "stub")
+        self.outcome = "not_asked"  # then: done, failed, spend_stopped or timed_out
 
     def transcribe(self, *_):  # never used on the phone path
         raise RuntimeError("no audio on the phone path")
@@ -96,10 +116,66 @@ class _SafeModels:
         raise RuntimeError("the agent structures the call")
 
     def translate(self, fields: dict) -> dict:
-        try:
-            return self.inner.translate(fields) or {}
-        except Exception:  # noqa: BLE001 - the shop stays in Arabic; the flag says why
-            return {}
+        from onboard.providers import SpendCapReached
+
+        box: dict = {}
+
+        def work() -> None:
+            try:
+                box["got"] = usable(self.inner.translate(fields), fields)
+            except SpendCapReached as exc:
+                box["error"] = ("spend_stopped", type(exc).__name__)
+            except Exception as exc:  # noqa: BLE001 - the shop stays in Arabic; the answer says so
+                box["error"] = ("failed", type(exc).__name__)
+
+        # A thread of its own, so the wait has a hard end. If it is abandoned it still settles its cost.
+        thread = threading.Thread(target=work, name="silah-translate", daemon=True)
+        thread.start()
+        thread.join(TRANSLATE_SECONDS)
+        if box.get("got"):
+            self.outcome = "done"
+            return box["got"]
+        if "got" in box:  # the model answered, but not in a shape that holds a translation
+            box["error"] = ("failed", "no usable translation in the answer")
+        self.outcome, why = box.get("error") or ("timed_out", f"over {TRANSLATE_SECONDS:g} seconds")
+        log.warning("translation %s (%s): the shop stays in Arabic", self.outcome, why)  # never her words
+        return {}
+
+
+LANGUAGE_NAMES = {
+    "ar": ("العربية", "Arabic"), "en": ("الإنجليزية", "English"), "hi": ("الهندية", "Hindi"),
+    "ur": ("الأردية", "Urdu"), "ml": ("المليالامية", "Malayalam"), "ru": ("الروسية", "Russian"),
+    "zh": ("الصينية", "Chinese"),
+}
+
+
+def complete_languages(shop: dict) -> list[str]:
+    """The languages in which nothing on her page is missing. The page counts a language once the product names are
+    there and shows Arabic for the rest; what she is told must be stricter, so every field she has in Arabic
+    (her shop's name, the description, delivery, each name and unit) must be there too."""
+    fields = [shop.get("stall_name"), shop.get("description"), shop.get("delivery")]
+    for p in shop.get("products") or []:
+        fields += [p.get("names"), p.get("unit_label")]
+    spoken = [f for f in fields if f and f.get("ar")]
+    return [code for code in shop["languages"] if all(f.get(code) for f in spoken)]
+
+
+def languages_report(languages: list[str]) -> dict:
+    """Which languages her page really has, and a true sentence for the agent to say in Arabic or English."""
+    live = [code for code in LANGUAGE_NAMES if code in languages]
+    missing = [code for code in LANGUAGE_NAMES if code not in live]
+    if not missing:
+        ar, en = "صفحتك بسبع لغات.", "Your page is in seven languages."
+    elif live == ["ar"]:
+        ar = "صفحتك بالعربية فقط الآن. اللغات الثانية ليست جاهزة بعد."
+        en = "Your page is in Arabic only for now. The other languages are not ready yet."
+    else:
+        names_ar, names_en = [LANGUAGE_NAMES[c][0] for c in live], [LANGUAGE_NAMES[c][1] for c in live]
+        ar = "صفحتك الآن بهذه اللغات فقط: " + " و".join(names_ar) + ". اللغات الثانية ليست جاهزة بعد."
+        en = ("Your page is in these languages only for now: " + ", ".join(names_en[:-1]) + " and " + names_en[-1]
+              + ". The other languages are not ready yet.")
+    return {"languages": live, "languages_missing": missing, "all_seven_languages": not missing,
+            "say_languages_ar": ar, "say_languages_en": en}
 
 
 def live_models():
@@ -137,11 +213,12 @@ def create_draft_shop(body: dict) -> dict:
         ],
     }
     market = registry.market_for(seller) or DEFAULT_MARKET
+    models = _SafeModels(MODELS["factory"]())
     try:
         with tempfile.TemporaryDirectory(prefix="silah-call-") as work:
             draft = pipeline.make_draft_from_call(
                 seller_code=seller, words_ar=str(body.get("words_ar") or "")[:4000], raw=raw,
-                models=_SafeModels(MODELS["factory"]()), market=market, stall_kind=stall_kind, date=_today(),
+                models=models, market=market, stall_kind=stall_kind, date=_today(),
                 work_dir=Path(work), standin=False, order_via=contact,
             )
     except pipeline.OnboardError as exc:
@@ -155,8 +232,10 @@ def create_draft_shop(body: dict) -> dict:
         "read_back_sha256": draft["read_back_sha256"],
         "products_heard": len(draft["products"]),
         "ask_price_for": ask,
-        "languages": draft["languages"],
-        "next": "Read read_back to her word for word. Publish only if she says yes, passing read_back_sha256.",
+        **languages_report(complete_languages(draft)),
+        "translation": models.outcome,
+        "next": "Read read_back to her word for word, then say say_languages_ar (or say_languages_en) as it is: never "
+                "name another language or number of languages. Publish only if she says yes, passing read_back_sha256.",
     }
 
 
@@ -177,20 +256,29 @@ def publish_shop(body: dict) -> dict:
                                      private_dir=private_store.local_root(), work_dir=Path(work))
     except pipeline.NotApproved:
         raise ToolError(409, "this is not the draft she heard: make the read-back again") from None
+    except Exception as exc:  # noqa: BLE001 - nothing was put online: the agent must hear that, not a blank error
+        raise private_store.StoreUnavailable(type(exc).__name__) from None
     catalogue._cache.pop(seller, None)
-    private_store.delete(f"drafts/{seller}.json")
+    try:
+        private_store.delete(f"drafts/{seller}.json")
+    except private_store.StoreUnavailable as exc:  # her page is online: never tell her it is not
+        log.warning("a published draft was not deleted (%s)", exc)
     stickers = registry.stickers_for(seller)
+    spoken = languages_report(complete_languages(entry))
+    done_ar = "تم. صفحة دكانك صارت على الإنترنت." if stickers else "تم. فريق صلة يربط ملصقاتك بصفحتك قريبا."
+    done_en = "Done. Your shop page is online." if stickers else "Done. The Silah team will tie your stickers to your page soon."
     return {
         "tool": "publish_shop", "ok": True, "seller": seller,
         "shop_pages": [f"/s/{n}" for n in stickers],
-        "languages": entry["languages"],
+        **spoken,
         "order_via": entry.get("order_via"),
-        "say_this_ar": "تم. صفحة دكانك صارت على الإنترنت." if stickers else "تم. فريق صلة يربط ملصقاتك بصفحتك قريبا.",
-        "say_this_en": "Done. Your shop page is online." if stickers else "Done. The Silah team will tie your stickers to your page soon.",
+        "say_this_ar": f"{done_ar} {spoken['say_languages_ar']}",
+        "say_this_en": f"{done_en} {spoken['say_languages_en']}",
+        "next": "Say say_this_ar (or say_this_en) in full: it names the languages her page really has.",
     }
 
 
-# ---------- WP-P3: her requests, and her answers ----------
+# ---------- P3: her requests, and her answers ----------
 
 AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 

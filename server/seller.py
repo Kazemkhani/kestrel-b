@@ -35,6 +35,8 @@ WORDS = {
     "private": ("هذه صفحتك وحدك. لا ترسل رابطها لأحد.", "This page is yours alone. Do not share its link."),
     "no_visitor": ("لا نرى رقم الزائر ولا اسمه: فقط الرمز والمنتج والوقت.",
                    "We never see the visitor's number or name: only the code, the product and the time."),
+    "form_kept": ("تحفظ صِلة اسم المشتري ورقمه لترتيب الطلب. ولا نعرضهما هنا.",
+                  "Silah keeps the buyer's name and number to arrange the order. We do not show them here."),
     "mt": ("النص العربي ترجمة آلية، لم يراجعه متحدث أصلي بعد.",
            "The Arabic is machine translated, not yet checked by a native speaker."),
     "connects": ("صِلة توصلك بالزائر. لا تبيع ولا توصل ولا تستلم أي مبلغ.",
@@ -127,10 +129,12 @@ def render(token: str, code: str, events: list[dict], saved: str | None = None) 
         f'<p class="saved" role="status" data-test="saved">{escape(ar("saved"))} <bdi dir="ltr">{escape(saved)}</bdi></p>'
         if saved else ""
     )
+    # Her buyers leave a name and a number only on a "call me through Silah" shop: the page must not deny it.
+    kept = "form_kept" if (seller or {}).get("order_via") == "silah_call" else "no_visitor"
     about = brand.about(
         ar("about_title"),
         [f'{escape(ar(k))}<span class="gloss-line" lang="en" dir="ltr">{escape(en(k))}</span>'
-         for k in ("private", "no_visitor", "mt", "connects")],
+         for k in ("private", kept, "mt", "connects")],
         "ar",
         "rtl",
     )

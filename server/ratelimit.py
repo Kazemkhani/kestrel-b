@@ -127,7 +127,7 @@ def reset() -> None:
     _not_counted.clear()
 
 
-# ---------- Buyers' requests on "call me through Silah" shops (plan/PHONE-FIRST-SELLER.md WP-P2) ----------
+# ---------- Buyers' requests on "call me through Silah" shops (docs/PHONE-ROUTE.md P2) ----------
 # A request is refused (never stored) over a limit; unlike a tap it needs a signed, aged visitor cookie.
 ORDER_VISITOR_PER_MINUTE = 3
 ORDER_VISITOR_PER_DAY = 10

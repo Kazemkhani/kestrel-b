@@ -1,16 +1,16 @@
 # The Silah seller line: an ElevenLabs agent design
 
-> **Update, 16 December 2026 (plan/PHONE-FIRST-SELLER.md).** The seller line now does three jobs: it builds her shop from one call (`create_draft_shop`, `publish_shop`, WP-P1), reads her new requests and records her own answers (`get_seller_orders`, `set_order_status`, WP-P3), and reads the morning line below. The routes exist in `server/app.py`, behind the header secret `SILAH_AGENT_TOOL_KEY`; the seller is read only from a server-signed `call_token` (`server/call_token.py`), never from the caller. The current agent, prompt and tools are in `elevenlabs/silah-seller-line/`. Still nothing is created in any account without Amir's yes (`coordination/lane-1.md`, 16 Dec).
+> **Update, 16 December 2026 (docs/PHONE-ROUTE.md).** The seller line now does three jobs: it builds her shop from one call (`create_draft_shop`, `publish_shop`, P1), reads her new requests and records her own answers (`get_seller_orders`, `set_order_status`, P3), and reads the morning line below. The routes exist in `server/app.py`, behind the header secret `SILAH_AGENT_TOOL_KEY`; the seller is read only from a server-signed `call_token` (`server/call_token.py`), never from the caller. The current agent, prompt and tools are in `elevenlabs/silah-seller-line/`.
 
 > **Update, 17 December 2026.** With Amir's yes of 16 Dec the agent exists in ElevenLabs (no number, no call; ids in `var/silah-seller-line.json`). Simulated persona calls (`tools/personas.py`, results in `docs/proof/PHONE-LIVE-TESTS.md`) changed it: the model is now `claude-sonnet-5-5`; the agent asks "Am I speaking with the seller herself?" and `set_order_status` needs `speaking_with_seller` true, so a worker or relative cannot answer for her; it says how Silah got the number and offers to stop; it never hangs up in silence.
 
-The team's ElevenLabs and Twilio phone line works and is tested on the Saqi side. Silah has no phone agent. This file proposes one, as code in `elevenlabs/silah-seller-line/`, so that the team can decide whether to build it. **Nothing here is created in any account.** Creating the agent, assigning a number or placing a call needs Amir's yes.
+The team's ElevenLabs and Twilio phone line works and is tested on the Saqi side. Silah's own agent is the code in `elevenlabs/silah-seller-line/`; it has existed in ElevenLabs since 17 December 2026, **with no phone number, and it has called nobody.** Updating the agent, assigning a number or placing a call needs Amir's yes. The rest of this file is the first design, kept for its reasons.
 
 It is not on the Milestone 3 critical path. Silah's core (sticker, shop page, order text, voice to shop) passes Milestone 3 with real testers alone. Build this after the testers are booked, or after 15 December.
 
 ## 1. Why a seller line
 
-Silah's one number is **enquiries that reach the seller more than 24 hours after the first scan, as the seller confirms** (`docs/STRATEGY.md`). A tap is never an order. So the hard part is not counting taps; it is getting the seller's confirmation, every day, from someone who may not read well, may not open an app, and is busy at a stall.
+Silah's one number is **enquiries that reach the seller more than 24 hours after the first scan, as the seller confirms**. A tap is never an order. So the hard part is not counting taps; it is getting the seller's confirmation, every day, from someone who may not read well, may not open an app, and is busy at a stall.
 
 A short phone call in Gulf Arabic each morning does both jobs: it tells her what her stickers did (her morning line, WP-16, already written to `data/morning/<seller>/<date>.json`), and it asks her which order codes reached her. Her answers become `confirm` events (`received`, `answered`, `sold`) once a teammate checks them. That makes the headline number something a seller said, not something we inferred.
 
@@ -89,4 +89,4 @@ GET /api/agent/tools/get_seller_morning_line?seller=S-00&lang=ar
 
 ## 9. Phase two, after the final: shop by phone
 
-The same line could run voice to shop: the seller calls, describes what she sells, hears the read-back and says yes. It needs the post-call audio sent into `onboard.pipeline` and an approval step tied to the read-back hash, which is more than a week's work done safely. Mention it in the pitch as next, not as built.
+The same line could run voice to shop: Silah calls her, she describes what she sells, hears the read-back and says yes. It needs the post-call audio sent into `onboard.pipeline` and an approval step tied to the read-back hash, which is more than a week's work done safely. Mention it in the pitch as next, not as built.

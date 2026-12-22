@@ -1,13 +1,13 @@
 # Silah data contract, version 1
 
-Contract version 1, frozen on 9 December 2026. Only Lane 1 changes it, in one commit with the checker (`contract/check.py`) and the stand-in generator (`funnel/standin.py`), and says so in `coordination/lane-1.md`. A key may be added, never removed or renamed.
+Contract version 1, frozen on 9 December 2026. It changes only in one commit with the checker (`contract/check.py`) and the stand-in generator (`funnel/standin.py`). A key may be added, never removed or renamed.
 
 Source: pack file `05-ARCHITECTURE.md` sections 6.1, 6.3 and 6.4, written out here in full, with the exact shapes the checker enforces. Where this file adds a key that section 6.3 does not name, the line says "added at v1" and why.
 
 ## 1. Rules for every file
 
 1. JSON, UTF-8, keys in lower case with underscores. Positions are `[longitude, latitude]`. Times are ISO 8601 in UAE time with the offset, for example `2026-12-12T07:00:00+04:00`.
-2. Every file has a top-level `"fixture": true` or `false`, and every file in one bundle has the same value. A screen that loads a bundle with `"fixture": true` shows the band **STAND-IN DATA, NOT A RESULT** at the top of every view, at least 16 px tall on a phone.
+2. Every file has a top-level `"fixture": true` or `false`, and every file in one bundle has the same value. Since 16 December 2026 the pages show no band; the sample shop says "Sample shop, made for the Tatweer Hackathon." in its footer.
 3. **Every number that can reach a screen is a number object:**
 
 ```json
@@ -138,7 +138,7 @@ No IP address, no user agent string, no precise location, no WhatsApp number of 
 
 #### 2.1.2 Phone-made entries and `order_via` (keys added at v1 on 16 December 2026)
 
-A seller with a basic phone can build her shop in one Silah call (`plan/PHONE-FIRST-SELLER.md` WP-P1). The seller line's tool `POST /api/agent/tools/create_draft_shop` takes her words as the call heard them and the agent's pointers into them (`words_ar`, and per product `name_quote`, `unit_quote`, `price_quote`) and runs `onboard.pipeline.make_draft_from_call`: the same checks as 2.1.1, so every name, unit and price must stand in her words and code reads every price. A call keeps no audio and no photo (`voice_playable` is `false`). The draft and her words live only in the private store (`drafts/<seller_code>.json`, deleted on publish or after 30 days). `POST /api/agent/tools/publish_shop` publishes only with `seller_said_yes: true` and the `read_back_sha256` of the read-back she heard.
+A seller with a basic phone can build her shop in one Silah call (`docs/PHONE-ROUTE.md` P1). The seller line's tool `POST /api/agent/tools/create_draft_shop` takes her words as the call heard them and the agent's pointers into them (`words_ar`, and per product `name_quote`, `unit_quote`, `price_quote`) and runs `onboard.pipeline.make_draft_from_call`: the same checks as 2.1.1, so every name, unit and price must stand in `words_ar` and code reads every price. On a call the agent itself writes `words_ar`, so these checks cannot catch a word it wrote down wrongly: her protection there is the read-back of every price and her yes. A call keeps no audio and no photo (`voice_playable` is `false`). The draft and her words live only in the private store (`drafts/<seller_code>.json`, deleted on publish, or after 22 days and gone within 30). `POST /api/agent/tools/publish_shop` publishes only with `seller_said_yes: true` and the `read_back_sha256` of the read-back she heard.
 
 | Key | Holds |
 | --- | ----- |
@@ -184,8 +184,8 @@ A seller with a basic phone can build her shop in one Silah call (`plan/PHONE-FI
 In the private store (`server/private_store.py`): `gs://<private bucket>/<name>` in the cloud, `private/<name>` on a laptop (gitignored).
 
 - `orders/<order_code>.json`: one buyer's request on a `silah_call` shop. `status` is `waiting` when sent; only the seller's own yes on her Silah call (`set_order_status` with `she_said_yes: true` and `speaking_with_seller: true`: only she herself answers) makes it `accepted` or `changed` (`quantity_accepted` fewer than asked); her no makes it `declined`. It is answered once. Also `product_id`, `product_names`, `unit_label`, `price_value`, `quantity`, `deliver_to` (a town key), `visitor` (the signed cookie's random id: requests need a signed cookie at least 30 seconds old, at most 3 a minute and 10 a day per visitor, 60 an hour per seller, and at most 3 waiting per visitor per seller; a call reads at most 10, each visitor's newest first), `runner` (`R-nn` or `null`), `pickup_note`, `picked_up_at`, `handed_over_at`, `history`. No name and no phone number. The buyer's page `/o/<order_code>` reads only this record.
-- `buyers/<order_code>.json`: the buyer's `name`, `phone`, `consent` and `delete_after` (30 days after the request). Deleted by `orders.purge()` on every new request and by `python -m server.orders purge`. Shown only on the runner's page `/r/<token>`, for the orders that runner carries.
-- `calls/<seller_code>.json`: the times Silah called her (`server/calls.py`), nothing else.
+- `buyers/<order_code>.json`: the buyer's `name`, `phone`, `consent` and `delete_after` (22 days after the request: the bucket keeps a deleted file 7 more days, so nothing is left after 30). Not read after that day. Deleted by `orders.purge()`, which runs when a shop page or an order page is opened, at most once an hour, and by `python -m server.orders purge`. She never receives these details: `python -m server.orders contact` lists the orders whose buyer the Silah team must contact. Shown only on the runner's page `/r/<token>`, for the orders that runner carries.
+- `calls/<seller_code>.json`: the times Silah called her, and `stopped_at` when she asked not to be called again (`python -m server.calls stop`, run by a teammate); no call to her is due or can be placed after that.
 - A request is never a sale and never an event type: its tap is the usual `tap` event (section 5) with the same order code.
 
 The registry (section 6) gains optional keys for this: on a seller, `phone` (E.164, used only to place Silah's call to her), `call_time` (`HH:MM`, the daily call she chose), `market` (`name_ar`, `name_en`, `town`) and `runner` (the runner code who carries her orders); and a top-level `runners` map, runner code `R-nn` to `token` (32 characters, the page `/r/<token>`) and `status`. Tests use the stand-in runner `R-00` and fictional 555 numbers only.

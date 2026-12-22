@@ -17,6 +17,7 @@ def clean_state(monkeypatch):
         for name in carrier.env:
             monkeypatch.delenv(name, raising=False)
     monkeypatch.delenv("OFFLINE", raising=False)
+    monkeypatch.setenv("SILAH_SHIP_QUOTE", "1")  # the page is switched off on the site (test_ship_route.py)
     quote.CACHE.clear()
     quote.BUDGET.clear()
     FedEx.tokens.clear()

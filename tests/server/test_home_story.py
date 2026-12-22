@@ -50,8 +50,50 @@ def test_the_home_page_says_where_the_ai_is_and_that_silah_only_connects(client)
     r = client.get("/")
     assert "AI turns her voice note into a shop in seven languages." in r.text
     assert "Every price is checked against her own words." in r.text
-    assert "The AI never makes up a price." in r.text
+    # On a call the agent itself writes her words down, so "the AI never makes up a price" is not ours to say.
+    assert "never makes up a price" not in r.text and "she hears every price and says yes first" in r.text
     assert "Silah connects buyer and seller. It never takes payment." in r.text
+    assert "Nowhere else" not in r.text  # the calls, the machine voices and the pictures are AI too
+    assert "speaks on Silah&#x27;s calls" in r.text or "speaks on Silah's calls" in r.text
+
+
+@pytest.mark.parametrize("path", ["/", "/sellers", "/twin"])
+def test_no_page_promises_what_silah_does_not_do(client, path):
+    """23 Dec 2026: no morning message is sent, no WhatsApp message is read, no customer list is kept, a tap is not
+    an order, and she hears the Arabic only (the other six languages are never read to her)."""
+    en, ar = client.get(path).text, client.get(path + "?lang=ar").text
+    for never in ("Each morning", "one word on WhatsApp", "customer list", "every order", "every word first"):
+        assert never not in en, never
+    for never in ("كل صباح", "بكلمة واحدة", "قائمة زبائن", "كل طلب", "على كل كلمة"):
+        assert never not in ar, never
+
+
+@pytest.mark.parametrize("path", ["/", "/?lang=ar"])
+def test_the_old_film_is_gone(client, path):
+    """23 Dec 2026: it showed three carriers' prices, a morning message and a WhatsApp stop word, and no wording
+    gate can read a video. A film comes back to the site only after a person has checked it frame by frame."""
+    text = client.get(path).text
+    assert "<video" not in text and "/shop/film" not in text
+    assert client.get("/shop/film/silah-film-9x16.mp4").status_code == 404
+    assert not list((ROOT / "web").rglob("*.mp4")), "a film on the site must be checked frame by frame first"
+
+
+def test_the_sellers_page_says_how_a_voice_note_reaches_us_and_that_we_can_call(client):
+    en, ar = client.get("/sellers").text, client.get("/sellers?lang=ar").text
+    assert "A member of our team records it with you." in en and "Send one voice note" not in en
+    assert "No WhatsApp? Silah calls you with each order instead (in testing)." in en
+    assert "ليس لديك واتساب؟" in ar and "قيد الاختبار" in ar
+
+
+def test_maans_words_are_really_on_the_linked_page():
+    """The sentence as the Abu Dhabi Media Office published it, opened again on 23 Dec 2026. The stamp and every
+    quoted part of the goal must stand in it, not only in our own copy."""
+    published = ("more competitive, sustainable and market-ready businesses",
+                 "branding and digital marketing, artificial intelligence (AI) tools and market readiness")
+    maan = home.words()["goals"][0]
+    assert any(maan["stamp"] in p for p in published)
+    for quoted in re.findall("“([^”]+)”", maan["goal"]):
+        assert any(quoted in p for p in published), quoted
 
 
 def test_the_visitor_number_carries_its_source_beside_it_and_in_the_panel(client):
@@ -77,14 +119,11 @@ def test_no_band_no_notes_one_footer_line_and_the_sources_drawer(client, path):
 
 
 def test_the_story_shows_the_products_real_output(client):
-    """The order message, the seven-language shop and the shipping prices come from the product's own code."""
+    """The order message and the seven-language shop come from the product's own code."""
     r = client.get("/")
     assert "السلام عليكم" in r.text and home.EXAMPLE_CODE in r.text
     assert r.text.count('class="mini-shop') == 7 and r.text.count("data-lang-chip") == 7
     assert "35 AED" in r.text and "35 درهم" in r.text
-    for carrier in ("Aramex", "DHL Express", "FedEx", "UPS"):
-        assert carrier in r.text
-    assert r.text.count('<span class="t">estimate</span>') == 4
 
 
 def test_the_voice_quote_is_the_voice_notes_own_words():
@@ -112,7 +151,7 @@ def test_the_sellers_page_has_three_steps_the_terms_and_the_demo_shop(client, la
         assert term in r.text
 
 
-@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000?lang=en", "/o/000?p=khalas-dates&lang=en", "/s/999", "/ship-quote"])
+@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000?lang=en", "/o/000?p=khalas-dates&lang=en", "/s/999"])
 def test_every_page_wears_the_same_header_and_brand(client, path):
     r = client.get(path)
     assert r.text.count('data-test="bar"') == 1 and r.text.count('data-test="mark"') == 1
@@ -120,7 +159,7 @@ def test_every_page_wears_the_same_header_and_brand(client, path):
     assert "prefers-reduced-motion" in r.text  # the motion switch respects reduced motion
 
 
-@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000", "/ship-quote"])
+@pytest.mark.parametrize("path", ["/", "/sellers", "/s/000"])
 def test_no_page_loads_a_script_or_style_from_another_address(client, path):
     r = client.get(path)
     assert not re.search(r'<(script|link)[^>]+(src|href)="(https?:)?//', r.text)

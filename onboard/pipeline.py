@@ -105,14 +105,14 @@ def _mask_phones(text: str) -> tuple[str, bool]:
 
 
 def _price(value: float | None, quote: str | None, why: str | None, date: str, standin: bool,
-           where: str = "in her voice note") -> dict:
+           where: str = "in her voice note", noted: str = "") -> dict:
     price = {"value": value, "unit": "AED"}
     if standin:
         price.update(kind="simulated", source=STANDIN_SOURCE, assumption=STANDIN_ASSUMPTION)
     else:
         price.update(
             kind="measured",
-            source=f"stated by the seller on {date} {where}, read back to her and confirmed before publishing",
+            source=f"stated by the seller on {date} {where}{noted}, read back to her and confirmed before publishing",
         )
     if value is None:
         price["why_missing"] = (
@@ -131,6 +131,8 @@ def read_back(draft: dict) -> tuple[str, str]:
     """The Arabic the teammate reads aloud to the seller, and an English gloss for the teammate."""
     ar = ["للتأكيد قبل النشر، هذا ما سمعناه:"]
     en = ["To confirm before publishing, this is what we heard:"]
+    ar.append(f"اسم المتجر في الصفحة: {draft['stall_name']['ar']}.")  # it is the page's title: she must hear it too
+    en.append(f"Shop name on the page: {draft['stall_name'].get('en', draft['stall_name']['ar'])}.")
     for i, p in enumerate(draft["products"], start=1):
         n = _ar_number(i)
         unit = p["unit_label"].get("ar")
@@ -220,7 +222,7 @@ def make_draft_from_call(
     consent_tier: int | None = None,
     order_via: str = "whatsapp",
 ) -> dict:
-    """The phone line's path (plan/PHONE-FIRST-SELLER.md WP-P1): her words as the call heard them and the
+    """The phone line's path (docs/PHONE-ROUTE.md P1): her words as the call heard them and the
     agent's pointers into them, instead of a voice note. The same checks as make_draft: every name, unit and
     price must stand in her words, and code reads every price. No audio and no photos are kept from a call
     (the call's own recording stays with the phone provider); a runner adds photos later."""
@@ -246,6 +248,7 @@ def _draft_from(*, transcript: str, raw: dict, flags: list[str], seller_code: st
                 voice_playable: bool, consent_tier: int | None, standin: bool, stall_name: dict | None,
                 publish_transcript: bool, source: str = "voice note", order_via: str | None = None) -> dict:
     where = "on her Silah call" if source == "call" else "in her voice note"
+    noted = ", as the phone agent wrote it down" if source == "call" else ""  # no separate transcript on a call
     products, taken = [], set()
     for i, rp in enumerate((raw.get("products") or [])[:MAX_PRODUCTS]):
         if any(k in rp for k in NUMBER_KEYS) or any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in rp.values()):
@@ -266,7 +269,7 @@ def _draft_from(*, transcript: str, raw: dict, flags: list[str], seller_code: st
             "product_id": _slug(rp.get("slug") or "", taken, i),
             "names": {"ar": name_q},
             "unit_label": {"ar": unit_q} if unit_q else {},
-            "price": _price(value, price_q, why, date, standin, where),
+            "price": _price(value, price_q, why, date, standin, where, noted),
             "quotes": {"name": name_q, "unit": unit_q, "price": price_q if value is not None else None},
             "photo_file": None,
         }

@@ -11,8 +11,6 @@
     <link rel="icon" href="data:," />
     <title>{{title}}</title>
     {{styles}}
-    <link rel="stylesheet" href="/shop/film.css" />
-    <script src="/shop/film.js" defer></script>
     <script src="/shop/twin.js" defer></script>
     <script
       src="/shop/story.js"
@@ -23,9 +21,6 @@
   <body class="story">
     {{band}} {{header}}
     <main data-test="home">
-      <!-- The film comes first (server/film.py), then the twin (server/twin.py). The story starts at the hero below them. -->
-      {{film}}
-      {{twin}}
       <section class="ch hero" data-test="ch-hero" aria-labelledby="hero-h">
         {{hero_mark}}
         <h1 id="hero-h" class="display hero-h">{{hero_h1}}</h1>
@@ -54,6 +49,9 @@
             /></svg
         ></a>
       </section>
+
+      <!-- The twin (server/twin.py): one order seen from both phones, before the story. -->
+      {{twin}}
 
       <section class="ch night pain" id="pain" data-test="ch-pain" data-pin>
         {{tie}}
@@ -266,29 +264,6 @@
                   <span>{{order_gloss_label}}</span> {{order_en}}
                 </p>
               </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="step field sandink" data-step="ship">
-          <div class="step-words rv">
-            <span class="step-n" aria-hidden="true">6</span>
-            <h2 class="display">{{step_ship}}</h2>
-            <p>{{step_ship_sub}}</p>
-          </div>
-          <div class="step-visual rv">
-            <svg class="ship-tag-string" viewBox="0 0 120 70" aria-hidden="true" focusable="false"><path d="M60 66C57 40 34 28 18 4M60 66c5-24 28-38 46-62" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-            <div class="ship-card" data-test="ship-demo">
-              <p class="ship-route">{{ship_route}}</p>
-              <ul class="ship-rows">
-                {{ship_rows}}
-              </ul>
-              <a
-                class="quiet-link"
-                href="/ship-quote?town=liwa&amp;city=dubai&amp;kg=2&amp;lang={{lang}}"
-                data-test="home-ship"
-                >{{ship_link}}</a
-              >
             </div>
           </div>
         </article>

@@ -25,9 +25,10 @@ uv run python -m onboard approve --seller S-01 --sha <sha256> --approve
 
 ## The stand-in seller S-00
 
-`scripts/standin_voice.py` speaks an invented script with an ElevenLabs premade voice and draws three product pictures; the real pipeline then made `fixtures/inputs/voice/S-00/catalogue.json`, with the model outputs recorded in `model-record.json`. `tests/onboard/test_standin_replay.py` replays them with no network and rebuilds the catalogue byte for byte. `scripts/listen_audio.py` makes the page's listen audio.
+`scripts/standin_voice.py` speaks an invented script with a voice from the ElevenLabs voice library; the four product pictures were made with AI (`fixtures/inputs/voice/S-00/pictures.json`); the real pipeline then made `fixtures/inputs/voice/S-00/catalogue.json`, with the model outputs recorded in `model-record.json`. `tests/onboard/test_standin_replay.py` replays them with no network and rebuilds the catalogue byte for byte. `scripts/listen_audio.py` makes the page's listen audio.
 
 ## Not built yet
 
+- A way for a seller to send a voice note herself: there is no address or number for it. A teammate records it with her.
 - The presenter page for the phone at the stall (record, photograph, read back, approve in the browser). Today a teammate uses the command.
 - Corrections at the read-back: if she corrects a product, record the note again or drop it; there is no edit command.
