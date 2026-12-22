@@ -4,16 +4,16 @@ Owner of this plan: **Mustafo** (execution). Decisions and spend: **Amir**. Free
 
 ## The vision in one paragraph
 
-Many sellers at Al Dhafra's festivals and markets have no smartphone, no WhatsApp and no mobile data. Silah should still give them a shop. The seller never opens an app or a website. **Silah calls her** (or she calls Silah), asks what she sells and at what prices, and the AI builds her shop page online. She puts Silah QR stickers on her boxes. When a buyer orders from the shop page, **Silah calls her again**, reads out each order (product, quantity, price) in her own language, and she says yes or no by voice. Silah then tells the buyer. The AI does all the heavy lifting: building the shop, collecting orders, and briefing her. She just answers her phone.
+Many sellers at Al Dhafra's festivals and markets have no smartphone, no WhatsApp and no mobile data. Silah should still give them a shop. The seller never opens an app or a website. **Silah calls her**, asks what she sells and at what prices, and the AI builds her shop page online. She puts Silah QR stickers on her boxes. When a buyer orders from the shop page, **Silah calls her again**, reads out each order (product, quantity, price) in her own language, and she says yes or no by voice. Silah then tells the buyer. The AI does all the heavy lifting: building the shop, collecting orders, and briefing her. She just answers her phone.
 
 ## What already exists (do not rebuild)
 
 | Piece                                                                         | Where                                                   | State                                                                                        |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Voice to shop: Arabic voice note to catalogue, read back, publish on approval | `onboard/`                                              | Works (Scribe + Gemini + ElevenLabs read-back)                                               |
-| Shop page in seven languages, QR stickers 001 to 060                          | `web/shop/`, `stickers/`                                | Live                                                                                         |
+| Shop page in seven languages, QR stickers 001 to 060                          | `web/shop/`                                             | Live                                                                                         |
 | Order on WhatsApp with an Arabic order code; every scan and tap is an event   | `server/`, `funnel/`                                    | Live (Syed, wp/live-taps)                                                                    |
-| Morning line per seller                                                       | `morning/`, `data/morning/`                             | Works                                                                                        |
+| Morning line per seller                                                       | `data/morning/`                                         | Works                                                                                        |
 | Seller-line agent design (prompt, flow, tools, tests)                         | `m3/AGENT.md`, `m3/elevenlabs/`, `m3/tools/agentctl.py` | Designed, not deployed                                                                       |
 | Twilio number + ElevenLabs phone agent                                        | Saqi repo `kestrel-a/phone/`                            | Works, tested on a real UAE call; this is team code from this hackathon, so reuse is allowed |
 
@@ -74,7 +74,7 @@ You are working in Kazemkhani/kestrel-b (Silah, Tatweer Hackathon Edition 2, Tra
 
 Goal: a seller with only a basic phone runs her whole shop through phone calls. Build WP-P1 to WP-P4 from plan/PHONE-FIRST-SELLER.md, in order, one branch each (wp/phone-p1 ... wp/phone-p4), each merged to dev only when `bash scripts/gates.sh` ends ALL GATES PASS. Write tests first for every server route and tool. Use stand-in seller S-00 and fixtures in tests; never commit a phone number, name, recording or transcript.
 
-Before any step that costs money (a Twilio number, SMS or WhatsApp sender, extra model calls), stop and write the estimate in coordination/lane-mustafo.md, and wait for Amir's yes. Before any real call, confirm the number belongs to a consenting team member.
+Before any step that costs money (a Twilio number, SMS or WhatsApp sender, extra model calls), stop and write the estimate in your pull request, and wait for Amir's yes. Before any real call, confirm the number belongs to a consenting team member.
 
-After each WP, append to coordination/lane-mustafo.md: what works, how you tested it (with the test output), what is left. Do not push main and do not deploy; Amir deploys. Freeze is 19 December, 23:59 UAE: if WP-P3 or P4 cannot finish, ship P1 and P2 fully working rather than four half-done pieces.
+After each WP, write in your pull request: what works, how you tested it (with the test output), what is left. Do not push main and do not deploy; Amir deploys. Freeze is 19 December, 23:59 UAE: if WP-P3 or P4 cannot finish, ship P1 and P2 fully working rather than four half-done pieces.
 ```

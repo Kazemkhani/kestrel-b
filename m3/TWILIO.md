@@ -30,7 +30,7 @@ We suggest **B for testing**, with Amir's yes per call, and **A for the demo** i
 
 ## Suggested changes
 
-1. **Silah does not need Twilio for Milestone 3.** Spend this week's time on testers (`TEST-PLAN.md`).
+1. **Silah does not need Twilio for Milestone 3.** Spend this week's time on testers.
 2. **If the seller line is built, call out rather than wait for calls in.** A seller at a stall will not dial a US number; a call at a time she chose is how a morning line works.
 3. **Ask the time she wants the call** in the test session, and keep it in the tester record (route M), not in the repository with any number.
 4. **Keep call limits low**: 2 at a time, 20 a day, 3 minutes a call (already in `elevenlabs/silah-seller-line/agent.json`).

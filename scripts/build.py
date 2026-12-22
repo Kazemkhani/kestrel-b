@@ -2,15 +2,16 @@
 
 Usage: uv run python scripts/build.py
 
-Copies web/ (to the site root), data/, vendor/, console/ and room/ into a
-fresh dist/site/, writes dist/site/version.json (commit, built_at in UAE
+Copies web/ into a fresh dist/site/, leaving out every README and other
+internal note (.md files, except a library's licence). data/ is not copied: the
+server reads it from the image and no page fetches it. Writes dist/site/version.json (commit, built_at in UAE
 time, fixture from data/meta.json), and writes dist/silah-offline.html.
 
 The offline file inlines every asset listed in web/offline-manifest.json
 (owned by Lane 4) into one page, as an asset map the web code reads instead
 of fetching:
 
-    {"entry": "shop/offline.html", "assets": ["shop/shop.css", "data/sellers/S-00.json"]}
+    {"entry": "shop/offline.html", "assets": ["shop/shop.css"]}
 
 Paths are relative to dist/site/. The entry page gets, before </head>, a
 script that sets window.SILAH_ASSETS = {path: text, or a data: URL for
@@ -37,7 +38,14 @@ SITE = DIST / "site"
 OFFLINE = DIST / "silah-offline.html"
 UAE = timezone(timedelta(hours=4))
 TEXT_TYPES = {".html", ".css", ".js", ".json", ".txt", ".md", ".svg"}
-SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store")
+
+
+def skip(folder: str, names: list[str]) -> set[str]:
+    """What never reaches the public site: build leftovers and our own notes. A library's licence does travel
+    with the library (web/shop/vendor/LICENSE-*.md)."""
+    junk = {n for n in names if n in ("__pycache__", ".DS_Store") or n.endswith(".pyc")}
+    return junk | {n for n in names if n.endswith(".md") and not n.startswith("LICENSE")}
+
 
 BAND = "STAND-IN DATA, NOT A RESULT"
 
@@ -59,11 +67,7 @@ def fixture_flag() -> bool:
 def copy_site() -> None:
     if SITE.exists():
         shutil.rmtree(SITE)
-    shutil.copytree(ROOT / "web", SITE, ignore=SKIP)
-    for name in ("data", "vendor", "console", "room"):
-        src = ROOT / name
-        if src.is_dir():
-            shutil.copytree(src, SITE / name, ignore=SKIP)
+    shutil.copytree(ROOT / "web", SITE, ignore=skip)
 
 
 def write_version(fixture: bool) -> None:
