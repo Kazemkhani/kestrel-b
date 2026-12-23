@@ -37,7 +37,12 @@ TENS = {
 HUNDRED_WORDS = ("ميه", "مايه", "مئه", "مائه", "ميت")
 HUNDREDS = {"ميتين": 200, "مئتين": 200, "مائتين": 200, "مئتان": 200, "مائتان": 200}
 THOUSANDS = {"الف": 1000, "الفين": 2000, "الفان": 2000}
-HALF = {"نص", "نصف"}
+THOUSANDS_OF = "الاف"  # only after a number: ثلاثه الاف
+# Joined to a price ("خمسة وربع") they are part of it. A third has no exact value, so she is asked.
+FRACTIONS = {"نص": 0.5, "نصف": 0.5, "ربع": 0.25, "ثلث": float("nan")}
+LESS = "الا"  # عشرين الا ربع: 19.75
+# "Twenty, and half a kilo for ten": a fraction with one of these after it is a size, never part of the price before.
+SIZES = {"كيلو", "كيلوغرام", "كيلوجرام", "كجم", "كغ", "لتر", "ليتر", "درزن", "دزينه", "علبه", "كرتون", "صندوق", "كيس"}
 TEEN_SUFFIXES = ("طعش", "تعش", "طاعش", "طاش", "عش")
 SPECIAL_TEENS = {"احدعش": 11, "حداش": 11, "حدعش": 11, "اثنعش": 12, "ثنعش": 12, "اطنعش": 12, "سطعش": 16, "ستعش": 16}
 PREFIXES = ("وب", "و", "ب", "ف")
@@ -68,7 +73,9 @@ def normalise(text: str | None) -> str:
     text = re.sub("[أإآٱ]", "ا", text)  # alef forms
     text = text.replace("ى", "ي").replace("ة", "ه")  # alef maqsura, ta marbuta
     text = "".join(str(unicodedata.digit(c)) if c.isdigit() and unicodedata.digit(c, None) is not None else c for c in text)
+    text = re.sub(r"(?<![\d.,])[1-9]\d{0,2}(?:[,٬]\d{3})+(?![\d.,]\d|\d)", lambda m: re.sub("[,٬]", "", m.group()), text)  # 1,250
     text = re.sub(r"(?<=\d)[٫,](?=\d)", ".", text)  # decimal separator
+    text = re.sub(r"(?<!\w)(وب|[وبفل])(?=\d)", r"\1 ", text)  # "for 35" written as one word: ب35
     text = _PUNCT.sub(" ", text)
     return " ".join(text.split())
 
@@ -80,7 +87,7 @@ def in_transcript(quote: str | None, transcript: str | None) -> bool:
 
 
 def _word_value(word: str) -> tuple[str, float] | None:
-    """(kind, value) for one number word, kind in unit, ten, tens, hundred, thousand, half."""
+    """(kind, value) for one number word, kind in unit, ten, tens, hundred, thousand, thousands, fraction."""
     if word in UNITS:
         return "unit", UNITS[word]
     if word in TEN:
@@ -95,8 +102,10 @@ def _word_value(word: str) -> tuple[str, float] | None:
         return "hundred", 100
     if word in THOUSANDS:
         return "thousand", THOUSANDS[word]
-    if word in HALF:
-        return "half", 0.5
+    if word == THOUSANDS_OF:
+        return "thousands", 1000
+    if word in FRACTIONS:
+        return "fraction", FRACTIONS[word]
     for suffix in TEEN_SUFFIXES:  # Gulf teens written as one word: خمستعش, سبعطعش
         stem = word[: -len(suffix)] if word.endswith(suffix) else None
         if stem:
@@ -126,9 +135,10 @@ def _spans(words: list[str]) -> list[tuple[int, int, float]]:
     """Every number in a list of normalised words as (first word, word after the last, value).
 
     Expressions are maximal: words joined by "and" (و), teens, hundreds and a
-    joined half belong to one expression, so "بخمسة وثلاثين" is one span worth 35."""
+    joined half or quarter belong to one expression, so "بخمسة وثلاثين" is one span worth 35."""
     found: list[tuple[int, int, float]] = []
     start, current, last_kind = -1, None, ""
+    added = 0.0  # the last word's own value: in "الف وثلاث ميه" the hundred multiplies the three, not the thousand
 
     def close(end: int) -> None:
         nonlocal start, current, last_kind
@@ -141,35 +151,46 @@ def _spans(words: list[str]) -> list[tuple[int, int, float]]:
             close(i)
             found.append((i, i + 1, float(word)))
             continue
+        following = words[i + 1] if i + 1 < len(words) else ""
+        if word == LESS and current is not None and following in FRACTIONS:
+            current -= FRACTIONS[following]
+            close(i + 2)
+            continue
         joined, hit = _token(word)
         if hit is None:
             close(i)
             continue
         kind, value = hit
-        if kind == "half":
-            if current is not None and joined:
-                current += 0.5
+        if kind == "fraction":
+            if current is not None and joined and following.removeprefix("ال") not in SIZES:
+                current += value
                 close(i + 1)
             else:
                 close(i)  # a bare "half" is a size (half a kilo), not a price
             continue
+        if kind == "thousands":
+            if current is None or joined or current >= 1000:
+                close(i)
+                continue
+            kind = "thousand"
         if current is None:
             start, current, last_kind = i, float(value), kind
         elif kind == "ten" and last_kind == "unit" and not joined:
             current += 10  # خمسة عشر
             last_kind = "tens"
         elif kind == "hundred" and last_kind == "unit" and not joined:
-            current *= 100  # ثلاث مية
+            current += added * 99  # ثلاث مية, also after a thousand
             last_kind = "tens"
-        elif kind == "thousand" and not joined:
+        elif kind == "thousand" and value == 1000 and not joined and current < 1000:
             current *= 1000
-            last_kind = "tens"
+            last_kind = "thousand"
         elif joined:
             current += value
             last_kind = kind
         else:
             close(i)
             start, current, last_kind = i, float(value), kind
+        added = float(value)
     close(len(words))
     return found
 
@@ -183,7 +204,7 @@ def _is_number_word(word: str) -> bool:
     if _DIGITS.fullmatch(word):
         return True
     _joined, hit = _token(word)
-    return hit is not None and hit[0] != "half"
+    return hit is not None and hit[0] not in ("fraction", "thousands")
 
 
 def _matches(q: list[str], t: list[str]) -> list[int]:
@@ -232,7 +253,7 @@ def price_value(quote: str | None) -> tuple[float | None, str | None]:
     values = _expressions(quote or "")
     if not values:
         return None, "no number in the seller's words: ask the seller"
-    if len(set(values)) > 1:
+    if len(set(values)) > 1 or values[0] != values[0]:  # a third: no exact value
         return None, "more than one number in the seller's words: ask the seller"
     return values[0], None
 

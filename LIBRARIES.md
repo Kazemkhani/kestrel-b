@@ -19,7 +19,7 @@ The organisers asked every team to list the libraries it used. Every library her
 
 The delivery-price page, which no page links to, lists its own in `shipping/LIBRARIES.md`.
 
-Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with Chromium for the browser gates).
+Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with Chromium for the browser gates), hypothesis 6.177.3 (MPL-2.0, many invented prices, tokens and request bodies).
 
 ## Team code reused from this hackathon
 
