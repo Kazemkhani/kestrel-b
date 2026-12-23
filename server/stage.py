@@ -13,12 +13,16 @@ the file keeps only the id's hash, so `close`, or another `open`, ends every ear
 it in an address; the page sends it in the X-Silah-Stage header. Never log that header.
 
 With no open stage every hook here does nothing. `close` runs in another process, so an event is stored only over the
-version of the file that was read, and only in the opening it happened in: her words never come back after a close. A hook never raises, and holds her call for HOOK_SECONDS at most:
-the screen must never cost her the call.
+version of the file that was read, and only in the opening it happened in: her words never come back after a close. A
+hook never raises. `heard` is not waited for at all and the others for HOOK_SECONDS at most: the screen must never cost
+her the call.
 
-GET /api/stage?after=<seq> answers {"now", "events": [{"seq", "type", "at", ...}], "qr"?}. Types, in order:
+GET /api/stage?after=<seq> answers {"now", "name", "name_ar", "events": [{"seq", "type", "at", ...}], "qr"?}. The names
+are the ones she agreed to; they come with every answer, because a call that was not placed by server/calls.py leaves no
+call_placed. Types, in order:
   call_placed   calls/<seller>.json holds a call made since the stage was opened (time only, from calls.note_call)
-  heard         create_draft_shop was asked for: her words, phone numbers masked, and the agent's quotes that stand in them
+  heard         create_draft_shop was asked for: for each product, its name, its price words and one short phrase cut
+                from her words (server/wall.py). The rest of what she said never enters this file or the feed
   draft         it answered: names in the languages it has, and the prices that code read from her words
   ask_again     it could not make a shop from what it heard (422)
   published     publish_shop answered: she said yes to the read-back she heard; her sticker pages, and the languages
@@ -41,13 +45,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 
-from server import call_token, catalogue, private_store, registry, shop
+from onboard import numbers
+from server import call_token, catalogue, private_store, registry, shop, wall
 
 UAE = timezone(timedelta(hours=4))
 HEADER = "x-silah-stage"
 HOURS = 3
 PER_CALL = 100  # seq = 100 for each call since opening + the place inside it, so a second try starts the screen again
-HOOK_SECONDS = 2.0  # the longest a slow store may hold her call for the screen's sake
+HOOK_SECONDS = 0.3  # the longest a slow store may hold her call for the screen's sake, for each event after `heard`
 _lock = threading.Lock()
 _keeper = ThreadPoolExecutor(max_workers=1, thread_name_prefix="silah-stage")  # one at a time, so events keep their order
 
@@ -105,11 +110,13 @@ def _keep(seller: str, kind: str, at: str, facts) -> None:
         print(f"stage event not kept: {type(exc).__name__}", file=sys.stderr)
 
 
-def _hook(seller: str, kind: str, facts) -> None:
+def _hook(seller: str, kind: str, facts, wait: bool = True) -> None:
     """Add one event if her stage is open. `facts` is called only then. Never raises, never waits long, and says
     nothing about a value."""
     try:
-        _keeper.submit(_keep, seller, kind, _now().isoformat(), facts).result(timeout=HOOK_SECONDS)
+        kept = _keeper.submit(_keep, seller, kind, _now().isoformat(), facts)
+        if wait:
+            kept.result(timeout=HOOK_SECONDS)
     except Exception as exc:  # noqa: BLE001 - a slow store: the event is kept late or not at all
         print(f"stage event not waited for: {type(exc).__name__}", file=sys.stderr)
 
@@ -118,34 +125,47 @@ def note(seller: str, kind: str, **facts) -> None:
     _hook(seller, kind, lambda: facts)
 
 
-def _mask(text: str | None) -> str | None:
-    from onboard import pipeline
-
-    return pipeline._mask_phones(text)[0] if text else None
-
-
 def heard(seller: str, words_ar: str, products: list[dict]) -> None:
-    """Her words, and only those of the agent's quotes that stand in them: the wall never shows as hers a word she
-    did not say (the same test the draft makes, onboard/pipeline.py)."""
+    """What she said about each product the agent pointed at, if its name stands in her words (the test her draft makes,
+    onboard/pipeline.py). Not waited for: her words are still on their way to the translator."""
     def facts() -> dict:
-        from onboard import numbers
+        from onboard import pipeline
 
-        words = _mask(words_ar.strip()[:4000]) or ""
-        return {"words_ar": words, "products": [
-            {"name_quote": _mask(p["name_quote"]),
-             "price_quote": _mask(p["price_quote"]) if numbers.in_transcript(p.get("price_quote"), words) else None}
-            for p in products if numbers.in_transcript(p.get("name_quote"), words)]}
+        words, out = pipeline._mask_phones(words_ar.strip()[:4000])[0], []
+        for p in products:
+            if not numbers.in_transcript(p.get("name_quote"), words):
+                continue
+            value, _ = numbers.price_in_transcript(p.get("price_quote"), words)
+            p = p if value is not None else dict(p, price_quote=None)
+            out.append({"name_quote": wall.name(p["name_quote"]), "price_quote": wall.price(p.get("price_quote")),
+                        "said": wall.phrase(words, p)})
+        return {"products": out}
 
-    _hook(seller, "heard", facts)
+    _hook(seller, "heard", facts, wait=False)
+
+
+def _texts(texts: dict | None) -> dict:
+    """A name or a unit in each language. A number hidden in her Arabic is hidden in every translation of it."""
+    shown = {lang: wall.hide(text) for lang, text in (texts or {}).items()}
+    if wall.HIDDEN in (shown.get("ar") or "") and wall.HIDDEN not in (texts.get("ar") or ""):
+        return {"ar": shown["ar"]}
+    return shown
+
+
+def _price(price: dict) -> dict:
+    """`unread`: she said something about the price that code could not read, or that is too long to be a price, so the
+    wall must not say that she said none."""
+    long = price["value"] is not None and len(str(int(price["value"]))) > wall.MAX_PRICE_DIGITS
+    return {"price": {"value": None if long else price["value"]},
+            "unread": long or "could not be read" in (price.get("why_missing") or "")}
 
 
 def draft(seller: str, made: dict) -> None:
     """The checked draft. Each product carries its quotes, so the screen ties a price to her words by name."""
     _hook(seller, "draft", lambda: {"products": [
-        {"name_quote": _mask(p["quotes"]["name"]), "price_quote": _mask(p["quotes"]["price"]),
-         "names": {lang: _mask(name) for lang, name in p["names"].items()},
-         "unit_label": {lang: _mask(unit) for lang, unit in (p.get("unit_label") or {}).items()},
-         "price": {"value": p["price"]["value"]}} for p in made["products"]]})
+        {"name_quote": wall.name(p["quotes"]["name"]), "price_quote": wall.price(p["quotes"]["price"]),
+         "names": _texts(p["names"]), "unit_label": _texts(p.get("unit_label")), **_price(p["price"])}
+        for p in made["products"]]})
 
 
 def snapshot(token: str | None, after: int) -> dict | None:
@@ -164,7 +184,7 @@ def snapshot(token: str | None, after: int) -> dict | None:
                        "name": rec["name_en"], "name_ar": rec["name_ar"], "no_face": True})
     latest = max([e["seq"] // PER_CALL for e in events], default=0)
     events = sorted((e for e in events if e["seq"] // PER_CALL == latest and e["seq"] > after), key=lambda e: e["seq"])
-    out = {"now": _now().isoformat(), "events": events}
+    out = {"now": _now().isoformat(), "name": rec["name_en"], "name_ar": rec["name_ar"], "events": events}
     pages = next((e["shop_pages"] for e in events if e["type"] == "published"), [])
     if pages:
         out["qr"] = sticker_svg(pages[0])
@@ -199,8 +219,8 @@ def page_data() -> dict:
     seller = catalogue.standin_seller()
     words = {lang: shop.strings(lang) for lang in shop.LANGS}
     return {
-        "words": seller["transcript_ar"],
         "prods": [{"name_quote": p["quotes"]["name"], "price_quote": p["quotes"]["price"], "names": p["names"],
+                   "said": wall.phrase(seller["transcript_ar"], {f"{k}_quote": v for k, v in p["quotes"].items()}),
                    "unit_label": p.get("unit_label") or {}, "price": {"value": p["price"]["value"]}}
                   for p in seller["products"]],
         "langs": [[lang, words[lang]["lang_name"]] for lang in shop.LANGS],
@@ -209,6 +229,7 @@ def page_data() -> dict:
         "peaks": json.loads((shop.SHOP / "standin" / "S-00" / "voice.json").read_text(encoding="utf-8"))["loudness"],  # her sample voice note, 24 a second
         "note": ["Rehearsal. Sample seller, machine voice.", "تجربة. بائعة نموذجية، صوت آلي."],
         "livenote": ["Live call. She agreed to this screen.", "مكالمة مباشرة. وافقت على عرضها."],
+        "waitnote": ["Connected. Waiting for her call.", "الاتصال جاهز. ننتظر مكالمتها."],  # the key works; no call yet
         "start": "Play the rehearsal",
         "sticker": sticker_svg("/s/000"),
     }
@@ -225,7 +246,7 @@ def open_stage(seller: str, name_ar: str, name_en: str) -> str:
     if registry.status_for(seller) != "open":
         raise ValueError("this seller is not open in the registry")
     for name in (name_ar, name_en):
-        if not name or len(name) > 30 or re.search(r"\d", name):
+        if not name or len(name) > 30 or re.search(r"\d", name) or wall.hide(name) != " ".join(name.split()):
             raise ValueError("a short name she agreed to, with no digits")
     opening = secrets.token_hex(16)
     token = call_token.mint(seller, "stage", ttl=HOURS * 3600, opening=opening)  # first: no key, no open stage

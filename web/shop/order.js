@@ -5,6 +5,7 @@
   var $=function(s,r){return(r||document).querySelector(s)},all=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
   function get(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
   function put(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+  var SENT="silah_form_sent";
   document.addEventListener("click",function(e){var d=$(".lang[open]");if(d&&!d.contains(e.target))d.removeAttribute("open")});
   document.addEventListener("keydown",function(e){var d=$(".lang[open]");if(e.key==="Escape"&&d){d.removeAttribute("open");$("summary",d).focus()}});
 
@@ -19,11 +20,20 @@
 
   /* the form: each mistake is said under its own field, in the page's language, and nothing leaves the phone until it is right */
   var f=$("[data-form]");
-  if(f){f.addEventListener("submit",function(e){var first=null;
+  if(f){
+    // The form's own order code stays in its address, so Back and Send again is the same order. If the reply to a Send was lost and the
+    // form is opened again for the same thing, it takes the code it was sent with: still one order. The order page forgets that code.
+    var x=f.elements,at=new URL(f.dataset.at,location.href),what=x.sticker.value+" "+x.p.value+":"+x.quantity.value,sentAs=null;
+    try{sentAs=JSON.parse(get(SENT))}catch(e){}
+    if(sentAs&&sentAs.what===what&&Date.now()-sentAs.at<600000&&x.order_sig.value){x.order_code.value=sentAs.code;x.order_sig.value=sentAs.sig;at.searchParams.set("c",sentAs.code);at.searchParams.set("s",sentAs.sig);
+      all(".lang a").forEach(function(a){var u=new URL(a.href);u.searchParams.set("c",sentAs.code);u.searchParams.set("s",sentAs.sig);a.href=u.href})}
+    if(x.order_sig.value)history.replaceState(null,"",at.pathname+at.search.replace(/%3A/g,":").replace(/%2C/g,","));
+    f.addEventListener("submit",function(e){var first=null;
       all("[required]",f).forEach(function(i){
         var ok=i.type==="checkbox"?i.checked:i.type==="tel"?/^\+?\p{Nd}{8,15}$/u.test(i.value.replace(/[\s\-().]/g,"")):!!i.value.trim(),err=$("#"+i.id+"-err");
         i.setAttribute("aria-invalid",ok?"false":"true");if(err)err.hidden=ok;if(!ok&&!first)first=i});
-      if(first){e.preventDefault();first.focus()}});
+      if(first){e.preventDefault();first.focus()}
+      else if(x.order_sig.value)put(SENT,JSON.stringify({what:what,code:x.order_code.value,sig:x.order_sig.value,at:Date.now()}))});
     var bad=$("[aria-invalid=true]",f);if(bad)bad.focus()}
 
   /* her answer: the hall's own thread, and the day colour that opens from her face the first time the page shows her yes */
@@ -33,6 +43,11 @@
       th.set({x:r?wide-(p.offsetWidth+6):p.offsetWidth+6,y:row.clientHeight/2},{x:s.offsetLeft+s.offsetWidth*.5,y:s.offsetTop+s.offsetWidth*.14},10,26);th.frame(0);
       var a=o.getBoundingClientRect(),h=p.getBoundingClientRect();o.style.setProperty("--hx",h.left+h.width/2-a.left+"px");o.style.setProperty("--hy",h.top+h.height/2-a.top+"px")};
     span();addEventListener("resize",span);
+    try{sessionStorage.removeItem(SENT)}catch(e){}
+    // Ask every 30 seconds whether her answer has come, and open the page again only then: nothing moves under a reader for no reason
+    if("live" in o.dataset){var look=function(){if(document.hidden)return;
+        fetch(location.href,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=/ data-v="([0-9a-f]+)"/.exec(t);if(m&&m[1]!==o.dataset.v)location.reload()}).catch(function(){})};
+      setInterval(look,30000);document.addEventListener("visibilitychange",look)}
     if(yes&&was!=="yes"&&!window.Silah.still){o.classList.add("before");void o.offsetWidth;requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add("opening");o.classList.remove("before")})})}
     put(key,yes?"yes":"no");
     requestAnimationFrame(function tick(ts){if(ts-last>=(window.Silah.still?500:40)){var dt=Math.min(.1,(ts-last)/1000);last=ts;

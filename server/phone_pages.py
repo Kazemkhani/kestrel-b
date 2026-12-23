@@ -12,11 +12,12 @@ there only for the orders that runner carries, so the runner can call the buyer 
 
 from __future__ import annotations
 
+import hashlib
 import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, orders, shop
+from server import brand, order, orders, shop
 
 LANGS = shop.LANGS
 
@@ -47,7 +48,8 @@ def order_page(lang: str, title: str, body: str, *, refresh: int | None = None, 
             "lang": lang,
             "dir": shop.strings(lang)["dir"],
             "title": e(title),
-            "refresh": f'<meta http-equiv="refresh" content="{int(refresh)}">' if refresh else "",
+            # Only for a browser without scripts: order.js asks quietly and opens the page again only when something changed.
+            "refresh": f'<noscript><meta http-equiv="refresh" content="{int(refresh)}"></noscript>' if refresh else "",
             "styles": shop.head_styles(lang, "order.css"),
             "header": shop.top_bar(lang, path, **keep),
             "body": body,
@@ -84,6 +86,8 @@ def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: 
     shop_name = shop.pick(seller.get("stall_name"), lang)
     title = t(lang, "form_title", shop=shop_name)
     product_id = product["product_id"]
+    keep = {"i": f"{product_id}:{quantity}", "k": order.mark(product), "c": code if sig else None, "s": sig or None}
+    here = shop.address(f"/o/{sticker}", **keep, lang=lang)  # this very form again, with its order code (order.js)
 
     def field(key: str, label: str, control: str) -> str:
         """`control` is the input with a %s where its state goes."""
@@ -102,9 +106,11 @@ def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: 
     body = (
         f'<main class="ofo"><section class="o-head"><h1>{e(title)}</h1><p class="o-how">{e(t(lang, "st_waiting_sub"))}</p>'
         f'{shop.lines_html([(product, quantity)], lang)}</section>{stop}'
-        '<form class="o-form stitch-top" method="post" action="/api/orders" novalidate data-form data-test="order-request-form">'
+        '<form class="o-form stitch-top" method="post" action="/api/orders" novalidate data-form '
+        f'data-at="{e(here)}" data-test="order-request-form">'
         f'<input type="hidden" name="order_code" value="{e(code or "")}">'
         f'<input type="hidden" name="order_sig" value="{e(sig)}">'
+        f'<input type="hidden" name="mark" value="{order.mark(product)}">'
         f'<input type="hidden" name="sticker" value="{e(sticker)}">'
         f'<input type="hidden" name="lang" value="{e(lang)}">'
         f'<input type="hidden" name="p" value="{e(product_id)}"><input type="hidden" name="quantity" value="{int(quantity)}">'
@@ -119,8 +125,7 @@ def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: 
         + f'<button class="btn" type="submit" data-test="send-request">{e(t(lang, "form_send"))}</button></form>'
         f'<p class="o-back"><a class="link" href="/s/{e(sticker)}?lang={e(lang)}">{e(shop.strings(lang)["back"])}</a></p></main>'
     )
-    return order_page(lang, title, body, path=f"/o/{sticker}", sample=shop.is_sample(seller),
-                      i=f"{product_id}:{quantity}", c=code if sig else None, s=sig or None)
+    return order_page(lang, title, body, path=f"/o/{sticker}", sample=shop.is_sample(seller), **keep)
 
 
 # ---------- P2 and P4: the buyer's order page ----------
@@ -188,6 +193,8 @@ def render_status(record: dict, seller: dict | None, lang: str, called_at: str |
         + ("" if final else f'<p class="ost-live">{e(t(lang, "st_live"))} {e(t(lang, "st_close"))}</p>')
         + f"{back}</div></main>"
     )
+    version = hashlib.sha256(body.encode()).hexdigest()[:12]  # order.js asks again and compares this alone
+    body = body.replace(" data-ost ", f' data-ost data-v="{version}"{"" if final else " data-live"} ', 1)
     return order_page(lang, t(lang, "st_title"), body, refresh=None if final else 30, path=f"/o/{record['order_code']}",
                       sample=bool(record.get("fixture")), night=True)
 

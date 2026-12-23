@@ -14,8 +14,13 @@
 {{header}}
 <main class="shop" data-test="shop">
 {{maker}}
+<script>/* a plus pressed before shop.js has arrived is kept for it; if it never arrives, the plus is a plain button again and orders one */
+(function(){var w=window.EARLY={got:[],off:function(){document.removeEventListener("click",on,true);clearTimeout(w.t)},give:function(){w.off();if(w.last)w.last.click()}};
+function on(e){var b=e.target.closest&&e.target.closest(".plus");if(!b)return;e.preventDefault();e.stopPropagation();w.got.push(b.value);w.last=b;if(!w.t)w.t=setTimeout(w.give,6000)}
+document.addEventListener("click",on,true)})()</script>
 <form class="list" action="{{order_action}}" method="get" data-test="order-form">
 <h2 class="sr">{{choose}}</h2>
+{{changed}}
 <ul>
 {{products}}
 </ul>
@@ -28,6 +33,6 @@
 {{footer}}
 {{data}}
 <script src="/shop/thread.js"></script>
-<script src="/shop/shop.js"></script>
+<script src="/shop/shop.js" onerror="EARLY.give()"></script>
 </body>
 </html>

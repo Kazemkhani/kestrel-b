@@ -3,11 +3,12 @@ as waiting; the buyer's details live in the private store only, never in a log, 
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 
 import pytest
 
-from server import events, orders, phone_pages, private_store, ratelimit, shop, visitor
+from server import catalogue, events, order, orders, phone_pages, private_store, ratelimit, shop, visitor
 
 from tests.phone.conftest import publish_call_shop, place_request
 
@@ -409,3 +410,53 @@ def test_ipv6_addresses_inside_one_64_share_a_bucket_and_mapped_ipv4_is_ipv4(pho
     assert h("2001:db8:1:2::1") != h("2001:db8:1:3::1")
     assert h("::ffff:203.0.113.5") == h("203.0.113.5")
     assert h("203.0.113.5") != h("203.0.113.6")  # IPv4 exact: carrier-shared blocks are not lumped together
+
+
+def test_a_buyer_over_a_limit_of_her_own_is_not_told_that_the_seller_is_full(phone, monkeypatch):
+    """Three orders in a minute, none of them waiting: the fourth used to hear "many orders waiting, try tomorrow"."""
+    publish_call_shop(phone)
+    monkeypatch.setattr(orders, "MAX_WAITING_PER_VISITOR", 50)
+    for _ in range(3):
+        assert place_request(phone, quantity=1)[1].status_code == 303
+    text = place_request(phone, quantity=1)[1].text
+    assert "Please wait a moment, then send again." in text and "many orders" not in text
+    ratelimit._order_minute.reset()
+    monkeypatch.setattr(ratelimit._order_day, "limit", 3)
+    text = place_request(phone, quantity=1)[1].text
+    assert "the most orders we take from one person in a day" in text and "many orders" not in text
+    ratelimit.reset_orders()
+    monkeypatch.setattr(ratelimit._order_seller, "limit", 0)
+    assert "This seller has many orders waiting." in place_request(phone, quantity=1)[1].text
+
+
+def test_an_order_from_a_page_with_an_older_price_or_product_is_shown_again_and_not_stored(phone):
+    publish_call_shop(phone)
+    seen = order.mark(catalogue.seller("S-91")["products"][0])
+    entry = catalogue.seller("S-91")
+    for change in ({"price": dict(entry["products"][0]["price"], value=55)}, {"names": {"ar": "دبس"}}):
+        product = dict(entry["products"][0], **change)
+        catalogue.remember("S-91", dict(entry, products=[product, entry["products"][1]]))
+        path = catalogue.PRIVATE / "catalogue" / "S-91.json"
+        path.write_text(json.dumps(dict(entry, products=[product, entry["products"][1]]), ensure_ascii=False), encoding="utf-8")
+        code, r = place_request(phone, mark=seen)
+        assert r.status_code == 400 and orders.get(code) is None and "A price or a product changed" in r.text
+        assert f'name="mark" value="{order.mark(product)}"' in r.text  # sent again, it is what the buyer now sees
+        back = phone.get(f"/o/091?i=khalas:2&k={seen}&lang=en", follow_redirects=False)
+        assert back.status_code == 303 and back.headers["location"] == "/s/091?i=khalas:2&lang=en&new=1"
+    assert place_request(phone, mark=order.mark(product))[1].status_code == 303
+    assert place_request(phone)[1].status_code == 303  # a form from before this rule carries no mark
+
+
+def test_the_trip_back_to_a_changed_shop_is_not_a_second_scan_nor_a_tap(phone):
+    publish_call_shop(phone)
+    n = len(events.all_events())
+    phone.get("/o/091?i=khalas:2&k=00000000&lang=en")  # followed to /s/091?...&new=1
+    assert len(events.all_events()) == n
+
+
+@pytest.mark.parametrize("lang", ["ar", "en", "hi", "ur", "ml", "ru", "zh"])
+def test_the_first_step_says_sent_and_not_to_whom(phone, lang):
+    """The order is with Silah. Nothing has reached the seller until Silah calls her."""
+    word = phone_pages.t(lang, "step_sent")
+    sellers = {"ar": "بائعة", "en": "seller", "hi": "विक्रेता", "ur": "بیچنے", "ml": "വിൽപ്പന", "ru": "продав", "zh": "卖家"}
+    assert sellers[lang] not in word and sellers[lang] not in phone_pages.t(lang, "form_send")

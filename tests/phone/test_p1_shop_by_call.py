@@ -64,7 +64,7 @@ def test_her_raw_words_reach_no_public_page_or_file(phone):
     entry = catalogue.seller("S-91")
     assert entry["products"][0]["price"]["value"] == 35 and check_seller(entry, "S-91.json") == []
     public = [json.dumps(entry, ensure_ascii=False), (catalogue.PRIVATE / "catalogue" / "S-91.json").read_text(encoding="utf-8")]
-    public += [phone.get(path).text for path in ("/s/091?lang=ar", "/s/091?lang=en", "/o/091?i=product-1:1&lang=ar", "/api/live")]
+    public += [phone.get(path).text for path in ("/s/091?lang=ar", "/s/091?lang=en", f"/o/091?i={entry['products'][0]['product_id']}:1&lang=ar", "/api/live")]
     for text in public:
         assert "أختي" not in text and "بخمسة" not in text and "5 5 5 0" not in text and "15550000009" not in text and "555-000" not in text
     assert "quotes" not in public[0]
@@ -214,3 +214,24 @@ def test_the_agent_spec_says_it_is_an_ai_and_recorded_in_its_first_sentence():
     assert "AI" in en and "recorded" in en
     tools = {p.name.split(".")[0] for p in (Path(__file__).resolve().parents[2] / "m3/elevenlabs/silah-seller-line/tools").glob("*.json")}
     assert {"create_draft_shop", "publish_shop", "get_seller_orders", "set_order_status"} <= tools
+
+
+def test_a_product_with_no_english_name_never_takes_its_address_from_its_place(phone):
+    """product-1, product-2: made again with the syrup first, an open page for two boxes of khalas ordered syrup."""
+    nameless = [dict(p, slug_en=slug) for p, slug in zip(CALL["products"], (None, "product-2"))]
+    publish_call_shop(phone, products=nameless)
+    first = {p["names"]["ar"]: p["product_id"] for p in catalogue.seller("S-91")["products"]}
+    publish_call_shop(phone, products=nameless[::-1])
+    again = {p["names"]["ar"]: p["product_id"] for p in catalogue.seller("S-91")["products"]}
+    assert first == again and len(set(first.values())) == 2 and not any("product" in i for i in first.values())
+
+
+def test_the_same_name_in_two_sizes_has_two_addresses(phone):
+    words = "أبيع خلاص الكيلو بخمسة وثلاثين درهم، وخلاص العلبة بعشرين درهم."
+    two = [{"name_quote": "خلاص", "unit_quote": "الكيلو", "price_quote": "بخمسة وثلاثين درهم"},
+           {"name_quote": "خلاص", "unit_quote": "العلبة", "price_quote": "بعشرين درهم"}]
+    made = []
+    for products in (two, two[::-1]):
+        publish_call_shop(phone, words_ar=words, products=products, stall_name_quote=None)
+        made.append({p["unit_label"]["ar"]: p["product_id"] for p in catalogue.seller("S-91")["products"]})
+    assert made[0] == made[1] and len(set(made[0].values())) == 2

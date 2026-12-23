@@ -67,7 +67,7 @@ CATALOGUE = [
     {"product_id": "khalas", "names": {"ar": "تمر خلاص"}, "unit_label": {"ar": "العلبة كيلو"}, "price": {"value": 35.0}},
     {"product_id": "syrup", "names": {"ar": "دبس تمر"}, "unit_label": {"ar": "القارورة"}, "price": {"value": 17.5}},
     {"product_id": "luqaimat", "names": {"ar": "اللقيمات"}, "unit_label": {}, "price": {"value": None}},
-] + [{"product_id": f"x{n}", "names": {"ar": "صنف"}, "price": {"value": 1}} for n in range(6)]
+] + [{"product_id": f"x{n}", "names": {"ar": "صنف"}, "price": {"value": 1}} for n in range(10)]
 
 
 def picked(text):
@@ -87,13 +87,25 @@ def test_the_same_product_twice_is_added_together_up_to_twenty():
 @pytest.mark.parametrize("text", [None, "", ",", "khalas", "khalas:", "khalas:0", "khalas:21", "khalas:-1", "khalas:1.5",
                                   "khalas:٢", "khalas:2 ", "khalas:2,", "camel:1", "khalas:1,camel:1", "khalas:02",
                                   "khalas:2\n", "khalas:1," * 200 + "khalas:1",
-                                  "x0:1,x1:1,x2:1,x3:1,x4:1,x5:1,khalas:1"])
+                                  ",".join(f"x{n}:1" for n in range(10)) + ",khalas:1,syrup:1,luqaimat:1"])
 def test_anything_wrong_in_the_list_is_no_order(text):
     assert picked(text) is None
 
 
-def test_six_different_products_are_allowed():
-    assert len(picked("x0:1,x1:1,x2:1,x3:1,x4:1,x5:1")) == 6
+def test_everything_a_shop_can_hold_fits_in_one_order():
+    from onboard.pipeline import MAX_PRODUCTS
+
+    assert order.MAX_DIFFERENT == MAX_PRODUCTS == 12  # so a buyer can never meet the limit
+    assert len(picked(",".join(f"x{n}:1" for n in range(10)) + ",khalas:1,syrup:1")) == 12
+    long = [dict(CATALOGUE[0], product_id="a" * 40 + f"-{n}") for n in range(12)]
+    assert len(order.parse_items(",".join(f"{p['product_id']}:20" for p in long), long)) == 12
+
+
+def test_a_products_mark_changes_with_what_the_buyer_sees_and_with_nothing_else():
+    a = CATALOGUE[0]
+    assert order.mark(a) == order.mark(dict(a, photo="x.jpg"))
+    assert len({order.mark(p) for p in (a, dict(a, price={"value": 36.0}), dict(a, names={"ar": "دبس"}), dict(a, unit_label={"ar": "كيس"}),
+                                        dict(a, product_id="b"))}) == 5
 
 
 def test_the_message_for_several_products_has_a_line_each_and_one_total():

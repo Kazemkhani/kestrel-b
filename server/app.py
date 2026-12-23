@@ -259,14 +259,14 @@ def is_team(request: Request) -> bool:
 
 
 @app.get("/s/{n}", response_class=HTMLResponse)
-def shop_page(request: Request, n: str, lang: str | None = None) -> HTMLResponse:
+def shop_page(request: Request, n: str, lang: str | None = None, new: str | None = None) -> HTMLResponse:
     typed = "".join(str(int(c)) for c in n.strip() if c.isdecimal()).zfill(3)
     if n not in STICKERS and typed in STICKERS and n.strip().isdecimal():  # typed by hand: 91, or in Arabic digits
         return RedirectResponse(f"/s/{typed}" + (f"?lang={lang}" if lang in shop.LANGS else ""), 302, headers=NO_STORE)
     orders.purge_if_due()  # a visit is the clock that deletes old buyers' details (server/orders.py)
     vid, new_cookie = visitor_for(request)
-    response, seller_code, fixture = _shop_page(n, lang)
-    if seller_code is not None and not is_prefetch(request):
+    response, seller_code, fixture = _shop_page(n, lang, changed=bool(new))
+    if seller_code is not None and not new and not is_prefetch(request):  # new: sent back here by changed(), not a scan
         shown = shop.pick_lang(lang)
         team_device = is_team(request)
         events.record("scan", n, seller_code, lang=shown, visitor=vid, fixture=fixture, team_device=team_device)
@@ -275,7 +275,7 @@ def shop_page(request: Request, n: str, lang: str | None = None) -> HTMLResponse
     return with_visitor_cookie(response, request, new_cookie)
 
 
-def _shop_page(n: str, lang: str | None) -> tuple[HTMLResponse, str | None, bool]:
+def _shop_page(n: str, lang: str | None, changed: bool = False) -> tuple[HTMLResponse, str | None, bool]:
     """(page, seller code when a shop was shown, fixture flag)."""
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404), None, True
@@ -289,7 +289,7 @@ def _shop_page(n: str, lang: str | None) -> tuple[HTMLResponse, str | None, bool
         return page(shop.render_notice("closed", fixture)), None, fixture
     if state == "missing":
         return page(shop.render_notice("sorry", fixture), 503), None, fixture
-    return page(shop.render_shop(seller, n, shop.pick_lang(lang), fixture)), seller["seller_code"], fixture
+    return page(shop.render_shop(seller, n, shop.pick_lang(lang), fixture, changed)), seller["seller_code"], fixture
 
 
 def is_prefetch(request: Request) -> bool:
@@ -307,6 +307,16 @@ def chosen(seller: dict, p: str | None, i: str | None) -> list[tuple[dict, int]]
     if i:
         return order.parse_items(i, products)
     return next(([(x, 1)] for x in products if p and x.get("product_id") == p), None)
+
+
+def changed(n: str, items: list[tuple[dict, int]], k: str | None, lang: str | None) -> Response | None:
+    """The buyer's page showed other prices or products than her shop has now (order.mark): back to her shop with the same
+    list, the new prices and one line that says so. Nothing is counted, sent or stored. No marks (an old link, or the
+    shop without JavaScript, whose message names no price): nothing to compare."""
+    if not k or k == order.marks(items):
+        return None
+    kept = ",".join(f"{product['product_id']}:{count}" for product, count in items)
+    return RedirectResponse(shop.address(f"/s/{n}", i=kept, lang=shop.pick_lang(lang), new="1"), 303, headers=NO_STORE)
 
 
 def same_order(seller: dict, code: str | None, sig: str | None, vid: str | None) -> bool:
@@ -329,18 +339,20 @@ def order_text(seller: dict, items: list[tuple[dict, int]], several: bool, code:
 
 @app.get("/o/{n}", response_class=HTMLResponse)
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None, i: str | None = None,
-        c: str | None = None, s: str | None = None) -> HTMLResponse:
+        c: str | None = None, s: str | None = None, k: str | None = None) -> Response:
     if ORDER_CODE.match(n.upper()):  # the buyer's order page (docs/PHONE-ROUTE.md P2, P4), typed in any case
         return order_status_page(n.upper(), lang)
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
     if n != "000":
-        return real_tap(request, n, p, vid, lang, i, c, s)
+        return real_tap(request, n, p, vid, lang, i, c, s, k)
     seller = catalogue.standin_seller()
     items = chosen(seller, p, i)
     if items is None:
         return page(shop.render_notice("unknown_product", True), 404)
+    if (back := changed(n, items, k, lang)) is not None:
+        return back
     mine, new_cookie = visitor_for(request)
     if same_order(seller, c, s, mine):
         code = c
@@ -368,7 +380,7 @@ WHATSAPP_DIGITS = re.compile(r"^[1-9][0-9]{7,14}$")
 
 
 def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang: str | None = None,
-             i: str | None = None, c: str | None = None, s: str | None = None) -> Response:
+             i: str | None = None, c: str | None = None, s: str | None = None, k: str | None = None) -> Response:
     """A real sticker's tap: count it, write the tap event, and send the visitor to the seller's own WhatsApp
     with the Arabic order text and its code. The number appears only in this redirect (docs/CONTRACT.md 6)."""
     try:
@@ -385,6 +397,8 @@ def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang
     items = chosen(seller, p, i)
     if items is None:
         return page(shop.render_notice("unknown_product", fixture), 404)
+    if (back := changed(n, items, k, lang)) is not None:
+        return back
     if seller.get("order_via") == "silah_call":  # no WhatsApp: the short form, and Silah calls her
         if len(items) > 1:  # Silah reads her one product for each order: never drop the others in silence
             return page(shop.render_notice("unknown_product", fixture), 404)
@@ -630,9 +644,11 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
         record = orders.sent_before(code=code, **said)  # a double tap, or a reply that never arrived: the same order
         if record is not None:
             return _order_made(record, lang, as_json, 200)
+        if form.get("mark") and form.get("mark") != order.mark(product):  # not what the buyer's page showed
+            raise orders.OrderError("changed")
         limited = ratelimit.reserve_order(seller["seller_code"], vid)
         if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored
-            raise orders.OrderError("wait" if limited == "no_visitor" else "busy")
+            raise orders.OrderError({"seller_limit": "busy", "day_limit": "day"}.get(limited, "wait"))
         held = True  # her place is taken now and given back below if the request is not stored
         record, stored = orders.place(code=code, sticker=sticker, fixture=fixture, origin=origin_hash(request), **said)
     except orders.OrderError as exc:

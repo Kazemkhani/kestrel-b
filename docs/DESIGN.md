@@ -53,9 +53,9 @@ With reduced motion the thread holds one shape, colours change at once and nothi
 | Page | Files in `web/shop/` | What to protect |
 | --- | --- | --- |
 | Home `/` | `home.html`, `home.css`, `home.js`, `call.js`, `call.css`, `thread.js` | One button plays the sample voice note while her shop builds itself, with the hall screen's own code. `CALL_STATE` in `server/home.py` sets every line about the call together. It is `coming`; `today` is allowed only with a "## First real call" in `docs/proof/PHONE-LIVE-TESTS.md`, and a test holds the two together |
-| Shop `/s/<n>` | `index.html`, `shop-v2.css`, `shop.js` | On the first screen of a 360 x 640 phone, in seven languages: her face, name and voice, and all four products with price and plus. The order bar appears only when something is chosen. While she speaks, nothing below her moves |
+| Shop `/s/<n>` | `index.html`, `shop-v2.css`, `shop.js` | On the first screen of a 360 x 640 phone, in seven languages: her face, name and voice, and all four products with price and plus. The order bar appears only when something is chosen, and with text at twice the size it stays under a third of the screen. While she speaks, nothing below her moves |
 | WhatsApp order `/o/000` | `demo-order.html`, `order.css`, `order.js` | The list, the total, Open WhatsApp, then the Arabic message. Then night: Silah does not see the chat. A real sticker goes straight to her WhatsApp |
-| Phone order, form and page `/o/<n>`, `/o/<code>` | `order.html`, `order.css`, `order.js` | Each mistake under its own field, in the page's language. Night until her yes; then نعم is the largest thing. "Silah calls her" gets a time only if the call log holds a call after the order |
+| Phone order, form and page `/o/<n>`, `/o/<code>` | `order.html`, `order.css`, `order.js` | Each mistake under its own field, in the page's language. Night until her yes; then نعم is the largest thing. "Silah calls her" gets a time only if the call log holds a call after the order. If a price or a product changed while the buyer's page was open, nothing is sent or stored: the list is shown again with one line that says so. The order page asks every 30 seconds and opens again only when something changed; without scripts it still reloads itself every 30 seconds |
 | Hall screen `/stage` | `stage.html`, `stage.css`, `stage.js`, `call.js`, `call.css`, `thread.js` | See below |
 | Sellers, `/twin`, Runner, seller's page, notices, `/ship-quote` | `shop.css`, `phone.css`, `twin.js` | The design of 16 December, kept until after the final |
 
@@ -68,9 +68,12 @@ With reduced motion the thread holds one shape, colours change at once and nothi
 One phone call on a wall, at 1920 x 1080; the same files serve a laptop and a phone. Every text on the wall is at least 26 px.
 
 - **Rehearsal**, `/stage`: the sample seller, at the pace of her voice note. "Rehearsal. Sample seller, machine voice." is on screen from first to last. Space or R starts it, keys 1 to 7 jump to a scene.
-- **Live**, `/stage#<key>`: one seller's call, only after a teammate runs `python -m server.stage open ... --she-agreed`. No sample scene can cover it. Its key belongs to that one opening.
+- **Live**, `/stage#<key>`: one seller's call, only after a teammate runs `python -m server.stage open ... --she-agreed`. No sample scene can cover it. Its key belongs to that one opening. The foot says "Connected. Waiting for her call." while the key works and nothing has happened, and "Live call. She agreed to this screen." from the first ring. A refused key takes everything of hers off the wall, shows no such line, and tells the presenter "This key does not work. Open the stage again."
+- **Of her words, only three things reach the wall** (`server/wall.py`): each product's name, its unit and its price, in one phrase of at most ten words. What stands between them is shown as "…". The rest of what she said never enters the feed or the screen's file. Anything like a telephone number, in digits or in words, is blanked by the server and again by the page.
+- **Keys, live:** A she answered (also from the resting picture, for a call started by hand), X it did not go through, or it ended, at any time before her yes. Shift+R twice opens the rehearsal in place, with no network.
+- **Sound.** Safari plays her voice only if the sound was started inside the key press or tap, so it is. If a browser still refuses, the corner says "No sound. Press S to hear her." Present in Chrome: Playwright's WebKit was tried on 23 December, Safari itself was not.
 - Her words are never shown as live captions: they reach the server once, when the agent asks for the draft shop. While she talks the wall says "Her words land here once she has finished." Her yes always waits until her words have been played.
-- The screen never costs her the call: an event that cannot be stored within two seconds is let go.
+- The screen never costs her the call: it never waits for her words to be stored, and at most 0.3 seconds for each later event.
 
 ## Pictures
 

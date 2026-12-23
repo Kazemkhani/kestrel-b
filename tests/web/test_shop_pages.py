@@ -137,8 +137,11 @@ def test_the_counter_goes_from_none_to_twenty_and_the_bar_goes_with_the_last_box
     context, page, problems = open_page(browser, base, 390, 844)
     page.goto(f"{base}/s/000?lang=en")
     row = page.locator('[data-id="fard-dates"]')
-    for _ in range(23):
+    for _ in range(20):
+        assert row.locator(".plus").get_attribute("aria-disabled") == "false"
         row.locator(".plus").click()
+    assert row.locator(".plus").get_attribute("aria-disabled") == "true"  # and says so, instead of doing nothing in silence
+    row.locator(".plus").click(force=True)
     assert row.locator("output").inner_text() == "20" and page.locator("[data-sum]").inner_text() == "600 AED"
     page.reload()
     assert row.locator("output").inner_text() == "20"  # a reload keeps the basket
@@ -214,4 +217,62 @@ def test_the_twin_steps_by_hand_and_switches_his_language(browser, base):
     assert not page.locator(".sp-shop[data-blang=ml]").is_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
     assert errors == []
+    context.close()
+
+
+@pytest.mark.parametrize("arrives", [True, False], ids=["late", "never"])
+def test_a_plus_pressed_before_the_script_has_arrived(browser, base, arrives):
+    """On a slow phone the plus shows before shop.js runs. The press used to send an order for one straight away."""
+    context, page, _ = open_page(browser, base, 390, 844)
+    held = []
+    page.route("**/shop/shop.js", lambda r: held.append(r))
+    page.goto(f"{base}/s/000?lang=en", wait_until="commit")
+    page.locator('[data-id="date-syrup"] .plus').click(no_wait_after=True)
+    page.locator('[data-id="date-syrup"] .plus').click(no_wait_after=True)
+    page.wait_for_timeout(400)
+    assert "/s/000" in page.url
+    if arrives:
+        held[0].continue_()
+        page.wait_for_selector(".bar:not([hidden])")
+        assert page.locator('[data-id="date-syrup"] output').inner_text() == "2" and "/s/000" in page.url
+    else:  # the plain button works again, as without scripts
+        held[0].abort()
+        page.wait_for_url(re.compile(r"/o/000\?.*p=date-syrup"))
+    context.close()
+
+
+def test_a_plus_pressed_before_the_page_moves_to_the_phones_own_language_is_kept(browser, base):
+    context, page, _ = open_page(browser, base, 390, 844, locale="ar-AE")
+    held = []
+    page.route("**/shop/shop.js", lambda r: held.append(r) if not held else r.continue_())
+    page.goto(f"{base}/s/000", wait_until="commit")
+    page.locator('[data-id="fard-dates"] .plus').click(no_wait_after=True)
+    held[0].continue_()
+    page.wait_for_url(re.compile(r"lang=ar"))
+    page.wait_for_selector(".bar:not([hidden])")
+    assert page.locator('[data-id="fard-dates"] output').inner_text() == "1"
+    context.close()
+
+
+@pytest.mark.parametrize("lang", ["en", "ar", "hi", "ur", "ml", "ru", "zh"])
+@pytest.mark.parametrize("width,height", [(390, 844), (360, 640)])
+def test_the_order_bar_with_text_at_twice_the_size(browser, base, lang, width, height):
+    context, page, _ = open_page(browser, base, width, height)
+    page.goto(f"{base}/s/000?lang={lang}")
+    page.add_style_tag(content="html{font-size:200%}")
+    page.locator('[data-id="khalas-dates"] .plus').click(click_count=2)
+    page.locator('[data-id="luqaimat"] .plus').click()
+    page.wait_for_timeout(500)
+    box = page.locator(".bar").bounding_box()
+    assert box["height"] <= 230, box  # it was about 80 per cent of the screen in English, one letter to a line
+    broken = page.evaluate("""() => { const go = document.querySelector('.bar-go'), r = document.createRange(), out = [];
+        const walk = document.createTreeWalker(go, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) for (const m of walk.currentNode.data.matchAll(/[^\\s]+/g)) {
+            r.setStart(walk.currentNode, m.index); r.setEnd(walk.currentNode, m.index + m[0].length);
+            if (document.documentElement.lang !== 'zh' && new Set([...r.getClientRects()].map(b => Math.round(b.top))).size > 1) out.push(m[0]) }
+        return out }""")
+    assert broken == [], broken
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    last = page.evaluate("() => { scrollTo(0, document.body.scrollHeight); return document.querySelector('[data-test=foot]').getBoundingClientRect().bottom }")
+    assert last <= page.locator(".bar").bounding_box()["y"] + 1  # the bar never covers the end of the page
     context.close()

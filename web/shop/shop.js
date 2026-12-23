@@ -3,9 +3,20 @@
 (function(){
   "use strict";
   var D=window.DATA,$=function(s,r){return(r||document).querySelector(s)},all=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
-  var KEY="silah_items_"+D.sticker,form=$(".list"),bar=$(".bar"),items={},asked=new URLSearchParams(location.search);   // one basket for each shop
+  var KEY="silah_items_"+D.sticker,form=$(".list"),bar=$(".bar"),items={},asked=new URLSearchParams(location.search),early=window.EARLY?window.EARLY.got:[];   // one basket for each shop
+  if(window.EARLY)window.EARLY.off();
   function get(k,s){try{return(s||sessionStorage).getItem(k)}catch(e){return null}}
   function put(k,v,s){try{(s||sessionStorage).setItem(k,v)}catch(e){}}
+
+  function str(){return D.products.filter(function(p){return items[p.id]}).map(function(p){return p.id+":"+items[p.id]}).join(",")}
+  // at most twelve different things in one order, as the server reads them (server/order.py): as many as a shop can hold
+  function room(id){return items[id]||D.products.filter(function(p){return items[p.id]}).length<12}
+  function add(id,q){if(D.one&&!items[id])items={};                     // Silah reads her one product at a time (server/orders.py): choosing another moves the choice
+    if(room(id))items[id]=Math.min(20,(items[id]||0)+q)}
+  // The basket: from the address (a change of language carries it there), else as this phone left it; then every plus pressed before this file arrived.
+  (asked.get("i")||get(KEY)||"").split(",").forEach(function(x){var a=x.split(":"),q=Math.min(20,parseInt(a[1],10)||0);
+    if(q>0&&!items[a[0]]&&D.products.some(function(p){return p.id===a[0]}))add(a[0],q)});
+  early.forEach(function(id){add(id,1)});
 
   // First visit: the phone's language, once. A choice made here, or a link that names a language, is remembered on this phone.
   if(asked.has("lang"))put("silah_lang",D.lang,localStorage);
@@ -13,31 +24,31 @@
     var known=function(x){return $('.lang a[data-lang="'+x+'"]')},mine=get("silah_lang",localStorage);
     var want=/^[a-z]{2}$/.test(mine||"")&&known(mine)?mine:(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"])
       .map(function(x){return String(x).toLowerCase().split("-")[0]}).filter(function(x){return/^[a-z]{2,3}$/.test(x)&&known(x)})[0]||"en";
-    if(want!==D.lang){asked.set("lang",want);location.replace(location.pathname+"?"+asked.toString());return}}
+    if(want!==D.lang){put(KEY,str());if(asked.has("i"))asked.set("i",str());asked.set("lang",want);location.replace(location.pathname+"?"+asked.toString());return}}
 
   document.addEventListener("click",function(e){var d=$(".lang[open]");if(d&&!d.contains(e.target))d.removeAttribute("open")});
   document.addEventListener("keydown",function(e){var d=$(".lang[open]");if(e.key==="Escape"&&d){d.removeAttribute("open");$("summary",d).focus()}});
 
-  function str(){return D.products.filter(function(p){return items[p.id]}).map(function(p){return p.id+":"+items[p.id]}).join(",")}
   function money(v){return String(Math.round(v*100)/100)}
   function paint(bump){
     var n=0,sum=0,ask=0;
     D.products.forEach(function(p){var q=items[p.id]||0,li=$('.p[data-id="'+p.id+'"]');n+=q;if(q){if(p.v==null)ask+=q;else sum+=q*p.v}
-      li.classList.toggle("in",q>0);$("output",li).textContent=q;$("output",li).hidden=!q;$(".minus",li).hidden=!q});
+      li.classList.toggle("in",q>0);$("output",li).textContent=q;$("output",li).hidden=!q;$(".minus",li).hidden=!q;
+      $(".plus",li).setAttribute("aria-disabled",q>=20||!D.one&&!room(p.id)?"true":"false")});
     bar.hidden=!n;bar.classList.toggle("sum",sum>0);document.body.classList.toggle("has-bar",n>0);
     $("[data-n]").textContent=n;$("[data-sum]").textContent=sum?money(sum)+" "+D.cur:"";$("[data-more]").textContent=sum&&ask?"+ "+D.ask:"";
     if(bump){var b=$(".bar-n");b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}
-    put(KEY,str());all(".lang a[data-lang]").forEach(function(a){a.search="?"+(n?"i="+str()+"&":"")+"lang="+a.dataset.lang})}
-  // at most six different things in one order, as the server reads them (server/order.py)
-  function room(id){return items[id]||D.products.filter(function(p){return items[p.id]}).length<6}
-  (asked.get("i")||get(KEY)||"").split(",").forEach(function(x){var a=x.split(":");
-    if(D.products.some(function(p){return p.id===a[0]})){var q=Math.min(20,parseInt(a[1],10)||0);if(q>0){if(D.one)items={};if(room(a[0]))items[a[0]]=q}}});
+    put(KEY,str());all(".lang a[data-lang]").forEach(function(a){a.search="?"+(n?"i="+str()+"&":"")+"lang="+a.dataset.lang});
+    // The address beats the saved basket on every load, so an old list left in it would come back after an order or a reload.
+    if(asked.has("i")||asked.has("new"))history.replaceState(null,"",location.pathname+"?"+(n?"i="+str()+"&":"")+"lang="+D.lang);
+    document.body.style.setProperty("--bar",(n?bar.offsetHeight:0)+"px")}
   all(".p").forEach(function(li){var id=li.dataset.id,plus=$(".plus",li);
     plus.type="button";                                              // without this script it is a submit button that orders one
-    plus.addEventListener("click",function(){if(D.one&&!items[id])items={};   // Silah reads her one product at a time (server/orders.py): choosing another moves the choice
-      if(!room(id))return;items[id]=Math.min(20,(items[id]||0)+1);paint(true)});
+    plus.addEventListener("click",function(){if(plus.getAttribute("aria-disabled")==="true")return;add(id,1);paint(true)});
     $(".minus",li).addEventListener("click",function(){items[id]=Math.max(0,(items[id]||0)-1);if(!items[id])plus.focus();paint(true)})});
-  form.addEventListener("submit",function(e){e.preventDefault();if(str())location.href=form.getAttribute("action")+"?i="+str()+"&lang="+D.lang});
+  form.addEventListener("submit",function(e){e.preventDefault();if(!str())return;
+    var seen=D.products.filter(function(p){return items[p.id]}).map(function(p){return p.k}).join(",");   // what this page showed of each: the server compares it (server/order.py mark)
+    location.href=form.getAttribute("action")+"?i="+str()+"&k="+seen+"&lang="+D.lang});
   paint();
 
   // Her voice, in place: what she is saying now, in the buyer's language, and the product it names.

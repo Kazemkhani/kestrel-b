@@ -11,4 +11,8 @@ html,body.hallp{height:100%;margin:0;background:var(--palm);overflow:hidden}
 .reh button{background:none;border:0;padding:0;min-height:44px;font:inherit;text-decoration:underline}
 .quiet .reh{display:none}
 .ask-reh{position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:60;background:var(--paper);color:var(--palm);padding:12px 20px;font-weight:600;font-size:24px}
+/* one line for the presenter, in the corner: the key does not work, or the browser holds the sound back */
+.pres{position:fixed;right:24px;top:24px;z-index:55;max-width:calc(100vw - 48px);background:var(--paper);color:var(--palm);padding:8px 16px;font:600 26px/1.3 var(--f)}
+@media (max-width:819px){.pres{font-size:17px;right:16px;top:12px;max-width:calc(100vw - 32px)}}
+.pres:empty{display:none}
 .rehearsal .for-live,.live .for-reh{display:none!important}

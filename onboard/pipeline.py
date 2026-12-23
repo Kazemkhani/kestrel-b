@@ -66,10 +66,17 @@ def draft_hash(draft: dict) -> str:
     return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
 
-def _slug(text: str, taken: set[str], index: int) -> str:
-    """The product's name in her page's addresses. She never hears it, so anything like a phone number is refused."""
+def _slug(text: str, taken: set[str], name_ar: str, unit_ar: str | None) -> str:
+    """The product's name in her page's addresses. She never hears it, so anything like a phone number is refused.
+
+    With no usable English name it is made from her own words for the product, never from its place in the list: made
+    again in another order, her shop would then give one product's address to another, and a buyer's open page or saved
+    basket would order the wrong thing."""
     text = "" if len(re.findall(r"[0-9]", text or "")) >= 7 else (text or "")
-    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or f"product-{index + 1}"
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40]
+    if not slug or re.fullmatch(r"(?:product|item)?-?\d*", slug):
+        own = numbers.normalise(name_ar) + "\n" + numbers.normalise(unit_ar)
+        slug = "p-" + hashlib.sha256(own.encode("utf-8")).hexdigest()[:8]
     base, n = slug, 2
     while slug in taken:
         slug, n = f"{base}-{n}", n + 1
@@ -269,7 +276,7 @@ def _draft_from(*, transcript: str, raw: dict, flags: list[str], seller_code: st
         if value is None:
             flags.append(f"{name_q}: price not heard" + (f" ({why})" if why else "") + ": ask the seller")
         product = {
-            "product_id": _slug(rp.get("slug") or "", taken, i),
+            "product_id": _slug(rp.get("slug") or "", taken, name_q, unit_q),
             "names": {"ar": name_q},
             "unit_label": {"ar": unit_q} if unit_q else {},
             "price": _price(value, price_q, why, date, standin, where, noted),

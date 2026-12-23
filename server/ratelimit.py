@@ -146,7 +146,7 @@ _reserving = threading.Lock()
 
 def reserve_order(seller_code: str, visitor_id: str | None) -> str | None:
     """Take one place in every order limit at once. None if taken, else why not: no_visitor, attempt_limit,
-    seller_limit or visitor_limit (then nothing is held). Taking the place before the request is stored means
+    seller_limit, visitor_limit (this minute) or day_limit (then nothing is held). Taking the place before the request is stored means
     requests arriving together cannot all pass the same check. A request that is then refused gives its place
     back with refund_order(), so only a stored request spends the quota."""
     if visitor_id is None:
@@ -156,7 +156,9 @@ def reserve_order(seller_code: str, visitor_id: str | None) -> str | None:
     with _reserving:
         if not _order_seller.has_room(seller_code):
             return "seller_limit"
-        if not (_order_minute.has_room(visitor_id) and _order_day.has_room(visitor_id)):
+        if not _order_day.has_room(visitor_id):
+            return "day_limit"
+        if not _order_minute.has_room(visitor_id):
             return "visitor_limit"
         _order_minute.allow(visitor_id)
         _order_day.allow(visitor_id)

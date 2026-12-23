@@ -14,6 +14,8 @@ runs out: after MAX_TRIES draws it returns the last draw.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import secrets
 from collections import OrderedDict
@@ -82,16 +84,16 @@ def message_ar(market: str, product: str, unit: str, code: str | None) -> str:
     return _fill("order_ar.txt", market=market, product=product, unit=unit, code=code)
 
 
-MAX_DIFFERENT = 6  # different products in one order
+MAX_DIFFERENT = 12  # different products in one order: as many as a shop can hold (onboard/pipeline.py MAX_PRODUCTS)
 MAX_COUNT = 20
 _ITEM = re.compile(r"([A-Za-z0-9][A-Za-z0-9_-]{0,63}):([1-9]|1[0-9]|20)")
 
 
 def parse_items(text: str | None, products: list[dict]) -> list[tuple[dict, int]] | None:
     """What the buyer chose, from ?i=khalas-dates:2,date-syrup:1, in the order it was written. None if any part is
-    wrong (an unknown product, a count that is not 1 to 20, more than six products): an order is never guessed.
+    wrong (an unknown product, a count that is not 1 to 20, more than twelve products): an order is never guessed.
     The same product twice is added together, up to 20."""
-    if not text or len(text) > 600:
+    if not text or len(text) > 900:
         return None
     known = {p.get("product_id"): p for p in products}
     counts: dict[str, int] = {}
@@ -101,6 +103,19 @@ def parse_items(text: str | None, products: list[dict]) -> list[tuple[dict, int]
             return None
         counts[found[1]] = min(MAX_COUNT, counts.get(found[1], 0) + int(found[2]))
     return [(known[k], n) for k, n in counts.items()] if len(counts) <= MAX_DIFFERENT else None
+
+
+def mark(product: dict) -> str:
+    """A short mark of what a buyer sees of a product: which one it is, its unit and its price. It travels with the order
+    (?k= on a link, "mark" in the form), so an order made from an open page is never stored or sent at another price, or
+    for another product under the same id, without the buyer being told."""
+    seen = [product.get("product_id"), (product.get("names") or {}).get("ar"), (product.get("unit_label") or {}).get("ar"),
+            (product.get("price") or {}).get("value")]
+    return hashlib.sha256(json.dumps(seen, ensure_ascii=False).encode()).hexdigest()[:8]
+
+
+def marks(items: list[tuple[dict, int]]) -> str:
+    return ",".join(mark(product) for product, _ in items)
 
 
 def amount(value: float) -> str:

@@ -381,7 +381,8 @@ def story_html(seller: dict, lang: str) -> str:
     )
 
 
-def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
+def render_shop(seller: dict, sticker: str, lang: str, fixture: bool, changed: bool = False) -> str:
+    """`changed`: the buyer came back from an order whose prices or products are no longer hers (server/app.py)."""
     s = strings(lang)
     standin = sticker == "000"
     about = about_text(seller, lang)
@@ -398,7 +399,7 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
         "sticker": sticker, "lang": lang, "cur": s["currency"], "ask": s["price_not_stated"],
         "one": by_call,  # Silah reads her one product for each order (server/orders.py)
         "segs": phrases(seller, lang) if voice else [],
-        "products": [{"id": p["product_id"], "v": p["price"].get("value")} for p in products],
+        "products": [{"id": p["product_id"], "v": p["price"].get("value"), "k": order.mark(p)} for p in products],
     }
     return fill(
         template("index.html"),
@@ -413,6 +414,7 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool) -> str:
             "maker": voice or bare_html(seller, lang, about, standin or is_sample(seller)),
             "order_action": f"/o/{sticker}",
             "choose": esc(s["choose"]),
+            "changed": f'<p class="moved" role="alert" data-test="changed">{esc(phone_text(lang, "err_changed"))}</p>' if changed else "",
             "products": "\n".join(product_html(p, lang, i) for i, p in enumerate(products)),
             "order_button": esc(order_button(seller, lang)),
             "arrow": ARROW,

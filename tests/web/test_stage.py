@@ -9,8 +9,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from server import catalogue, stage
+from server import catalogue, stage, wall
 
+from tests.server.test_wall import NUMBERS, PLAIN
 from tests.web.test_design import BUDGET, SHOTS, base, browser, compare  # noqa: F401 - fixtures
 
 SIZES = {"wall": (1920, 1080), "phone": (390, 844), "small": (360, 640), "desk": (1440, 900)}
@@ -74,18 +75,20 @@ UAE = timezone(timedelta(hours=4))
 S = catalogue.standin_seller()
 PRODS = [{"name_quote": p["quotes"]["name"], "price_quote": p["quotes"]["price"], "names": p["names"],
           "unit_label": p.get("unit_label") or {}, "price": {"value": p["price"]["value"]}} for p in S["products"][:2]]
-QUOTES = [{"name_quote": p["name_quote"], "price_quote": p["price_quote"]} for p in PRODS]
+QUOTES = [{"name_quote": p["name_quote"], "price_quote": p["price_quote"], "said": p["said"]}
+          for p in stage.page_data()["prods"][:2]]
 PLACED = {"type": "call_placed", "name": "Umm Saeed", "name_ar": "أم سعيد", "no_face": True}
-HEARD = {"type": "heard", "words_ar": S["transcript_ar"] + " رقمي +971 000 004 567", "products": QUOTES}
+HEARD = {"type": "heard", "products": QUOTES}
 DRAFT = {"type": "draft", "products": PRODS}
 PUBLISHED = {"type": "published", "shop_pages": ["/s/091"], "languages": ["ar", "en"]}
 
 
 class Feed:
-    """GET /api/stage, played by the test: say() adds an event, down drops the network."""
+    """GET /api/stage, played by the test: say() adds an event, down drops the network, closed ends the key, stuck never
+    answers the next request."""
 
     def __init__(self):
-        self.events, self.down, self.asked = [], False, []
+        self.events, self.down, self.asked, self.closed, self.stuck = [], False, [], False, 0
 
     def say(self, event, age=0):
         at = (datetime.now(UAE) - timedelta(seconds=age)).isoformat()
@@ -95,10 +98,13 @@ class Feed:
         self.asked.append(route.request.url)
         if self.down:
             return route.abort()
-        if route.request.headers.get("x-silah-stage") != KEY:
+        if self.stuck:
+            self.stuck -= 1
+            return None
+        if self.closed or route.request.headers.get("x-silah-stage") != KEY:
             return route.fulfill(status=404, json={"error": "not_found"})
         after = int(route.request.url.split("after=")[1])
-        out = {"now": datetime.now(UAE).isoformat(), "events": [e for e in self.events if e["seq"] > after]}
+        out = {"now": datetime.now(UAE).isoformat(), "name": "Umm Saeed", "name_ar": "أم سعيد", "events": [e for e in self.events if e["seq"] > after]}
         if any(e["type"] == "published" for e in self.events):
             out["qr"] = stage.sticker_svg("/s/091")
         return route.fulfill(json=out)
@@ -130,15 +136,17 @@ def until(page, phase, seconds=15):
 def test_a_live_call_from_the_first_ring_to_her_open_shop(live):
     open_page, feed = live
     page = open_page()
-    page.wait_for_timeout(600)
+    foot = page.locator("[data-test=foot]")
+    page.wait_for_function("document.querySelector('[data-test=foot]').textContent")
     assert page.evaluate(PHASE) == "idle"
-    assert page.locator("[data-test=foot]").inner_text().startswith("Live call. She agreed to this screen.")
+    assert foot.inner_text().startswith("Connected. Waiting for her call.")  # no call yet, so no word of one
     assert page.locator(".cs [data-start]").count() == 0
     for key in ("Space", "r", "1", "5", "6"):  # the rehearsal's keys can never cover a real call
         page.keyboard.press(key)
     assert page.evaluate(PHASE) == "idle"
     feed.say(PLACED)
     until(page, "ring")
+    assert foot.inner_text().startswith("Live call. She agreed to this screen.")
     assert "Silah is calling Umm Saeed." in page.locator(".say").inner_text().replace("\n", " ").replace(" ", " ")
     for key in ("Space", "3", "6"):
         page.keyboard.press(key)
@@ -162,17 +170,20 @@ def test_a_live_call_from_the_first_ring_to_her_open_shop(live):
     assert not re.search(r"[0-9٠-٩]([\s-]?[0-9٠-٩]){6,}", page.locator(".cs").inner_text())
 
 
-def test_a_phone_number_the_server_missed_is_blanked_on_the_screen(live):
+@pytest.mark.parametrize("number", ["+971 000 004 567", *(NUMBERS[k] for k in ("in tens", "feminine", "and then", "English"))])
+def test_a_phone_number_the_server_missed_is_blanked_on_the_screen(live, number):
     """The second lock: the feed is already masked (tests/phone/test_stage.py), and the page masks it again."""
     open_page, feed = live
     page = open_page()
     feed.say(PLACED)
     until(page, "ring")
-    quote = PRODS[0]["name_quote"]
-    feed.say({"type": "heard", "words_ar": f"عندنا {quote} رقمي +971 000 004 567 {QUOTES[0]['price_quote']}.", "products": QUOTES[:1]})
+    name, price = PRODS[0]["name_quote"], QUOTES[0]["price_quote"]
+    feed.say({"type": "heard", "products": [
+        {"name_quote": f"{name} {number}", "price_quote": price, "said": [[f"عندنا {name} {number}", False], [price, True]]}]})
     until(page, "heard")
-    words = page.locator(".phrase").text_content()
-    assert "•••" in words and "004 567" not in words, words
+    words = page.locator(".cs").inner_text()
+    assert "•••" in words and number not in words and " ".join(number.split()[1:]) not in words, words
+    assert price in page.locator(".phrase").text_content()
 
 
 def test_a_dropped_network_keeps_the_picture_and_then_plays_her_words(live):
@@ -235,13 +246,240 @@ def test_no_sticker_yet_means_no_code(live):
     assert page.locator(".sticker svg").count() == 0
 
 
-def test_a_wrong_key_rests_and_stops_asking(live):
+def test_a_wrong_key_says_so_and_keeps_asking_slowly(live):
+    """Until 23 Dec 2026 it rested under "Live call. She agreed to this screen." and never asked again: to the presenter
+    it looked exactly like a good key waiting for the phone to ring."""
     open_page, feed = live
     page = open_page("S-92.stage.1.bad")
-    page.wait_for_timeout(1500)
-    asked = len(feed.asked)
+    page.locator(".pres", has_text="This key does not work. Open the stage again.").wait_for()
+    assert page.locator("[data-test=foot]").inner_text() == "" and page.evaluate(PHASE) == "idle"
+    page.keyboard.press("a")  # there is no call to answer
     page.wait_for_timeout(2500)
-    assert asked == 1 == len(feed.asked) and page.evaluate(PHASE) == "idle"
+    assert len(feed.asked) == 1 and page.evaluate(PHASE) == "idle"
+    page.wait_for_timeout(8500)
+    assert len(feed.asked) == 2
+
+
+def test_one_refusal_in_between_does_not_end_the_screen(live):
+    open_page, feed = live
+    page = open_page()
+    for event in (PLACED, HEARD, DRAFT):
+        feed.say(event, 20)
+    until(page, "back")
+    feed.closed = True
+    until(page, "idle")
+    feed.closed = False
+    until(page, "back", 14)
+    assert page.locator(".pres").inner_text() == "" and page.locator("[data-test=foot]").inner_text().startswith("Live call.")
+
+
+def test_closing_the_stage_takes_her_words_off_the_wall(live):
+    """She changes her mind during the read-back, and a teammate runs `python -m server.stage close`."""
+    open_page, feed = live
+    page = open_page()
+    for event in (PLACED, HEARD, DRAFT):
+        feed.say(event, 20)
+    until(page, "back")
+    feed.closed = True
+    until(page, "idle", 5)
+    text = page.locator(".cs").inner_text()
+    assert "Live call" not in text and "Saeed" not in text and "35" not in text and page.locator(".tag").count() == 0
+    assert "This key does not work" in page.locator(".pres").inner_text()
+
+
+def test_a_call_started_by_hand_shows_her_name_and_answers_to_the_key(live):
+    """No server/calls.py, so no call_placed: A works from the resting picture and the name comes with the feed."""
+    open_page, feed = live
+    page = open_page()
+    page.wait_for_function("document.querySelector('[data-test=foot]').textContent")
+    page.keyboard.press("a")
+    assert page.evaluate(PHASE) == "talk" and page.locator(".her .ini").inner_text() == "س"
+    feed.say(HEARD)
+    until(page, "heard")
+
+
+@pytest.mark.parametrize("state", ["ring", "talk", "heard", "back"])
+def test_the_presenter_can_end_the_picture_in_every_state_before_her_yes(live, state):
+    open_page, feed = live
+    page = open_page()
+    feed.say(PLACED)
+    until(page, "ring")
+    if state != "ring":
+        page.keyboard.press("a")
+        until(page, "talk")
+    if state in ("heard", "back"):
+        feed.say(HEARD)
+        until(page, "heard")
+    if state == "back":
+        feed.say(DRAFT)
+        until(page, "back", 25)
+    page.keyboard.press("x")
+    assert page.evaluate(PHASE) == ("fail" if state == "ring" else "ended")
+    if state == "heard":  # the prices come after she has gone: nobody is asking her now
+        feed.say(DRAFT)
+        page.wait_for_timeout(1500)
+        assert page.evaluate(PHASE) == "ended"
+    if state != "ring":
+        assert "The call ended. Nothing is online." in page.locator(".say").inner_text()
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("state", ["back", "twelve"])
+def test_her_words_for_the_price_are_shown_whole(base, browser, size, state):  # noqa: F811
+    page = browser.new_page(viewport=dict(zip(("width", "height"), SIZES[size])), reduced_motion="reduce")
+    page.goto(f"{base}/stage?quiet=1&state={state}", wait_until="networkidle")
+    page.wait_for_timeout(400)
+    cut = page.evaluate("[...document.querySelectorAll('.tag .q')].filter(q => { const r = document.createRange(); r.selectNodeContents(q); return r.getBoundingClientRect().width > q.getBoundingClientRect().width }).map(q => q.textContent)")
+    assert cut == [], cut
+    page.close()
+
+
+def test_x_can_never_take_back_her_yes_nor_do_anything_at_rest(live):
+    open_page, feed = live
+    page = open_page()
+    page.wait_for_timeout(500)
+    page.keyboard.press("x")
+    assert page.evaluate(PHASE) == "idle"
+    for event in (PLACED, HEARD, DRAFT):
+        feed.say(event, 20)
+    until(page, "back", 8)
+    feed.say(PUBLISHED)
+    until(page, "yes", 8)
+    page.keyboard.press("x")
+    until(page, "open", 8)
+    page.keyboard.press("x")
+    assert page.evaluate(PHASE) == "open"
+
+
+def test_a_slow_answer_is_given_up_and_asked_for_again(live):
+    open_page, feed = live
+    feed.stuck = 1
+    feed.say(PLACED)
+    page = open_page()
+    until(page, "ring", 9)  # 4 seconds, then a second request
+    assert len(feed.asked) >= 2
+
+
+@pytest.mark.parametrize("late", [[(HEARD, 14)], [(HEARD, 2), (DRAFT, 1), (dict(PUBLISHED, shop_pages=[]), 0)]], ids=["over 12 seconds", "three behind"])
+def test_after_a_long_gap_it_goes_straight_to_the_newest_picture(live, late):
+    open_page, feed = live
+    page = open_page()
+    feed.say(PLACED)
+    until(page, "ring")
+    feed.down = True
+    page.wait_for_timeout(1500)
+    for event, age in late:
+        feed.say(event, age)
+    feed.down = False
+    page.wait_for_function("p => HALL.call.ph_ === p || p === 'heard' && HALL.call.el.sub.textContent.includes('Checking')",
+                           arg="heard" if len(late) == 1 else "open", timeout=5000)
+    assert not page.evaluate("HALL.call.playing")  # not one phrase after another
+
+
+def test_her_words_can_never_become_part_of_the_page(live):
+    open_page, feed = live
+    page = open_page()
+    bad = '<img src=x onerror="window.owned=1"><b>x</b>'
+    feed.say(dict(PLACED, name=bad, name_ar=bad))
+    until(page, "ring")
+    feed.say({"type": "heard", "products": [{"name_quote": bad, "price_quote": bad, "said": [[bad, False], [bad, True]]}]})
+    until(page, "heard")
+    feed.say({"type": "draft", "products": [dict(PRODS[0], name_quote=bad, price_quote=bad, names={"ar": bad, "en": bad})]})
+    until(page, "back", 25)
+    assert page.evaluate("window.owned") is None
+    assert page.locator(".say img, .tags img, .her img, .tags b b").count() == 0
+    assert "<img src=x" in page.locator(".tag").first.inner_text()
+
+
+def test_price_words_that_held_no_price_are_wiped_from_the_tag(live):
+    open_page, feed = live
+    page = open_page()
+    feed.say(PLACED, 20)
+    feed.say(HEARD, 20)
+    feed.say({"type": "draft", "products": [dict(PRODS[0], price_quote=None, price={"value": None}, unread=True), PRODS[1]]}, 20)
+    until(page, "back")
+    tag = page.locator(".tag").first.inner_text()
+    assert QUOTES[0]["price_quote"] not in tag and "No price said" not in tag and "Ask" in tag, tag
+
+
+def test_a_phrase_of_hers_is_never_longer_than_ten_words_on_the_page_either(live):
+    open_page, feed = live
+    page = open_page()
+    feed.say(PLACED)
+    until(page, "ring")
+    price = QUOTES[0]["price_quote"]
+    long = " ".join(f"كلمة{chr(0x0628 + n)}" for n in range(30))
+    feed.say({"type": "heard", "products": [{"name_quote": "تمر", "price_quote": price, "said": [[long, False], [price, True]]}]})
+    until(page, "heard")
+    assert page.locator(".phrase span:not(.pr)").count() <= 11 and price in page.locator(".phrase").inner_text()  # ten and the ellipsis
+
+
+def test_the_page_and_the_server_hide_the_same_things(base, browser):  # noqa: F811
+    page = browser.new_page()
+    page.goto(f"{base}/stage?quiet=1")
+    texts = [f"خلاص {n} تمر" for n in NUMBERS.values()] + PLAIN + ["خلاص رقمي صفر خمسة عند بيتي. ودبس", "تمر وجوالي عند ولدي"]
+    assert page.evaluate("texts => texts.map(SilahCall.hide)", texts) == [wall.hide(t) for t in texts]
+    page.close()
+
+
+LONG = "أم عبد الرحمن المنصوري الكبيرة"  # 30 characters: as long as `open` allows
+
+
+@pytest.mark.parametrize("size", [(1920, 1080), (1280, 720), (390, 844), (360, 640)])
+@pytest.mark.parametrize("name", ["أم سعيد", "أم عبد الرحمن المنصوري", LONG])
+def test_the_ringing_line_fits_whatever_name_she_agreed_to(live, size, name):
+    open_page, feed = live
+    page = open_page()
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.wait_for_timeout(300)
+    feed.say(dict(PLACED, name="Umm Abdulrahman Al Mansoori AA", name_ar=name))
+    until(page, "ring")
+    page.wait_for_timeout(300)
+    boxes = page.evaluate("""() => [...document.querySelectorAll('.line p')].map(p => { const r = document.createRange();
+        r.selectNodeContents(p); const b = r.getBoundingClientRect(); return [b.left, b.right, b.bottom] })""")
+    assert all(b[0] >= 0 and b[1] <= size[0] and b[2] <= size[1] for b in boxes), boxes
+    if size[0] > 1000:
+        assert boxes[0][1] < boxes[1][0], boxes  # the two languages do not touch
+        assert max(b[2] for b in boxes) <= page.locator("[data-test=foot]").bounding_box()["y"], boxes  # nor the label
+    broken = page.evaluate("""() => [...document.querySelectorAll('.line p')].flatMap(p => { const n = p.firstChild, r = document.createRange();
+        return [...n.data.matchAll(/[^\\s]+/g)].filter(m => { r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+            return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size > 1 }).map(m => m[0]) })""")
+    assert broken == [], broken
+
+
+WORDY = {"ar": "كيكة التمر الكبيرة بالجوز واللوز والعسل الطبيعي والزعفران الفاخر من مطبخ أم سعيد في ليوا",
+         "en": "Large date cake with walnuts, almonds, natural honey and fine saffron from Umm Saeed's kitchen"}
+
+
+@pytest.mark.parametrize("size", [(1920, 1080), (1280, 720), (390, 844), (360, 640)])
+def test_a_very_long_name_never_moves_or_covers_a_price(live, size):
+    open_page, feed = live
+    page = open_page()
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    price = QUOTES[0]["price_quote"]
+    feed.say(PLACED, 20)
+    feed.say({"type": "heard", "products": [{"name_quote": WORDY["ar"], "price_quote": price}, QUOTES[1]]}, 20)
+    feed.say({"type": "draft", "products": [dict(PRODS[0], name_quote=WORDY["ar"], names=WORDY), PRODS[1]]}, 20)
+    look = """() => [...document.querySelectorAll('.tag')].map(t => { const at = s => { const e = t.querySelector(s), r = document.createRange();
+        r.selectNodeContents(e); const b = e.getBoundingClientRect(), c = r.getBoundingClientRect();
+        return e.checkVisibility() && c.height ? [b.left, b.top, b.right, b.bottom] : null };
+        const b = t.getBoundingClientRect(); return {tag: [b.left, b.top, b.right, b.bottom], nm: at('.nm'), en: at('.en'), amt: at('.amt bdi'), q: at('.q')} })"""
+
+    def check():
+        page.wait_for_timeout(900)
+        tags = page.evaluate(look)
+        for t in tags:
+            assert t["amt"] and t["amt"][3] <= t["tag"][3] + 1 and t["amt"][1] >= t["tag"][1], t
+            for name in (t["nm"], t["en"]):  # beside the price, or above it
+                assert name is None or name[3] <= t["amt"][1] + size[1] / 40 or name[2] <= t["amt"][0] + 2 or name[0] >= t["amt"][2] - 2, t
+        if size[0] < 1000:
+            assert tags[0]["tag"][3] <= tags[1]["tag"][1] + 1, tags
+
+    until(page, "back")
+    check()
+    feed.say(PUBLISHED)
+    until(page, "open", 10)
+    check()
 
 
 def test_leaving_a_live_call_takes_two_presses(live):
@@ -252,9 +490,44 @@ def test_leaving_a_live_call_takes_two_presses(live):
     page.keyboard.press("Shift+R")
     page.wait_for_timeout(300)
     assert page.evaluate(PHASE) == "ring" and page.locator(".ask-reh").is_visible()
+    page.wait_for_timeout(3200)  # the second press belongs to the first only for three seconds
+    page.keyboard.press("Shift+R")
+    page.wait_for_timeout(300)
+    assert page.evaluate(PHASE) == "ring" and page.locator("body.live").count() == 1
     page.keyboard.press("Shift+R")
     page.wait_for_function("document.body.classList.contains('rehearsal')", timeout=5000)
     assert "Rehearsal." in page.locator("[data-test=foot]").inner_text()
+    asked = len(feed.asked)
+    page.wait_for_timeout(1500)
+    assert len(feed.asked) == asked and "#" not in page.url
+
+
+def test_the_rehearsal_opens_with_no_network_at_all(live):
+    """The rescue for a network that never comes back. It used to reload the page, and showed the browser's own error."""
+    open_page, feed = live
+    page = open_page()
+    feed.say(PLACED)
+    until(page, "ring")
+    page.keyboard.press("a")
+    page.wait_for_load_state("networkidle")
+    page.context.set_offline(True)
+    feed.down = True
+    page.wait_for_function("document.querySelector('.cs').classList.contains('is-slow')", timeout=10000)
+    for _ in range(2):
+        page.keyboard.press("Shift+R")
+    page.wait_for_function("document.body.classList.contains('rehearsal')", timeout=3000)
+    page.keyboard.press("3")
+    until(page, "heard", 4)
+    assert page.locator("[data-test=foot]").inner_text().startswith("Rehearsal. Sample seller, machine voice.")
+    assert page.locator(".ask-reh").count() == 0 and page.locator(".cs .net").is_hidden()
+    face = page.locator(".her img")
+    assert face.is_visible() and face.evaluate("e => e.complete && e.naturalWidth > 0")
+    page.keyboard.press("2")
+    page.wait_for_function("!document.querySelector('[data-voice]').paused && document.querySelector('[data-voice]').currentTime > .3", timeout=5000)
+    page.keyboard.press("5")
+    until(page, "open", 8)
+    assert page.locator(".sticker svg").is_visible() and page.locator(".lgs button").count() == 7
+    page.context.set_offline(False)
 
 
 def test_the_rehearsal_plays_on_from_any_scene(base, browser):  # noqa: F811
@@ -270,4 +543,32 @@ def test_the_rehearsal_plays_on_from_any_scene(base, browser):  # noqa: F811
     assert page.locator(".lgs button").count() == 7
     page.keyboard.press("7")
     assert page.evaluate(PHASE) == "idle"
+    page.close()
+
+
+def test_a_voice_the_browser_holds_back_is_not_silent_about_it(base, browser):  # noqa: F811
+    """Safari refuses a sound that starts seconds after the key. If that ever happens the presenter is told, and S plays it."""
+    page = browser.new_page(viewport={"width": 1920, "height": 1080})
+    page.add_init_script("""const real = HTMLMediaElement.prototype.play; window.hold = true; window.tries = 0;
+        HTMLMediaElement.prototype.play = function () { window.tries++; return window.hold ? Promise.reject(new DOMException('no', 'NotAllowedError')) : real.call(this) }""")
+    page.goto(base + "/stage", wait_until="networkidle")
+    page.keyboard.press("2")
+    page.locator(".pres", has_text="No sound. Press S to hear her.").wait_for(timeout=3000)
+    page.evaluate("window.hold = false")
+    page.keyboard.press("s")
+    page.wait_for_function("!document.querySelector('[data-voice]').paused && !document.querySelector('[data-voice]').muted", timeout=3000)
+    page.wait_for_function("!document.querySelector('.pres').textContent", timeout=3000)
+    page.close()
+
+
+def test_the_sound_is_opened_inside_the_key_press(base, browser):  # noqa: F811
+    """play() must be called while the key is being handled, or Safari holds her voice back 7.5 seconds later."""
+    page = browser.new_page(viewport={"width": 1920, "height": 1080})
+    page.add_init_script("""const real = HTMLMediaElement.prototype.play; window.inKey = 0;
+        addEventListener('keydown', () => { window.now = true }, true); addEventListener('keydown', () => { window.now = false });
+        HTMLMediaElement.prototype.play = function () { if (window.now) window.inKey++; return real.call(this) }""")
+    page.goto(base + "/stage", wait_until="networkidle")
+    page.keyboard.press("Space")
+    assert page.evaluate("window.inKey") == 1
+    assert page.evaluate("[document.querySelector('[data-voice]').paused, document.querySelector('[data-voice]').muted]") == [True, False]
     page.close()
