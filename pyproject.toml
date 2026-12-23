@@ -19,6 +19,7 @@ dependencies = [
 dev = [
     "pytest",
     "playwright",
+    "hypothesis>=6.177.3",
 ]
 
 [tool.uv]

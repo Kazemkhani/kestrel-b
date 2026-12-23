@@ -16,17 +16,21 @@ Run with: OFFLINE=1 uv run uvicorn server.app:app --port 8080
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import anyio
 from fastapi import FastAPI, Request
 from urllib.parse import parse_qs, quote
 
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
+from starlette.routing import Route
 
 import shipping
 from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
@@ -36,6 +40,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST_SITE = ROOT / "dist" / "site"
 WEB = ROOT / "web"
 DATA = ROOT / "data"
+log = logging.getLogger("silah.app")
 
 
 def static_root() -> Path:
@@ -54,10 +59,28 @@ def bundle_is_fixture() -> bool:
     return meta.get("fixture") is not False
 
 
+# Every page is served by a thread. Cloud Run sends one instance at most 40 requests at once (scripts/deploy.sh), so
+# with more threads than that, requests waiting for slow storage can never keep the home page waiting for a thread.
+THREADS = 100
+
+
+def warm() -> None:
+    """Before the first visitor: load the storage library, sign in, read the registry. Never stops the start."""
+    try:
+        registry.reachable()
+    except Exception:  # noqa: BLE001 - the first visitor tries again
+        pass
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     visitor.check_startup()  # fails closed: no signing key, no start (unless OFFLINE=1)
+    anyio.to_thread.current_default_thread_limiter().total_tokens = THREADS
+    if not registry.offline():
+        threading.Thread(target=warm, name="silah-warm", daemon=True).start()
     yield
+    if left := await run_in_threadpool(events.flush):  # events whose page did not wait for them
+        log.warning("%d events were still being stored when the server stopped", left)
 
 
 class BodyLimit:
@@ -98,6 +121,13 @@ app.add_middleware(Delivery)  # gzip for text, a day's cache for fonts and pictu
 @app.get("/healthz")
 def healthz() -> dict:
     return {"ok": True}
+
+
+@app.get("/ready")
+def ready() -> JSONResponse:
+    """For an uptime check: 503 while the private records cannot be read (the pages then use their last good copy)."""
+    ok = registry.reachable()
+    return JSONResponse({"ok": ok}, 200 if ok else 503, headers=NO_STORE)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -230,6 +260,9 @@ def is_team(request: Request) -> bool:
 
 @app.get("/s/{n}", response_class=HTMLResponse)
 def shop_page(request: Request, n: str, lang: str | None = None) -> HTMLResponse:
+    typed = "".join(str(int(c)) for c in n.strip() if c.isdecimal()).zfill(3)
+    if n not in STICKERS and typed in STICKERS and n.strip().isdecimal():  # typed by hand: 91, or in Arabic digits
+        return RedirectResponse(f"/s/{typed}" + (f"?lang={lang}" if lang in shop.LANGS else ""), 302, headers=NO_STORE)
     orders.purge_if_due()  # a visit is the clock that deletes old buyers' details (server/orders.py)
     vid, new_cookie = visitor_for(request)
     response, seller_code, fixture = _shop_page(n, lang)
@@ -260,15 +293,18 @@ def _shop_page(n: str, lang: str | None) -> tuple[HTMLResponse, str | None, bool
 
 
 def is_prefetch(request: Request) -> bool:
-    """True when the browser fetched the page ahead of a click (Sec-Purpose or Purpose: prefetch, prerender)."""
+    """True when nobody is looking: the browser fetched the page ahead of a click (Sec-Purpose or Purpose: prefetch,
+    prerender), or a link checker asked for the headers alone (HEAD). Shown, and never counted."""
+    if request.method == "HEAD":
+        return True
     purpose = (request.headers.get("sec-purpose") or request.headers.get("purpose") or "").lower()
     return "prefetch" in purpose or "prerender" in purpose
 
 
 @app.get("/o/{n}", response_class=HTMLResponse)
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None) -> HTMLResponse:
-    if ORDER_CODE.match(n):  # the buyer's order page (docs/PHONE-ROUTE.md P2, P4)
-        return order_status_page(n, lang)
+    if ORDER_CODE.match(n.upper()):  # the buyer's order page (docs/PHONE-ROUTE.md P2, P4), typed in any case
+        return order_status_page(n.upper(), lang)
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
@@ -351,7 +387,7 @@ def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang
 
 
 PRIVATE_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow"}
-ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
+ORDER_CODE = orders.ORDER_CODE
 
 
 def seller_for(token: str) -> str | None:
@@ -450,7 +486,7 @@ async def ship_quote(
     return page(html, status)
 
 
-MEDIA_NAME = re.compile(r"^(voice\.(mp3|m4a|wav|ogg|webm|aac)|p[1-6]\.jpg)$")
+MEDIA_NAME = re.compile(r"^(voice\.(mp3|m4a|wav|ogg|webm|aac)|p[1-6]\.jpg)\Z")
 MEDIA_TYPES = {"mp3": "audio/mpeg", "m4a": "audio/mp4", "wav": "audio/wav", "ogg": "audio/ogg", "webm": "audio/webm", "aac": "audio/aac", "jpg": "image/jpeg"}
 
 
@@ -516,8 +552,12 @@ def order_status_page(code: str, lang: str | None) -> HTMLResponse:
 
 
 async def read_form_or_json(request: Request, limit: int = 4096) -> tuple[dict, bool]:
-    raw = (await request.body())[:limit]
-    if "application/json" in (request.headers.get("content-type") or ""):
+    """A form is read up to `limit` bytes. JSON is read whole (BodyLimit already refuses more than 64 KB): cut short, a
+    talkative seller's words would be broken JSON, and the agent would hear that her call token is wrong."""
+    raw = await request.body()
+    if "application/json" not in (request.headers.get("content-type") or ""):
+        raw = raw[:limit]
+    else:
         try:
             data = json.loads(raw.decode("utf-8", "replace") or "{}")
         except ValueError:
@@ -556,27 +596,20 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
     consent = form.get("consent") in ("yes", "on", True, "true")
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # signed and at least 30 seconds old
     held = stored = False
+    said = {"seller_code": seller["seller_code"], "product": product, "quantity": quantity,
+            "name": str(form.get("name") or ""), "phone": str(form.get("phone") or ""),
+            "deliver_to": str(form.get("deliver_to") or ""), "consent": consent, "visitor": vid}
     try:
         if product is None:
             raise orders.OrderError("bad_code")
+        record = orders.sent_before(code=code, **said)  # a double tap, or a reply that never arrived: the same order
+        if record is not None:
+            return _order_made(record, lang, as_json, 200)
         limited = ratelimit.reserve_order(seller["seller_code"], vid)
         if limited is not None:  # no cookie, a fresh one, or over a limit: refused, never stored
             raise orders.OrderError("wait" if limited == "no_visitor" else "busy")
         held = True  # her place is taken now and given back below if the request is not stored
-        try:
-            record = orders.create(code=code, seller_code=seller["seller_code"], sticker=sticker, product=product,
-                                   quantity=quantity, name=str(form.get("name") or ""), phone=str(form.get("phone") or ""),
-                                   deliver_to=str(form.get("deliver_to") or ""), consent=consent, fixture=fixture,
-                                   visitor=vid, origin=origin_hash(request))
-        except orders.OrderError as exc:
-            if exc.reason != "bad_code" or product is None:
-                raise
-            record = orders.create(code=order.make_order_code(seller["seller_code"]), seller_code=seller["seller_code"],
-                                   sticker=sticker, product=product, quantity=quantity, name=str(form.get("name") or ""),
-                                   phone=str(form.get("phone") or ""), deliver_to=str(form.get("deliver_to") or ""),
-                                   consent=consent, fixture=fixture, visitor=vid,
-                                   origin=origin_hash(request))
-        stored = True
+        record, stored = orders.place(code=code, sticker=sticker, fixture=fixture, origin=origin_hash(request), **said)
     except orders.OrderError as exc:
         if as_json:
             return JSONResponse({"ok": False, "error": exc.reason}, 400, headers=PRIVATE_HEADERS)
@@ -586,13 +619,17 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
     except private_store.StoreUnavailable:
         return HTMLResponse(shop.render_notice("sorry", fixture), 503, headers=PRIVATE_HEADERS)
     finally:
-        if held and not stored:  # only a stored request spends the quota
+        if held and not stored:  # only a request stored now spends the quota
             ratelimit.refund_order(seller["seller_code"], vid)
     orders.purge_if_due()
+    return _order_made(record, lang, as_json, 201 if stored else 200)
+
+
+def _order_made(record: dict, lang: str, as_json: bool, status: int) -> Response:
     where = f"/o/{record['order_code']}?lang={lang}"
     if as_json:
         return JSONResponse({"ok": True, "order_code": record["order_code"], "status": record["status"], "page": where},
-                            201, headers=PRIVATE_HEADERS)
+                            status, headers=PRIVATE_HEADERS)
     return RedirectResponse(where, status_code=303, headers=PRIVATE_HEADERS)
 
 
@@ -693,4 +730,7 @@ def calls_due(request: Request) -> JSONResponse:
     return _tool("calls_due", request, lambda: {"ok": True, "due": calls.due()})
 
 
+for route in app.routes:  # HEAD is answered like GET on every page above (link checkers, uptime checks, QR scanners)
+    if isinstance(route, Route) and "GET" in route.methods:
+        route.methods.add("HEAD")
 app.mount("/", StaticFiles(directory=static_root(), html=False, check_dir=False), name="site")

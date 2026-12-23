@@ -2,7 +2,8 @@
 
 Reads private/registry.json when OFFLINE=1 (or the file named in
 SILAH_REGISTRY_PATH, used by tests), else gs://$SILAH_PRIVATE_BUCKET/registry.json,
-cached for 60 seconds. Shape: docs/CONTRACT.md section 6. Online with no
+cached for 60 seconds; through a brief storage fault the last good copy is used, for an hour at
+most (server/held.py). Shape: docs/CONTRACT.md section 6. Online with no
 SILAH_PRIVATE_BUCKET is a setup fault, not an empty registry: it raises
 RegistryUnavailable, so every sticker shows the apology instead of "not in use".
 
@@ -13,16 +14,21 @@ the number leaves this module only for the wa.me redirect after a tap.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import time
 from pathlib import Path
 
+from server import cloud, held
+
+log = logging.getLogger("silah.registry")
 ROOT = Path(__file__).resolve().parent.parent
 TTL_SECONDS = 60
 EMPTY = {"stickers": {}, "sellers": {}}
 
-_cache: dict = {"at": 0.0, "data": None}
+_cache: dict = {"at": 0.0, "data": None, "failed": -1e9, "epoch": 0}
+_reads = held.Reads()
 
 
 class RegistryUnavailable(Exception):
@@ -34,7 +40,7 @@ def offline() -> bool:
 
 
 def clear_cache() -> None:
-    _cache["at"], _cache["data"] = 0.0, None
+    _cache.update(at=0.0, data=None, failed=-1e9, epoch=_cache["epoch"] + 1)
 
 
 def _read_local() -> dict:
@@ -48,23 +54,52 @@ def _read_bucket() -> dict:
     bucket = os.environ.get("SILAH_PRIVATE_BUCKET")
     if not bucket:
         raise RegistryUnavailable("SILAH_PRIVATE_BUCKET is not set")
-    from google.cloud import storage  # imported only when the cloud is used
+    body, _ = cloud.read(bucket, "registry.json")
+    if body is None:
+        raise RegistryUnavailable("there is no registry.json")
+    return json.loads(body)
 
-    blob = storage.Client().bucket(bucket).blob("registry.json")
-    return json.loads(blob.download_as_text())
+
+def _refresh(epoch: int) -> dict:
+    try:
+        local = offline() or bool(os.environ.get("SILAH_REGISTRY_PATH"))
+        data = _read_local() if local else _read_bucket()
+    except Exception as exc:
+        if _cache["epoch"] == epoch:
+            _cache["failed"] = time.monotonic()
+        log.warning("the registry could not be read (%s); the last good copy is kept", type(exc).__name__)
+        raise
+    if _cache["epoch"] == epoch:
+        _cache.update(at=time.monotonic(), data=data, failed=-1e9)
+    return data
 
 
 def _registry() -> dict:
     now = time.monotonic()
-    if _cache["data"] is not None and now - _cache["at"] < TTL_SECONDS:
-        return _cache["data"]
+    known = _cache["data"]
+    if known is not None and now - _cache["at"] < TTL_SECONDS:
+        return known
+    if known is not None and not held.usable(_cache["at"], now):
+        known = None
+    if known is not None and now - _cache["failed"] < held.RETRY_AFTER:
+        return known
+    epoch = _cache["epoch"]
     try:
-        local = offline() or bool(os.environ.get("SILAH_REGISTRY_PATH"))
-        data = _read_local() if local else _read_bucket()
-    except Exception as exc:  # any failure: no guess
+        return _reads.start(epoch, lambda: _refresh(epoch)).result(held.PAGE_WAIT if known is not None else held.FIRST_WAIT)
+    except Exception as exc:  # noqa: BLE001 - it failed or it is slow: the last good copy, else no guess
+        _cache["failed"] = time.monotonic()
+        if known is not None:
+            return known
         raise RegistryUnavailable(type(exc).__name__) from None
-    _cache["at"], _cache["data"] = now, data
-    return data
+
+
+def reachable() -> bool:
+    """True if the registry was read in the last minute, or can be read now (GET /ready)."""
+    try:
+        _registry()
+    except RegistryUnavailable:
+        return False
+    return time.monotonic() - _cache["at"] < TTL_SECONDS
 
 
 def seller_code_for(sticker: str) -> str | None:
@@ -101,7 +136,7 @@ def seller_for_token(token: str | None) -> str | None:
 # her up and carries her orders). A top-level "runners" map: runner code R-nn -> {"token", "status"}.
 # A runner's name and number are kept, if at all, only here, never in the repository.
 
-RUNNER_CODE = re.compile(r"^R-\d\d$")
+RUNNER_CODE = re.compile(r"^R-\d\d\Z")
 
 
 def call_number_for(seller_code: str) -> str | None:

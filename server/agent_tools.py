@@ -28,7 +28,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from server import call_token, catalogue, private_store, registry
+from server import call_token, catalogue, cloud, private_store, registry
 
 ROOT = Path(__file__).resolve().parent.parent
 UAE = timezone(timedelta(hours=4))
@@ -36,7 +36,7 @@ HEADER = "x-silah-agent-key"
 CONTACTS = ("whatsapp", "silah_call")
 STALL_KINDS = ("dates", "food", "craft", "other")
 SAY_LANGS = ("ar", "en")
-SELLER_CODE = re.compile(r"^S-\d\d$")
+SELLER_CODE = re.compile(r"^S-\d\d\Z")
 log = logging.getLogger("silah.agent_tools")
 # How long a call waits for the six translations. Cloud Run ends a request at 30 seconds (scripts/deploy.sh) and
 # the agent's tool gives up at 30 (create_draft_shop.webhook.json), so the wait ends well before both: she always
@@ -47,10 +47,11 @@ DEFAULT_MARKET = {"name_ar": "الظفرة", "name_en": "Al Dhafra", "town": ""}
 
 
 class ToolError(Exception):
-    def __init__(self, status: int, error: str):
+    def __init__(self, status: int, error: str, **facts):
         super().__init__(error)
         self.status = status
         self.error = error
+        self.facts = facts  # what is true all the same, for the agent to tell her
 
 
 def check_key(given: str | None) -> None:
@@ -245,24 +246,47 @@ def publish_shop(body: dict) -> dict:
     seller = _caller(body.get("call_token"), ("shop",))
     if body.get("seller_said_yes") is not True:
         raise ToolError(400, "publish only after she says yes to the read-back")
-    stored = private_store.get(f"drafts/{seller}.json")
+    sha = str(body.get("read_back_sha256") or "")
+    stored, version = private_store.read(f"drafts/{seller}.json")
+    if not stored or stored["draft"].get("read_back_sha256") != sha:
+        # The same publish sent again after its reply was lost: the page she said yes to is online, so say so.
+        live = _live_entry(seller)
+        if sha and live and live.get("status") == "open" and (live.get("made_by") or {}).get("read_back_sha256") == sha:
+            return _published(seller, live)
     if not stored:
         raise ToolError(404, "no draft for this seller: make the draft first")
     draft = stored["draft"]
     try:
         with tempfile.TemporaryDirectory(prefix="silah-call-") as work:
             (Path(work) / "media").mkdir()  # a call keeps no audio and no photo
-            entry = pipeline.publish(draft, approve=True, sha=str(body.get("read_back_sha256") or ""),
+            entry = pipeline.publish(draft, approve=True, sha=sha, keep_photos=True,
                                      private_dir=private_store.local_root(), work_dir=Path(work))
     except pipeline.NotApproved:
         raise ToolError(409, "this is not the draft she heard: make the read-back again") from None
     except Exception as exc:  # noqa: BLE001 - nothing was put online: the agent must hear that, not a blank error
+        log.warning("a shop was not published (%s)", type(exc).__name__)
         raise private_store.StoreUnavailable(type(exc).__name__) from None
-    catalogue._cache.pop(seller, None)
+    catalogue.remember(seller, dict(entry, fixture=False))
     try:
-        private_store.delete(f"drafts/{seller}.json")
+        private_store.delete(f"drafts/{seller}.json", version)
+    except cloud.Conflict:
+        pass  # a newer draft of hers is waiting for her yes: leave it
     except private_store.StoreUnavailable as exc:  # her page is online: never tell her it is not
         log.warning("a published draft was not deleted (%s)", exc)
+    return _published(seller, entry)
+
+
+def _live_entry(seller: str) -> dict | None:
+    """Her page as it is online now, past the cache."""
+    if os.environ.get("OFFLINE") == "1":
+        return catalogue.seller(seller)
+    try:
+        return catalogue.read_now(seller)[0]
+    except Exception as exc:  # noqa: BLE001
+        raise private_store.StoreUnavailable(type(exc).__name__) from None
+
+
+def _published(seller: str, entry: dict) -> dict:
     stickers = registry.stickers_for(seller)
     spoken = languages_report(complete_languages(entry))
     done_ar = "تم. صفحة دكانك صارت على الإنترنت." if stickers else "تم. فريق صلة يربط ملصقاتك بصفحتك قريبا."
@@ -325,6 +349,19 @@ def get_seller_orders(token: str | None, lang: str | None) -> dict:
             "rule": "Read each request, then ask her. Only her own yes may be passed as accepted."}
 
 
+def _first_answer(record: dict) -> dict:
+    """What stands when she gives a second, different answer: the true sentence to tell her, and the facts."""
+    n = record.get("quantity_accepted")
+    if record["status"] == "declined":
+        ar, en = "هذا الطلب مسجل عندنا أنك اعتذرتي عنه.", "This request is already recorded as one you cannot do."
+    else:
+        ar = f"هذا الطلب مسجل عندنا أنك وافقتي على {_num(n, 'ar')}."
+        en = f"This request is already recorded: you said yes to {n}."
+    return {"recorded_status": record["status"], "recorded_quantity": n,
+            "say_this_ar": ar + " جوابك الجديد ما تسجل.", "say_this_en": en + " Your new answer was not recorded.",
+            "next": "Say say_this_ar (or say_this_en) to her as it is. Never say her new answer was recorded."}
+
+
 def set_order_status(body: dict) -> dict:
     from server import orders
 
@@ -337,17 +374,22 @@ def set_order_status(body: dict) -> dict:
     if status in ("accepted", "changed") and body.get("she_said_yes") is not True:
         raise ToolError(400, "accepted or changed needs her own yes (she_said_yes true)")
     quantity = body.get("quantity")
-    if isinstance(quantity, str) and quantity.isdigit():
+    if isinstance(quantity, str) and quantity.strip().isdecimal():
         quantity = int(quantity)
+    if not isinstance(quantity, int) or isinstance(quantity, bool):
+        quantity = None
+    note = body.get("pickup_note")
     runner_wanted = body.get("runner_wanted") is True
     runner = registry.runner_for_seller(seller) if runner_wanted else None
     try:
         record = orders.answer(seller_code=seller, code=str(body.get("order_code") or ""), status=status,
-                               quantity=quantity if isinstance(quantity, int) else None,
-                               runner_wanted=runner_wanted, pickup_note=body.get("pickup_note"), runner=runner)
+                               quantity=quantity, runner_wanted=runner_wanted,
+                               pickup_note=note if isinstance(note, str) else None, runner=runner)
     except orders.OrderError as exc:
-        raise ToolError(409 if exc.reason == "already_answered" else 400 if exc.reason != "not_found" else 404,
-                        exc.reason) from None
+        if exc.reason == "already_answered":
+            raise ToolError(409, "already_answered: her first answer stands and this one was not recorded",
+                            **_first_answer(exc.record)) from None
+        raise ToolError(404 if exc.reason == "not_found" else 400, exc.reason) from None
     if status == "declined":
         say_ar, say_en = "تمام، نبلغ المشتري بلطف.", "All right, we will tell the buyer politely."
     elif record.get("runner"):
@@ -385,4 +427,4 @@ SAFE_ERROR = re.compile(r"[^\w\s:,.()'-]")
 
 
 def error_body(tool: str, exc: ToolError) -> dict:
-    return {"tool": tool, "ok": False, "error": SAFE_ERROR.sub("", exc.error)[:200]}
+    return {"tool": tool, "ok": False, "error": SAFE_ERROR.sub("", exc.error)[:200], **exc.facts}

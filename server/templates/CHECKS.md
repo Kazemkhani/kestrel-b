@@ -8,4 +8,5 @@
 | -------- | ----------------- | ---- | ------- |
 | order_ar.txt | not yet checked | | |
 | order_ar_nocode.txt (used only if no order code can be made) | not yet checked | | |
+| server/agent_tools.py, `_first_answer` (spoken when she gives a second, different answer to one request) | not yet checked | | |
 | web/shop/i18n/ar.json | not yet checked | | |

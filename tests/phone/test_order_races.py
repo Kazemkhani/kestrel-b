@@ -86,7 +86,7 @@ def test_a_store_that_is_down_spends_nothing(phone, monkeypatch):
     def down(*_):
         raise private_store.StoreUnavailable("down")
 
-    monkeypatch.setattr(private_store, "put", down)
+    monkeypatch.setattr(private_store, "write", down)
     _, r = place_request(phone)
     assert r.status_code == 503
     assert ratelimit._order_seller.hits("S-91") == 0
@@ -95,8 +95,8 @@ def test_a_store_that_is_down_spends_nothing(phone, monkeypatch):
 def test_only_one_of_two_answers_given_together_counts(phone, monkeypatch):
     publish_call_shop(phone)
     code, _ = place_request(phone)
-    real = private_store.get
-    monkeypatch.setattr(private_store, "get", lambda n: (real(n), time.sleep(0.02))[0])
+    real = private_store.read
+    monkeypatch.setattr(private_store, "read", lambda n: (real(n), time.sleep(0.02))[0])
 
     def say(i):
         try:

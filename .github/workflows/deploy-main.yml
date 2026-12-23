@@ -48,6 +48,8 @@ jobs:
 
       - name: Deploy
         working-directory: repo
+        env:
+          MIN_INSTANCES: "1" # keep one instance warm: a deploy must never undo the demo-day setting
         run: bash scripts/deploy.sh
 
       - name: Deploy logs
