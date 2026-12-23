@@ -1,5 +1,5 @@
-"""The digital twin (server/twin.py): one order seen from her basic phone and her customer's smartphone, on the
-home page (under the hero, above the story) and at /twin, in English and Arabic."""
+"""The digital twin (server/twin.py): one order seen from her basic phone and her customer's smartphone, on its
+own page, /twin (it left the home page on 23 Dec 2026), in English and Arabic."""
 
 import re
 from pathlib import Path
@@ -101,11 +101,11 @@ def test_english_and_arabic_have_the_same_words():
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_home_page_shows_the_twin_under_the_hero_above_the_story(client, lang):
-    r = client.get(f"/?lang={lang}")
-    hero, tw, story = (r.text.index(m) for m in ('data-test="ch-hero"', 'data-test="twin"', 'data-test="ch-pain"'))
-    assert hero < tw < story
-    assert r.text.count('data-test="twin"') == 1
+def test_the_twin_left_the_home_page_and_keeps_its_own_address(client, lang):
+    """23 Dec 2026: the home page plays the call itself; /twin stays, with no link from home."""
+    text = client.get(f"/?lang={lang}").text
+    assert 'data-test="twin"' not in text and "/twin" not in text
+    assert client.get(f"/twin?lang={lang}").text.count('data-test="twin"') == 1
 
 
 def test_the_twin_names_no_real_person_and_shows_no_stand_in_words(client):
