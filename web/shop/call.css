@@ -1,0 +1,233 @@
+/* The call. Night while she has not said yes; day the moment she does. Everything hangs on one thread. */
+.cs{position:relative;overflow:hidden;width:100%;height:100%;background:var(--palm);color:var(--paper);font-family:var(--f);--tag:var(--sand-light);--tag-ink:var(--palm)}
+.cs [lang=ar]{font-family:var(--f);line-height:1.4}
+.cs .canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.cs .photo{position:absolute;inset:0 0 auto 0;overflow:hidden;background:#c79a6b}
+.cs .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;visibility:hidden}
+.cs .photo img.rest{visibility:visible}
+.cs[data-phase=ring] .photo img.up{animation:pose 2.6s steps(1) infinite}
+.cs[data-phase=ring] .photo img.tilt{animation:pose2 2.6s steps(1) infinite}
+.cs[data-phase=ring] .photo img.glow{animation:glow 2.6s steps(1) infinite}
+@keyframes pose{0%,6%,13%,19%,26%,100%{visibility:hidden}3%,16%,29%{visibility:visible}32%{visibility:hidden}}
+@keyframes pose2{0%,3%,10%,16%,23%,29%,36%,100%{visibility:hidden}6.5%,19.5%,32.5%{visibility:visible}}
+@keyframes glow{0%{visibility:hidden}37%,92%{visibility:visible}93%,100%{visibility:hidden}}
+.cs .fieldn{position:absolute;inset-inline:0;bottom:0;background:var(--palm);transition:top .75s var(--ease-in-out)}
+.cs .fieldn::before,.cs .fieldn::after{content:"";position:absolute;inset-inline:0;top:9px;border-top:3px dashed var(--sand-light);opacity:.75}
+.cs .fieldn::after{display:none}
+.cs .day{position:absolute;inset:0;background:var(--sand-light);clip-path:circle(0 at var(--hx,50%) var(--hy,50%));transition:clip-path .95s cubic-bezier(.5,0,.2,1)}
+.cs.is-day .day{clip-path:circle(150% at var(--hx,50%) var(--hy,50%))}
+.cs.is-day{--tag:var(--palm);--tag-ink:var(--paper)}
+.cs svg.th{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;opacity:0;transition:opacity .5s .35s}
+.cs.is-on svg.th{opacity:1}
+.cs .t-over{fill:none;stroke:var(--sand-light);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;transition:stroke .5s}
+.cs .t-under{fill:none;stroke:var(--sand);stroke-width:5;stroke-linecap:round;transition:stroke .5s}
+.cs .t-string{fill:none;stroke:var(--sand-light);stroke-width:3.5;stroke-linecap:round;transition:stroke .5s}
+.cs .t-knot{fill:var(--sand-light);transition:fill .5s}
+.cs.is-day .t-over,.cs.is-day .t-string{stroke:var(--sand-ink)}
+.cs.is-day .t-under{stroke:var(--palm)}
+.cs.is-day .t-knot{fill:var(--sand-ink)}
+.cs.is-day .dt{stroke:var(--sand-ink)}.cs.is-day .dk{fill:var(--sand-ink)}
+.cs .her,.cs .sil{position:absolute;opacity:0;transition:opacity .5s .3s,transform .6s .2s var(--ease-out)}
+.cs.is-on .her,.cs.is-on .sil{opacity:1}
+.cs .her{--ring:var(--sand-light)}
+.cs.is-day .her{--ring:var(--palm)}
+.cs .sil svg{display:block;width:100%;height:auto;overflow:visible}
+.cs .clock{position:absolute;font-weight:600;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .4s}
+.cs.is-on .clock,.cs[data-phase=ring] .clock{opacity:1}
+.cs.is-day,.cs.is-day .clock{color:var(--palm)}
+
+.cs .say{position:absolute;transition:opacity .3s}
+.cs .line{display:flex;justify-content:space-between;align-items:flex-start;font-weight:700}
+.cs .line>*{flex:1 1 0}
+.cs .line [lang=ar]{text-align:right}
+.cs .phrase{font-weight:600;text-align:center;direction:rtl;text-wrap:balance}
+.cs .phrase span{opacity:.32;transition:opacity .28s}
+.cs .phrase span.on{opacity:1}
+.cs .phrase .pr{color:var(--sand-light);position:relative;display:inline-block;opacity:1}
+.cs .phrase .pr>span{color:var(--sand-light)}
+/* the running stitch goes in under the words for the price */
+.cs .phrase .pr::after{content:"";position:absolute;inset-inline:0;bottom:.12em;border-top:.075em dashed var(--sand-light);clip-path:inset(-2px 0 -2px 100%)}
+.cs .phrase .pr.mark::after{clip-path:inset(-2px 0);transition:clip-path .4s steps(6)}
+.cs .sub{position:absolute;display:flex;justify-content:space-between;gap:40px;font-family:var(--f);font-weight:500;color:var(--night-soft)}
+.cs .sub [lang=ar]{font-family:var(--f);text-align:right;line-height:1.5}
+.cs.is-day .sub{color:var(--palm)}
+.cs .note{position:absolute;font:500 28px/1.3 var(--f);color:var(--night-soft)}
+.cs .note bdi{font-family:var(--f)}
+.cs.is-day .note{color:var(--palm)}
+.cs .net{position:absolute;display:none;font:600 32px/1.3 var(--f);color:var(--sand-light);gap:22px;align-items:center}
+.cs.is-day .net{color:var(--palm)}
+.cs.is-slow .net{display:flex}
+.cs .net i{width:12px;height:18px;border-radius:50%;background:currentColor;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+/* a product: a parcel tag on its own string */
+.cs .tags{list-style:none;margin:0;padding:0}
+.cs .tag{position:absolute;background:var(--tag);color:var(--tag-ink);opacity:0;transition:background .5s,color .5s,opacity .12s}
+.cs .tag.on{opacity:1}
+.cs .tag .nm{font-weight:700;line-height:1.15;display:block}
+.cs .tag .nm[lang=ml],.cs .tag .nm[lang=hi]{line-height:1.35}
+.cs .tag .nm[lang=ar],.cs .tag .nm[lang=ur]{line-height:1.35}
+.cs .tag .amt{font-weight:700;line-height:1;display:flex;align-items:baseline;gap:.12em;opacity:0;transform:scale(1.5);transition:none}
+.cs .tag.priced .amt{opacity:1;transform:none;transition:opacity .1s,transform .28s steps(3)}
+.cs .tag .q{display:block;font-weight:500;visibility:hidden}
+.cs .tag.said .q{visibility:visible}
+.cs .flyer{position:absolute;z-index:6;color:var(--sand-light);font-weight:600;white-space:nowrap;transform-origin:0 0;pointer-events:none}
+.cs .phrase .pr.gone>span{opacity:.22}
+.cs .tag .en{display:block;font-weight:500;line-height:1.2}
+.cs .tag .none span{display:block}
+.cs .tag .none [lang=en]{font-weight:500}
+.cs .tag .q b{font-weight:600;text-decoration:underline;text-decoration-thickness:.1em;text-underline-offset:.32em;text-decoration-color:var(--sand)}
+.cs .tag .none{font-weight:600;display:none;line-height:1.25}
+.cs .tag.noprice .none{display:block}
+.cs .tag.noprice .amt{display:none}
+.cs .sticker{position:absolute;opacity:0;transform:translateY(-60px) rotate(-7deg);transition:opacity .15s,transform .5s steps(6)}
+.cs.has-sticker .sticker{opacity:1;transform:rotate(-3deg)}
+.cs .sticker svg.felt{display:block;width:100%;height:auto;overflow:visible}
+.cs .lgs{position:absolute;display:flex;list-style:none;margin:0;padding:0;opacity:0;visibility:hidden;transition:opacity .4s}
+.cs.is-open .lgs{opacity:1;visibility:visible}
+.cs .lgs button{background:none;border:0;padding:0 6px;color:inherit;font:600 1em/1.3 var(--f);min-height:44px;min-width:46px;opacity:.88;white-space:nowrap}
+.cs .lgs button[aria-pressed=true]{opacity:1;text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:10px}
+.cs .lgs button:focus-visible{outline-color:currentColor}
+.cs .go{display:none}
+
+/* the hall: a 1920 x 1080 sheet scaled to the screen */
+.cs.wide .canvas{width:1920px;height:1080px}
+.cs.wide .photo{height:770px;left:-1000px;right:-1000px}
+.cs.wide .photo img{left:1000px;width:1920px;object-position:50% 62%}
+.cs.wide .fieldn{left:-1000px;right:-1000px;bottom:-1000px;top:740px}
+.cs.wide.is-on .fieldn{top:-1000px}
+.cs.wide .day{inset:-600px -1000px}
+.cs .her,.cs .sil{transition:opacity .5s .3s,left .8s var(--ease-in-out),top .8s var(--ease-in-out),width .8s var(--ease-in-out),height .8s var(--ease-in-out),right .8s var(--ease-in-out)}
+.cs.wide .her{left:1612px;top:262px;width:220px;height:220px}
+.cs.wide .her::after{inset:-12px;border-width:4px}
+.cs.wide .sil{left:84px;top:296px;width:180px}
+.cs.wide .clock{left:1612px;width:220px;text-align:center;top:506px;font-size:40px}
+.cs.wide[data-phase=ring] .clock{top:978px;left:850px}
+.cs.wide .say{left:96px;right:96px;top:806px}
+.cs.wide .line{font-size:66px;line-height:1.1;gap:80px}
+.cs.wide .line [lang=ar]{line-height:1.3;font-size:68px;margin-top:-10px}
+.cs.wide.is-on .say{top:78px}
+.cs.wide.is-on .line{font-size:80px}
+.cs.wide.is-on .line [lang=ar]{font-size:84px}
+.cs.wide[data-phase=ended] .line,.cs.wide[data-phase=ended] .line [lang=ar]{font-size:58px}
+.cs.wide.is-heard .say{right:330px;left:200px}
+.cs.wide .phrase{font-size:80px;line-height:1.5}
+/* she is talking: nothing but her, and the line */
+.cs.wide.is-solo .her{left:1396px;top:352px;width:420px;height:420px}
+.cs.wide.is-solo .her::after{inset:-20px;border-width:6px}
+.cs.wide.is-solo .sil{left:96px;top:512px;width:260px}
+.cs.wide.is-solo .clock{left:1396px;width:420px;top:818px;font-size:56px}
+.cs.wide.is-solo .t-over{stroke-width:11}.cs.wide.is-solo .t-under{stroke-width:8}
+.cs.wide .sub{left:96px;right:96px;bottom:84px;font-size:38px;line-height:1.35}
+.cs.wide .sub>*{flex:0 1 auto}
+.cs.wide .note{left:96px;right:96px;bottom:32px;display:flex;justify-content:space-between}
+.cs.wide .net{left:0;right:0;justify-content:center;bottom:88px}
+.cs.is-slow .sub{visibility:hidden}
+.cs.wide.is-slow .note [lang=en],.cs.wide.is-slow .note bdi{max-width:none}
+.cs.wide .tag{width:292px;height:372px;top:532px;padding:54px 22px 0;clip-path:polygon(27% 0,73% 0,100% 12%,100% 100%,0 100%,0 12%)}
+.cs.wide .tag .hole{position:absolute;left:50%;top:18px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--palm);transition:background .5s}
+.cs.wide.is-day .tag .hole{background:var(--sand-light)}
+.cs.wide .tag .nm{font-size:48px;white-space:nowrap;line-height:1.3;text-align:right}
+.cs.wide .tag .en{font-size:32px;min-height:38px;text-align:left}
+.cs.wide .tag .amt{font-size:116px;margin-top:6px;letter-spacing:-.03em}
+.cs.wide .tag .amt small{font-size:36px;letter-spacing:0;font-weight:600}
+.cs.wide .tag .q{font-size:26px;margin-top:8px;white-space:nowrap;text-align:right}
+.cs.wide .tag .none{font-size:32px;margin-top:14px;line-height:1.2}.cs.wide .tag .none [lang=ar]{text-align:right;margin-bottom:8px;font-size:36px;line-height:1.3}
+.cs.wide .tag:not(.priced):not(.noprice) .amt{opacity:1;transform:none;height:116px;border-bottom:4px dashed var(--sand-ink)}
+.cs.wide .tag:not(.priced):not(.noprice) .amt>*{visibility:hidden}
+/* yes: the whole wall */
+.cs.is-yes .tag,.cs.is-yes .th{opacity:0!important;transition:opacity .15s!important}
+.cs.is-yes .sil,.cs.is-yes .clock{opacity:0!important}
+.cs.is-yes .line{flex-direction:column-reverse;align-items:center;text-align:center}
+.cs.is-yes .line [lang=ar],.cs.is-yes .line [lang=en]{text-align:center;width:100%;flex:none}
+.cs.wide.is-yes .say{top:20px;left:0;right:0}
+.cs.wide.is-yes .line{gap:0}
+.cs.wide.is-yes .line [lang=ar]{font-size:560px;line-height:1.32;margin-top:0;letter-spacing:-.02em}
+.cs.wide.is-yes .line [lang=en]{font-size:92px;line-height:1.1;padding-left:430px}
+.cs.wide.is-yes .her{left:692px;top:748px;width:150px;height:150px;transition:opacity .3s}
+/* open: the sticker, big enough to scan from the back of the hall */
+.cs.wide.has-sticker .sil,.cs.wide.no-sticker .sil,.cs.wide.is-open .clock{opacity:0}
+.cs.wide .sticker{left:74px;top:44px;width:800px}
+.cs.wide .scan{position:absolute;left:64px;width:820px;top:868px;text-align:center;font-weight:700;font-size:56px;opacity:0;display:flex;justify-content:center;gap:40px}
+.cs.wide.has-sticker .scan{opacity:1}
+.cs.wide.has-sticker .her{opacity:0;transition:none}
+.cs.wide.has-sticker .say{left:930px;right:84px;top:66px}
+.cs.wide.has-sticker .line{flex-direction:column-reverse;gap:0;align-items:stretch}
+.cs.wide.has-sticker .line [lang=ar]{font-size:124px;line-height:1.3;margin-top:0}
+.cs.wide.has-sticker .line [lang=en]{font-size:70px;text-align:right}
+.cs.wide.has-sticker .tag{width:222px;height:388px;top:500px;padding:52px 14px 0}
+.cs.wide.has-sticker .tag .nm{font-size:40px;white-space:normal;height:106px;line-height:1.28;text-align:start;overflow-wrap:normal;hyphens:none}
+.cs.wide.has-sticker .tag .en,.cs.wide.has-sticker .tag .q{display:none}
+.cs.wide.has-sticker .tag .amt{display:block;font-size:112px;line-height:1.02;margin-top:4px}
+.cs.wide.has-sticker .tag .amt bdi{display:block}
+.cs.wide.has-sticker .tag .amt[dir=rtl] bdi{text-align:right}
+.cs.wide.has-sticker .tag .amt small{display:block;font-size:34px;line-height:1.25}
+.cs.wide.has-sticker .tag.noprice .amt{display:none}
+.cs.wide.has-sticker .tag .none{font-size:36px;margin-top:12px}
+.cs.wide .lgs{left:916px;right:64px;bottom:92px;font-size:33px;justify-content:space-between}
+.cs .start{display:none}
+.cs[data-phase=idle] .start,.cs[data-phase=fail] .start,.cs[data-phase=ended] .start{display:flex}
+.cs.wide .start{position:absolute;left:770px;width:380px;bottom:24px;min-height:68px;font-size:32px}
+.cs.wide.no-sticker .lgs{left:310px;right:350px;bottom:80px}
+.cs.wide.is-open.has-sticker .sub{display:none}
+.cs .scan{opacity:0}
+
+/* a phone: the same thread, held upright */
+.cs.tall .canvas{width:100%;height:100%}
+.cs.tall .photo{height:52%}
+.cs.tall .fieldn{top:50%}
+.cs.tall.is-on .fieldn{top:-40px}
+.cs.tall .t-over{stroke-width:4.5}.cs.tall .t-under{stroke-width:3.2}.cs.tall .t-string{stroke-width:2.4}.cs.tall .t-knot{r:4px}
+.cs.tall .her{right:18px;top:20px;width:76px;height:76px}
+.cs.tall.is-solo .her{right:calc(50% - 82px);top:132px;width:164px;height:164px}
+.cs.tall.is-solo .sil{right:calc(50% - 48px);bottom:120px;width:96px}
+.cs.tall.is-solo .say{right:20px;top:18px;text-align:center}
+.cs.tall.is-solo .line [lang=ar]{text-align:center}
+.cs.tall.is-solo .sub{display:block;text-align:center;right:20px;bottom:56px}.cs.tall.is-solo .sub span{display:block;text-align:center}
+.cs.tall.is-solo .clock{left:20px;bottom:150px;font-size:24px}
+.cs.tall.is-solo .t-over{stroke-width:6}
+.cs.tall.is-yes .her{right:calc(50% - 48px);top:calc(50% + 70px);width:96px;height:96px}
+.cs.tall.is-yes .sil,.cs.tall.is-yes .clock{opacity:0}
+.cs.tall .scan{display:none}
+.cs.tall .sil{right:14px;bottom:64px;width:78px}
+.cs.tall .clock{left:20px;top:auto;bottom:64px;font-size:17px}
+.cs.tall[data-phase=ring] .clock{bottom:64px}
+.cs.tall .say{left:20px;right:20px;top:calc(50% + 34px)}
+.cs.tall .line{flex-direction:column;align-items:stretch;gap:14px;font-size:30px;line-height:1.14}
+.cs.tall .line [lang=ar]{width:100%;font-size:29px;line-height:1.4}
+.cs.tall.is-on .say{top:16px;right:116px;min-height:168px}
+.cs.tall.is-on .line{font-size:25px;gap:8px}
+.cs.tall.is-on .line [lang=ar]{font-size:24px}
+.cs.tall .phrase{font-size:26px;line-height:1.55;text-align:right;text-wrap:pretty}
+.cs.tall .sub{left:20px;right:20px;bottom:100px;flex-direction:column;gap:2px;font-size:16px;line-height:1.4}
+.cs.tall.is-on .sub{right:112px;bottom:96px}
+.cs.tall .start{position:absolute;left:20px;right:20px;bottom:64px}
+.cs.tall .note{left:20px;right:20px;bottom:14px;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.cs.tall .net{left:20px;bottom:36px;font-size:15px;flex-wrap:wrap;gap:2px 10px}
+.cs.tall .tag{left:20px;right:92px;min-height:92px;padding:12px 40px 12px 16px;clip-path:polygon(0 0,93% 0,100% 28%,100% 72%,93% 100%,0 100%);display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px}
+.cs.tall .tag .hole{position:absolute;right:12px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--palm)}
+.cs.tall.is-day .tag .hole{background:var(--sand-light)}
+.cs.tall .tag .nm{font-size:20px;grid-column:1;text-align:start;width:fit-content}
+.cs.tall .tag .en{font-size:15px;grid-column:1}.cs.tall.is-open .tag .en{display:none}
+.cs.tall .tag .q{white-space:nowrap;font-size:13px;grid-column:1;text-align:left;line-height:1.5}.cs.tall.is-open .tag .q{display:none}
+.cs.tall .tag .amt{font-size:42px;grid-column:2;grid-row:1/4;letter-spacing:-.02em}
+.cs.tall .tag .amt small{font-size:15px;letter-spacing:0;font-weight:600}
+.cs.tall .tag .none{font-size:14px;line-height:1.3;grid-column:2;grid-row:1/4;max-width:128px;text-align:right}
+.cs.tall .sticker{display:none}
+.cs.tall .lgs{left:14px;right:100px;bottom:122px;flex-wrap:wrap;column-gap:8px;font-size:16px}
+.cs.tall.is-open .sub{display:none}
+.cs.tall.is-open .go{display:flex;position:absolute;left:20px;right:112px;bottom:58px;background:var(--palm);color:var(--paper)}
+.cs.tall.is-open .clock{display:none}
+.cs.wide.no-sticker .lgs{display:none}
+.cs.tall.is-solo.is-on .say{right:20px;top:18px}.cs.tall.is-solo.is-on .sub{right:20px}
+.cs.tall.is-solo .sil{bottom:176px}.cs.tall.is-solo .clock{bottom:206px}.cs.tall.is-solo .sub{bottom:64px}
+.cs .her .ini{position:absolute;inset:0;display:none;place-items:center;font-weight:700;color:var(--palm);line-height:1;padding-bottom:.12em}
+.cs.no-face .her img{display:none}.cs.no-face .her .ini{display:grid}.cs.no-face .her{background:var(--sand)}
+.cs.wide .her .ini{font-size:130px}.cs.wide.is-solo .her .ini,.cs.wide.is-yes .her .ini{font-size:250px}.cs.wide.has-sticker .her .ini{font-size:90px}.cs.tall .her .ini{font-size:44px}.cs.tall.is-solo .her .ini,.cs.tall.is-yes .her .ini{font-size:96px}
+.cs.tall.is-slow .note{display:none}.cs.tall .net{right:20px;bottom:20px}
+.cs.tall.is-yes .say{left:0;right:0;top:calc(50% - 250px)}.cs.tall.is-yes .line{gap:172px;flex-direction:column-reverse}.cs.tall.is-yes .line [lang=ar]{font-size:min(50vw,210px);line-height:1.32}.cs.tall.is-yes .line [lang=en]{font-size:34px}
+.cs.tall .tag{padding-right:46px}.cs.tall .tag .amt{font-size:35px}
+@media (max-height:760px){.cs.tall .tag{min-height:78px;padding-block:8px}.cs.tall.is-on .say{min-height:140px}}
+@media (max-width:379px),(max-height:699px){.cs.tall .tag{right:84px;padding:6px 38px 6px 14px}.cs.tall .tag .nm{font-size:17px;white-space:nowrap}.cs.tall .tag .q{font-size:12.5px}.cs.tall .tag .amt{font-size:32px}.cs.tall .tag .amt small{font-size:13px}.cs.tall .tag .none{font-size:13px;max-width:112px}.cs.tall .sub{font-size:13.5px;bottom:92px}.cs.tall.is-on .say{min-height:0}}
+@media (max-height:699px){.cs.tall .phrase{font-size:22px;line-height:1.5}.cs.tall.is-open .tag .q{display:none}.cs.tall.is-solo .her{width:120px;height:120px;right:calc(50% - 60px);top:120px}}
+@media (prefers-reduced-motion:reduce){.cs[data-phase=ring] .photo img.glow{visibility:visible}}

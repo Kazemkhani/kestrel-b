@@ -1,0 +1,62 @@
+/* The new pages' shared base (from the final design, 23 Dec 2026); brand/brand.css is linked before it. One family, Rubik, for everything; Urdu alone uses Noto Sans Arabic, because Rubik lacks its
+   letters; Russian uses Noto Sans; Hindi, Malayalam and Chinese use the phone's own fonts. */
+@font-face{font-family:"Noto Sans";src:url("/shop/fonts/noto-sans-cyrillic.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0400-052F,U+2116}
+@font-face{font-family:"Noto Sans Arabic";src:url("/shop/fonts/noto-sans-arabic.woff2") format("woff2");font-weight:400 700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFC}
+:root{--f:"Rubik","Noto Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--stitch:2.5px dashed}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--palm);font:400 1.0625rem/1.45 var(--f);overflow-wrap:break-word}
+[lang=ar]{font-family:var(--f);line-height:1.6}
+[lang=ur]{font-family:"Noto Sans Arabic",system-ui,sans-serif;line-height:1.75}
+h1,h2,h3,.d{font-weight:700;line-height:1.12;margin:0;letter-spacing:-.01em;text-wrap:balance}
+html:is([lang=ar],[lang=ur],[lang=ml],[lang=hi]) :is(h1,h2,h3,.d){line-height:1.32;letter-spacing:0}
+p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+img{display:block;max-width:100%}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--palm);outline-offset:3px;border-radius:6px}
+.night :focus-visible,.night:focus-visible{outline-color:var(--sand-light)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.night{background:var(--palm);color:var(--paper)}
+
+/* header: the mark, and one language control */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:12px;padding:2px 16px;min-height:48px;background:var(--paper);position:relative;z-index:30}
+.top .mark{display:flex;align-items:center;min-height:44px}
+.mark-svg{width:106px;height:auto;display:block}
+.lang summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding-inline:12px 4px;font:600 1rem/1.2 var(--f);cursor:pointer}
+html[lang=ur] .lang summary{font-family:"Noto Sans Arabic"}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary svg{width:12px;height:8px;transition:transform var(--t-quick)}
+.lang[open] summary svg{transform:scaleY(-1)}
+.lang ul{position:absolute;inset-inline:0;top:100%;margin:0;padding:4px 16px 16px;list-style:none;background:var(--paper);display:grid;grid-template-columns:1fr 1fr;column-gap:20px;box-shadow:0 26px 30px -22px rgba(25,63,56,.5)}
+.lang li{border-top:2px dashed rgba(202,130,75,.45)}
+.lang li:nth-child(-n+2){border-top:0}
+.lang a{display:flex;align-items:center;min-height:50px;color:inherit;text-decoration:none;font-weight:500;font-size:1.125rem;line-height:1.3}
+.lang a[aria-current]{font-weight:700}
+.lang a[aria-current]::after{content:"";width:9px;height:14px;border-radius:50%;background:var(--sand);margin-inline-start:10px;transform:rotate(18deg)}
+
+/* the stitched edge between fields */
+.stitch,.stitch-top{position:relative}
+.stitch::after,.stitch-top::before{content:"";position:absolute;inset-inline:0;border-top:var(--stitch) var(--sand-ink);opacity:.8;pointer-events:none}
+.stitch::after{bottom:5px}.stitch-top::before{top:6px}
+
+/* her face: a felt disc with a stitched ring */
+.face{position:relative;display:block;border-radius:50%;background:var(--sand);flex:none}
+.face img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.face::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px dashed var(--ring,var(--sand-ink));pointer-events:none}
+.playdot{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--palm);color:var(--paper)}
+.playdot svg{width:20px;height:20px}
+.i-pause{display:none}
+[aria-pressed=true] .i-pause{display:block}
+[aria-pressed=true] .i-play{display:none}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;padding:10px 22px;border:0;border-radius:var(--r-control);background:var(--accent);color:var(--on-accent);font-weight:700;font-size:1.1875rem;line-height:1.25;text-decoration:none;text-align:center;transition:transform var(--t-tap)}
+.btn:active{transform:scale(var(--press))}
+.btn.sand{background:var(--sand-light);color:var(--palm)}
+.arrow{width:22px;height:13px;flex:none}
+[dir=rtl] .arrow{transform:scaleX(-1)}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:1.0625rem;line-height:1.3;color:inherit;text-decoration:underline;text-decoration-color:var(--sand);text-decoration-thickness:2.5px;text-underline-offset:6px}
+.foot{padding:18px 16px 24px;font-size:.9375rem;color:var(--soft)}
+.foot.night{color:var(--night-soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
