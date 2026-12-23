@@ -19,7 +19,7 @@ def keys(monkeypatch):
 @S
 @given(st.integers(0, 99), st.sampled_from(call_token.PURPOSES), st.integers(0, 200), st.characters(codec="ascii"))
 def test_any_changed_character_breaks_a_call_token(n, purpose, at, ch):
-    good = call_token.mint(f"S-{n:02d}", purpose)
+    good = call_token.mint(f"S-{n:02d}", purpose, opening="0123456789abcdef" * 2 if purpose == "stage" else "")
     at %= len(good)
     bad = good[:at] + ch + good[at + 1:]
     if bad == good:

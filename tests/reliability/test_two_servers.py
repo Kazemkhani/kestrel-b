@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from server import calls, catalogue, cloud, order, orders, private_store
+from server import calls, catalogue, cloud, order, orders, private_store, stage
 from tests.phone.conftest import CALL, HEADERS, place_request, publish_call_shop, shop_call, tok
 from tests.reliability.conftest import PRIVATE
 
@@ -149,6 +149,35 @@ def test_two_buyers_who_get_one_code_at_the_same_moment_keep_their_own_numbers(o
     assert world.json(PRIVATE, f"buyers/{second}.json")["name"] == "A Stranger"
     mine = re.search(r"/o/([^?]+)", r.headers["location"]).group(1)
     assert world.json(PRIVATE, f"buyers/{mine}.json")["name"] == "Test Buyer"
+
+
+def test_closing_the_hall_screen_is_never_undone_by_an_event_in_flight(online):
+    """The other process closes with a storage client of its own, between this one's read and its write."""
+    phone, world = online()
+    stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    closed = []
+
+    def close(name):
+        env = dict(os.environ, PYTHONPATH=str(ROOT))
+        closed.append(subprocess.run([sys.executable, "-m", "server.stage", "close", "--seller", "S-91"], cwd=ROOT, env=env,
+                                     capture_output=True, text=True, timeout=60).stdout)
+
+    wait, stage.HOOK_SECONDS = stage.HOOK_SECONDS, 60  # the event itself, not the short wait her call gives it
+    try:
+        meanwhile(world, "stage/", close)
+        publish_call_shop(phone)
+    finally:
+        stage.HOOK_SECONDS = wait
+    assert closed and closed[0].startswith("STAGE CLOSED") and world.names(PRIVATE, "stage/") == []
+
+
+def test_two_servers_events_are_both_kept(online):
+    _, world = online()
+    stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    other = {"seq": 102, "type": "heard", "at": stage._now().isoformat(), "words_ar": "", "products": []}
+    meanwhile(world, "stage/", edit(world, events=[other]))
+    stage.note("S-91", "ask_again")
+    assert [(e["seq"], e["type"]) for e in world.json(PRIVATE, "stage/S-91.json")["events"]] == [(102, "heard"), (103, "ask_again")]
 
 
 def test_a_newer_draft_is_not_deleted_with_the_one_that_was_published(online, monkeypatch):

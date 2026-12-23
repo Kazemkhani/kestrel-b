@@ -8,10 +8,12 @@
 
 `open` is the only way in. It needs --she-agreed (her words will be on a wall), writes stage/<seller>.json to the
 private store, and prints one address, /stage#<token>. The token is call_token's own (purpose "stage", 3 hours): it
-reads this feed and nothing else, and no other token reads the feed. It sits after the #, so a browser never sends
+reads this feed and nothing else, and no other token reads the feed. It holds a random id made for this one opening;
+the file keeps only the id's hash, so `close`, or another `open`, ends every earlier key. It sits after the #, so a browser never sends
 it in an address; the page sends it in the X-Silah-Stage header. Never log that header.
 
-With no open stage every hook here does nothing. A hook never raises, and holds her call for HOOK_SECONDS at most:
+With no open stage every hook here does nothing. `close` runs in another process, so an event is stored only over the
+version of the file that was read, and only in the opening it happened in: her words never come back after a close. A hook never raises, and holds her call for HOOK_SECONDS at most:
 the screen must never cost her the call.
 
 GET /api/stage?after=<seq> answers {"now", "events": [{"seq", "type", "at", ...}], "qr"?}. Types, in order:
@@ -27,9 +29,12 @@ Whether she has picked up is not known here (the ElevenLabs key never goes to th
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -57,9 +62,17 @@ def _name(seller: str) -> str:
 
 # ---------- the feed ----------
 
+def _hash(opening: str) -> str:
+    return hashlib.sha256(opening.encode()).hexdigest()
+
+
+def _is_open(rec: dict | None) -> bool:
+    return bool(rec) and datetime.fromisoformat(rec["expires_at"]) > _now()
+
+
 def _open(seller: str) -> dict | None:
     rec = private_store.get(_name(seller))
-    return rec if rec and datetime.fromisoformat(rec["expires_at"]) > _now() else None
+    return rec if _is_open(rec) else None
 
 
 def _calls_since(seller: str, opened_at: str) -> list[str]:
@@ -70,15 +83,24 @@ def _calls_since(seller: str, opened_at: str) -> list[str]:
 def _keep(seller: str, kind: str, at: str, facts) -> None:
     try:
         with _lock:
-            rec = _open(seller)
-            if rec is None:
+            seen = _open(seller)
+            if seen is None or at < seen["opened_exactly"]:  # it happened before this opening: it belongs to none
                 return
-            call = max(1, len(_calls_since(seller, rec["opened_at"])))
-            place = sum(1 for e in rec["events"] if e["seq"] // PER_CALL == call) + 2  # 1 is call_placed
-            if place >= PER_CALL:
-                return
-            rec["events"].append({"seq": call * PER_CALL + place, "type": kind, "at": at, **facts()})
-            private_store.put(_name(seller), rec)
+            call, said = max(1, len(_calls_since(seller, seen["opened_at"]))), facts()
+
+            def add(rec: dict | None) -> dict | None:
+                """The file as it is stored now, with this event. Closed, or opened again, since it was read: nothing."""
+                if not _is_open(rec) or rec["opening"] != seen["opening"]:
+                    return None
+                mine = [e for e in rec["events"] if e["seq"] // PER_CALL == call]
+                if len(mine) + 2 >= PER_CALL:  # 1 is call_placed
+                    return None
+                if kind == "published" and mine and mine[-1]["type"] == kind:  # the same publish sent again
+                    return None
+                rec["events"].append({"seq": call * PER_CALL + len(mine) + 2, "type": kind, "at": at, **said})
+                return rec
+
+            private_store.update(_name(seller), add)
     except Exception as exc:  # noqa: BLE001 - her call goes on whatever happens to the screen
         print(f"stage event not kept: {type(exc).__name__}", file=sys.stderr)
 
@@ -129,11 +151,11 @@ def draft(seller: str, made: dict) -> None:
 def snapshot(token: str | None, after: int) -> dict | None:
     """What the screen has not seen yet; None when the token or the stage is not valid (the route answers 404)."""
     try:
-        seller = call_token.verify(token, ("stage",))
+        seller, opening = call_token.read(token, ("stage",))
     except call_token.BadToken:
         return None
     rec = _open(seller)
-    if rec is None or registry.status_for(seller) != "open":
+    if rec is None or not hmac.compare_digest(_hash(opening), rec["opening"]) or registry.status_for(seller) != "open":
         return None
     calls = _calls_since(seller, rec["opened_at"])
     events = list(rec["events"])
@@ -205,10 +227,13 @@ def open_stage(seller: str, name_ar: str, name_en: str) -> str:
     for name in (name_ar, name_en):
         if not name or len(name) > 30 or re.search(r"\d", name):
             raise ValueError("a short name she agreed to, with no digits")
-    token = call_token.mint(seller, "stage", ttl=HOURS * 3600)  # first: no key, no open stage
+    opening = secrets.token_hex(16)
+    token = call_token.mint(seller, "stage", ttl=HOURS * 3600, opening=opening)  # first: no key, no open stage
     now = _now()
     private_store.put(_name(seller), {"seller_code": seller, "name_ar": name_ar, "name_en": name_en, "events": [],
+                                      "opening": _hash(opening),
                                       "opened_at": now.replace(microsecond=0).isoformat(),
+                                      "opened_exactly": now.isoformat(),
                                       "expires_at": (now + timedelta(hours=HOURS)).isoformat()})
     return token
 

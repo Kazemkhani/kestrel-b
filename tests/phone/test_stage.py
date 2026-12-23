@@ -45,7 +45,8 @@ def test_no_phone_number_ever_leaves(phone):
 
 def test_only_a_stage_token_reads_it_and_it_opens_nothing_else(phone):
     token = stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
-    for bad in ("", "x", tok("S-91", "shop"), tok("S-91", "orders"), call_token.mint("S-92", "stage")):
+    for bad in ("", "x", tok("S-91", "shop"), tok("S-91", "orders"), call_token.mint("S-92", "stage", opening="a" * 32),
+                call_token.mint("S-91", "stage", opening="a" * 32)):
         assert read(phone, bad).status_code == 404
     r = phone.post("/api/agent/tools/create_draft_shop", json=shop_call(call_token=token), headers=HEADERS)
     assert r.status_code == 403
@@ -63,6 +64,54 @@ def test_closed_or_expired_is_not_found_and_her_words_are_deleted(phone, monkeyp
     assert private_store.names("stage") == []
 
 
+def test_a_key_ends_with_its_own_opening(phone):
+    """Until 23 Dec 2026 a key belonged to the seller: closed and opened again, the old one worked for three hours."""
+    old = stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    stage.main(["close", "--seller", "S-91"])
+    new = stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    assert read(phone, old).status_code == 404 and read(phone, new).status_code == 200
+    newest = stage.open_stage("S-91", "أم سعيد", "Umm Saeed")  # opened again without a close
+    assert read(phone, new).status_code == 404 and read(phone, newest).status_code == 200
+    kept = str(private_store.get("stage/S-91.json"))
+    assert not any(part in kept for token in (old, new, newest) for part in token.split(".")[3:])  # only a hash is kept
+
+
+@pytest.mark.parametrize("opened_again", [False, True])
+def test_a_close_between_an_events_read_and_its_write_leaves_nothing(phone, monkeypatch, opened_again):
+    """`close` runs in another process, so no lock here can hold it off."""
+    stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    real = private_store.write
+
+    def write(name, record, version):
+        monkeypatch.setattr(private_store, "write", real)
+        stage.main(["close", "--seller", "S-91"])
+        if opened_again:
+            stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+        return real(name, record, version)
+
+    monkeypatch.setattr(private_store, "write", write)
+    assert publish_call_shop(phone)["ok"] is True  # and her call never notices
+    held = private_store.get("stage/S-91.json")
+    assert (held is None) if not opened_again else not any(e["type"] == "heard" for e in held["events"])
+
+
+def test_an_event_from_before_this_opening_is_dropped(phone):
+    before = stage._now().isoformat()
+    stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    stage._keep("S-91", "heard", before, lambda: {"words_ar": "x", "products": []})
+    assert private_store.get("stage/S-91.json")["events"] == []
+
+
+def test_the_same_publish_sent_twice_is_one_event(phone):
+    token = stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    body = shop_call()
+    sha = phone.post("/api/agent/tools/create_draft_shop", json=body, headers=HEADERS).json()["read_back_sha256"]
+    for _ in range(2):
+        assert phone.post("/api/agent/tools/publish_shop", headers=HEADERS, json={
+            "call_token": body["call_token"], "read_back_sha256": sha, "seller_said_yes": True}).status_code == 200
+    assert [e["type"] for e in read(phone, token).json()["events"]] == ["heard", "draft", "published"]
+
+
 def test_it_opens_only_with_her_agreement(phone, capsys):
     assert stage.main(["open", "--seller", "S-91"]) == 1
     assert private_store.names("stage") == []
@@ -75,14 +124,14 @@ def test_with_no_stage_open_nothing_is_kept(phone):
 
 def test_a_broken_screen_never_breaks_her_call(phone, monkeypatch):
     stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
-    real = private_store.put
+    real = private_store.write
 
-    def put(name, record):
+    def write(name, record, version):
         if name.startswith("stage/"):
             raise private_store.StoreUnavailable("test")
-        return real(name, record)
+        return real(name, record, version)
 
-    monkeypatch.setattr(private_store, "put", put)
+    monkeypatch.setattr(private_store, "write", write)
     assert publish_call_shop(phone)["ok"] is True
 
 
@@ -122,14 +171,14 @@ def test_when_no_shop_can_be_made_the_screen_says_silah_asks_again(phone):
 def test_a_slow_store_holds_her_call_for_two_seconds_at_most(phone, monkeypatch):
     stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
     monkeypatch.setattr(stage, "HOOK_SECONDS", 0.1)
-    real = private_store.put
+    real = private_store.write
 
-    def put(name, record):
+    def write(name, record, version):
         if name.startswith("stage/"):
             time.sleep(1.5)
-        return real(name, record)
+        return real(name, record, version)
 
-    monkeypatch.setattr(private_store, "put", put)
+    monkeypatch.setattr(private_store, "write", write)
     began = time.monotonic()
     stage.note("S-91", "ask_again")
     assert time.monotonic() - began < 1
