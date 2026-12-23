@@ -40,13 +40,26 @@ API = "https://api.elevenlabs.io/v1/convai/twilio/outbound-call"
 
 def stop(seller: str, now: datetime | None = None) -> None:
     """She asked not to be called again: no call is due and none can be placed, whatever the registry says."""
-    log = _log(seller)
-    log["stopped_at"] = log.get("stopped_at") or (now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()
-    private_store.put(f"calls/{seller}.json", log)
+    at = (now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()
+    _change(seller, lambda log: {**log, "stopped_at": log.get("stopped_at") or at})
+
+
+def _name(seller: str) -> str:
+    return f"calls/{seller}.json"
 
 
 def _log(seller: str) -> dict:
-    return private_store.get(f"calls/{seller}.json") or {"seller_code": seller, "calls": []}
+    return private_store.get(_name(seller)) or _empty(seller)
+
+
+def _empty(seller: str) -> dict:
+    return {"seller_code": seller, "calls": []}
+
+
+def _change(seller: str, change) -> None:
+    """Every change to her call log starts from the log as it is stored now, so a call noted by one process never
+    wipes out the "stop" another has just written."""
+    private_store.update(_name(seller), lambda log: change(log or _empty(seller)))
 
 
 def due(now: datetime | None = None) -> list[dict]:
@@ -71,8 +84,8 @@ def due(now: datetime | None = None) -> list[dict]:
         if now - newest <= NEW_REQUEST_WINDOW and (last is None or newest > last):
             reason = "new_request"
         else:
-            hhmm = registry.call_time_for(seller)
-            if hhmm and len(hhmm) == 5 and hhmm[2] == ":" and now.strftime("%H:%M") >= hhmm and not today:
+            hhmm = str(registry.call_time_for(seller) or "").zfill(5)  # "8:00" as a person writes it is 08:00
+            if len(hhmm) == 5 and hhmm[2] == ":" and now.strftime("%H:%M") >= hhmm and not today:
                 reason = "daily"
         if reason:
             out.append({"seller_code": seller, "reason": reason, "waiting": len(waiting)})
@@ -80,9 +93,8 @@ def due(now: datetime | None = None) -> list[dict]:
 
 
 def note_call(seller: str, now: datetime | None = None) -> None:
-    log = _log(seller)
-    log["calls"] = (log["calls"] + [(now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()])[-50:]
-    private_store.put(f"calls/{seller}.json", log)
+    at = (now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()
+    _change(seller, lambda log: {**log, "calls": (log["calls"] + [at])[-50:]})
 
 
 def request_body(seller: str, number: str, purpose: str = "orders") -> dict:
@@ -127,7 +139,11 @@ def place(seller: str, *, yes: bool, purpose: str = "orders") -> tuple[bool, str
         return False, f"CALL FAIL: {type(exc).__name__}"
     if r.get("success") is False:
         return False, "CALL FAIL: ElevenLabs refused the call"
-    note_call(seller)
+    try:
+        note_call(seller)
+    except private_store.StoreUnavailable as exc:  # the call is already on its way: never report it as not made
+        return True, (f"CALL OK seller={seller} conversation={r.get('conversation_id')}, but its time was NOT SAVED "
+                      f"({exc}): do not call her again now")
     return True, f"CALL OK seller={seller} conversation={r.get('conversation_id')}"
 
 
