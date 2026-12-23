@@ -372,3 +372,17 @@ def test_a_store_that_is_down_is_a_clean_503(phone, monkeypatch):
     monkeypatch.setattr(private_store, "read", down)
     r = read(phone, token)
     assert r.status_code == 503 and r.headers["cache-control"] == "no-store"
+
+
+def test_her_words_are_never_waited_for_and_no_other_event_for_long(phone, monkeypatch):
+    assert stage.HOOK_SECONDS <= 0.5  # it is spent on her call, after the translation's own limit
+    monkeypatch.setattr(stage, "HOOK_SECONDS", 5)
+    stage.open_stage("S-91", "أم سعيد", "Umm Saeed")
+    real = private_store.read
+    monkeypatch.setattr(private_store, "read", lambda name: (time.sleep(1.5), real(name))[1])
+    began = time.monotonic()
+    stage.heard("S-91", CALL["words_ar"], CALL["products"])
+    took = time.monotonic() - began
+    monkeypatch.setattr(private_store, "read", real)
+    stage._keeper.submit(lambda: None).result(timeout=10)
+    assert took < 1, took
