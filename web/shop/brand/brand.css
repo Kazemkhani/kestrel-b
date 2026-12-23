@@ -89,9 +89,17 @@
 }
 
 /* Urdu, on every page and wherever it sits inside another language: Rubik has no ٹ ڈ ڑ ے ہ ھ, so WebKit and Firefox
-   changed face in the middle of a word and its letters came apart. One face that has them all. */
+   changed face in the middle of a word and its letters came apart. One face has them all and comes first; Rubik follows for
+   figures and Latin letters only. */
+html[lang="ur"],
 [lang="ur"] {
-  --font-display: "Noto Sans Arabic", system-ui, sans-serif;
-  --font-body: "Noto Sans Arabic", system-ui, sans-serif;
-  font-family: "Noto Sans Arabic", system-ui, sans-serif;
+  --f: "Noto Sans Arabic", "Rubik", system-ui, sans-serif; /* base.css: its body reads --f, not the page's language */
+  --font-display: "Noto Sans Arabic", "Rubik", system-ui, sans-serif;
+  --font-body: "Noto Sans Arabic", "Rubik", system-ui, sans-serif;
+  font-family: "Noto Sans Arabic", "Rubik", system-ui, sans-serif;
+}
+
+/* Her Arabic on an Urdu page (نعم, the message she receives) keeps the display face. */
+[lang="ur"] [lang="ar"] {
+  --f: "Rubik", "Noto Sans Arabic", system-ui, sans-serif;
 }
