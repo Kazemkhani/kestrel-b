@@ -79,7 +79,22 @@ With reduced motion nothing moves: the pinned beats become three plain screens, 
 
 The libraries are GSAP 3.15.1 with ScrollTrigger, SplitText and DrawSVG (GreenSock's no-charge licence) and Rough Notation 0.5.1 (MIT), self-hosted (`web/shop/vendor/README.md`). Motion was removed on 10 Dec 2026 so there is one animation library. Lenis was not used: smooth-scroll libraries fight the phone's own scrolling on Android.
 
-## The story (home, `/`)
+## The home page since 23 December 2026 (this replaces the story below)
+
+Seven fields, about five phone screens, with no animation library. Files: `web/shop/home.html`, `home.css`, `home.js`, `server/home.py`, the words in `i18n/home.json`, and the hall screen's own `call.js`, `call.css` and `thread.js`.
+
+1. **The phone.** One button plays the sample voice note while her shop builds itself in place. "Rehearsal. Sample seller, machine voice." stays on the picture from first to last, and it ends at a button to her shop.
+2. **700,000+ visits**, then everyone drives home. The number carries its source.
+3. **One price tied to the words that made it**, and where the AI is.
+4. **The sticker.** 5. **The scan**, with seven ways into her shop. 6. **The leader's words**, with their real occasion. 7. **Free. No commission.**
+
+- **One setting says how far the call has got:** `CALL_STATE` in `server/home.py` changes the headline, the note, the label and the sellers page's first step together. It is `coming`. Set it to `today` only in the commit that adds "## First real call" to `docs/proof/PHONE-LIVE-TESTS.md`; a test holds the two together. Reading her an order by phone stays "in rehearsal" whatever it says.
+- **Type here is Rubik throughout** (`base.css`), text as well as headlines.
+- **Changed from the prototype on purpose:** on a laptop the cord goes round her sentence, not across it; the shop that opens on a laptop has its button too; if the voice note cannot load, the first screen comes back; the order read by phone is said to be in rehearsal.
+- **Gone from this page:** the film, the two phones (`/twin` keeps its own address), the three programme stamps, the five-festival season, the hotel and repeat-customer numbers.
+- **Not checked:** the Arabic, by a native speaker; the picture of Umm Hamad, by an Emirati woman.
+
+## The story (home, `/`), 10 to 22 December 2026
 
 | Chapter                | One line                                                                                                                                                                                   | Picture                                                              |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
