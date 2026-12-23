@@ -30,9 +30,5 @@ class Quote:
         return replace(self, cached=True)
 
 
-def not_available(carrier: str, source: str) -> Quote:
-    return Quote(carrier=carrier, status=NOT_AVAILABLE, source=source)
-
-
 def failed(carrier: str, source: str, status: str = ERROR) -> Quote:
     return Quote(carrier=carrier, status=status, source=source)

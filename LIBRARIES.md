@@ -27,14 +27,9 @@ Test tools (dev group): pytest 9.2.0 (MIT), playwright 1.65.3 (Apache-2.0, with 
 | ---- | ------------------ | -------- |
 | The Saqi phone line (ElevenLabs agent as code, Twilio outbound call, voices for 8 kHz phone audio) | Team Visionary's own Track 1 repository, `Kazemkhani/kestrel-a`, folder `phone/` (written during this hackathon) | The Silah seller line (`m3/elevenlabs/silah-seller-line/`, `m3/tools/agentctl.py`) copies its agent shape, models, voices and call limits; `server/calls.py` places an outbound call the way `phone/call.py` does |
 
-## Browser code (in `web/shop/vendor/`, with its licence beside it)
+## Browser code
 
-| Library | Version | Licence | What Silah uses it for |
-| ------- | ------- | ------- | ---------------------- |
-| GSAP (npm `gsap`, gsap.com), with ScrollTrigger, SplitText and DrawSVGPlugin | 3.15.1 | GreenSock standard "no charge" licence, https://gsap.com/standard-license (`LICENSE-gsap.md`): free for any use including commercial; not an OSI open-source licence | The art direction (`web/shop/art.js`): the thread drawn across each chapter (DrawSVG), the leader's words revealed one by one as you scroll (SplitText, ScrollTrigger), titles and step numbers falling in held steps; and the pinned pain beats (`web/shop/story.js`, ScrollTrigger). `web/shop/vendor/gsap-3.15.1.js`, the four `dist/*.min.js` files joined, each header kept: 130 KB, 50 KB gzipped. Every page reads fully without it. |
-| Rough Notation (npm `rough-notation`, roughnotation.com) | 0.5.1 | MIT (`LICENSE-rough-notation.md`) | Hand-drawn marks: the underline under the leader's key phrase, the circle round the seller's spoken price and the line under the price the shop shows. `web/shop/vendor/rough-notation-0.5.1.js`: 11 KB, 4 KB gzipped. |
-
-All self-hosted in `web/shop/vendor/`, nothing from a CDN at runtime; the recipe and checksums are in `web/shop/vendor/README.md`. Motion 14.14.0 (MIT), used before 10 Dec 2026, was removed so the pages carry one animation library. Not used: Lottie (no drawn animation yet earns its weight) and Lenis (smooth-scroll libraries fight the phone's own scrolling on Android).
+None that is not our own. GSAP and Rough Notation, used by the home page of 10 to 22 December 2026, left the repository on 23 December with the page that used them.
 
 Check tools, not shipped: Lighthouse (Apache-2.0, through `npx lighthouse`) for the mobile performance and accessibility scores; ffmpeg (LGPL) to turn the scroll-through recording into MP4; fontTools and uharfbuzz (MIT) once, to shape the mark's words into paths.
 
@@ -42,15 +37,15 @@ Check tools, not shipped: Lighthouse (Apache-2.0, through `npx lighthouse`) for 
 
 | Font                                                    | Licence                                                | Use                          |
 | ------------------------------------------------------- | ------------------------------------------------------ | ---------------------------- |
-| Noto Sans (Latin and Cyrillic subsets, variable weight) | SIL Open Font License 1.1 (`OFL-noto-sans.txt`)        | Every Latin and Russian line |
-| Noto Sans Arabic (variable weight)                      | SIL Open Font License 1.1 (`OFL-noto-sans-arabic.txt`) | Every Arabic and Urdu line   |
-| Rubik (Latin and Arabic subsets, variable weight)       | SIL Open Font License 1.1 (`OFL-rubik.txt`)            | Headlines, the big numbers, buttons, prices (the display face; why in `docs/DESIGN.md`) |
+| Noto Sans (Latin and Cyrillic subsets, variable weight) | SIL Open Font License 1.1 (`OFL-noto-sans.txt`)        | Russian, and Latin body text on those same pages |
+| Noto Sans Arabic (variable weight)                      | SIL Open Font License 1.1 (`OFL-noto-sans-arabic.txt`) | Every Urdu line, and Arabic body text on the sellers, `/twin`, Runner and notice pages |
+| Rubik (Latin and Arabic subsets, variable weight)       | SIL Open Font License 1.1 (`OFL-rubik.txt`)            | Everything on the home, shop, order and hall pages; headlines, buttons and prices elsewhere (why in `docs/DESIGN.md`) |
 
 Hindi, Malayalam and Chinese are drawn by the phone's own font.
 
 ## Pictures (in `web/shop/art/`, the team's own, made with AI)
 
-Stills from Team Visionary's own claymation-style film for Silah (December 2026), cropped and saved as WebP at 640 and 1200 pixels wide: the festival at night, Umm Hamad at her stall, Sara scanning at home, Umm Hamad at home, the lantern thread, the stall and its thread, the box with its green sticker; eight frames of the car leaving, from the film's own take, as one strip; and the sticker itself (`sticker-360.webp`), rendered from `field-kit/STICKER/sticker_v3.py` (the felt-green design, drawn from `web/shop/brand/mark.svg`). The phone on the table in four poses (`phone-rest`, `phone-up`, `phone-tilt`, `phone-glow`) is from the same film. Two things were changed in the stills by code on 23 December 2026: in `umm-hamad-shop-*` and `umm-hamad-face-*` the band of hair under her shayla is covered with the shayla's own cloth, copied from the same picture, and in `phone-glow-*` the unfinished green screen became a lit screen with the Silah mark. No Emirati woman has approved her picture yet. Each is described as a still from our clay film, never as a real person. The Silah mark is `web/shop/brand/mark.svg`, drawn from the sticker's code, its words shaped from Noto Sans Arabic and Noto Sans into paths.
+Stills from Team Visionary's own claymation-style film for Silah (December 2026), cropped and saved as WebP at 640 and 1200 pixels wide: Umm Hamad at her shop, Sara scanning at home, the box with its green sticker; eight frames of the car leaving, from the film's own take, as one strip; and the sticker itself (`sticker-360.webp`), rendered from `field-kit/STICKER/sticker_v3.py` (the felt-green design, drawn from `web/shop/brand/mark.svg`). The phone on the table in four poses (`phone-rest`, `phone-up`, `phone-tilt`, `phone-glow`) is from the same film. Two things were changed in the stills by code on 23 December 2026: in `umm-hamad-shop-*` and `umm-hamad-face-*` the band of hair under her shayla is covered with the shayla's own cloth, copied from the same picture, and in `phone-glow-*` the unfinished green screen became a lit screen with the Silah mark. No Emirati woman has approved her picture yet. Each is described as a still from our clay film, never as a real person. The Silah mark is `web/shop/brand/mark.svg`, drawn from the sticker's code, its words shaped from Noto Sans Arabic and Noto Sans into paths.
 
 ## AI tools
 

@@ -125,13 +125,6 @@ def message_items_ar(market: str, items: list[tuple[dict, int]], code: str | Non
     return text.format(market=market, lines="\n".join(lines), total=amount(total or 0), code=code)
 
 
-def gloss_en(market: str, product: str, unit: str, code: str | None) -> str:
-    """English gloss for judges. Never sent."""
-    if code is None:
-        return _fill("order_en_gloss_nocode.txt", market=market, product=product, unit=unit)
-    return _fill("order_en_gloss.txt", market=market, product=product, unit=unit, code=code)
-
-
 def wa_link(digits: str, text: str) -> str:
     """Her WhatsApp with the message ready. No digits: WhatsApp asks who to send it to (the sample shop)."""
     return f"https://wa.me/{digits}?text={quote(text, safe='')}"

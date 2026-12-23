@@ -53,7 +53,6 @@ NEW_VISITOR_HOURLY = 20  # per seller and network: waiting requests in an hour f
 ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}\Z", re.ASCII)
 SELLER_CODE = re.compile(r"^S-\d\d\Z", re.ASCII)
 RUNNER_CODE = re.compile(r"^R-\d\d\Z", re.ASCII)
-STATUSES = ("waiting", "accepted", "changed", "declined")
 ANSWERS = ("accepted", "changed", "declined")
 TOWNS = ("liwa", "madinat_zayed", "ghayathi", "ruwais", "mirfa", "sila", "abu_dhabi", "elsewhere")
 PHONE = re.compile(r"^\+?[0-9]{8,15}\Z")
@@ -429,9 +428,6 @@ def _answer(*, seller_code: str, code: str, status: str, quantity: int | None = 
         return record
 
     return private_store.update(_order_name(code), decide)
-
-
-RUNNER_STEPS = ("picked_up", "handed_over")
 
 
 def runner_step(*, runner: str, code: str, step: str) -> dict:

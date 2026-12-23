@@ -272,7 +272,6 @@ def render_sellers(fixture: bool, lang: str | None = None) -> str:
         "lang": lang,
         "dir": "rtl" if lang == "ar" else "ltr",
         "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
-        "band": shop.band(fixture),
         "header": header(lang, w),
         "steps": steps,
         "terms": terms,

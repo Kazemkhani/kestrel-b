@@ -57,16 +57,16 @@ def test_a_product_not_in_her_words_is_dropped(phone):
 def test_her_raw_words_reach_no_public_page_or_file(phone):
     """She says yes to the read-back alone. What else stood in the agent's quotes for a price was never read to her."""
     said = "بخمسة وثلاثين درهم بس لبنت أختي أرخص"
-    call = {"words_ar": f"اسم الدكان تمور الواحة. أبيع خلاص الكيلو {said} رقمي 0 5 0 1 2 3 4 5 6 7.", "contact": "silah_call",
+    call = {"words_ar": f"اسم الدكان تمور الواحة. أبيع خلاص الكيلو {said} رقمي 1 5 5 5 0 0 0 0 0 0 9.", "contact": "silah_call",
             "products": [{"name_quote": "خلاص", "unit_quote": "الكيلو", "price_quote": said,
-                          "slug_en": "khalas 050 123 4567"}]}
+                          "slug_en": "khalas 1 555 000 0009"}]}
     assert publish_call_shop(phone, **call)["ok"]
     entry = catalogue.seller("S-91")
     assert entry["products"][0]["price"]["value"] == 35 and check_seller(entry, "S-91.json") == []
     public = [json.dumps(entry, ensure_ascii=False), (catalogue.PRIVATE / "catalogue" / "S-91.json").read_text(encoding="utf-8")]
     public += [phone.get(path).text for path in ("/s/091?lang=ar", "/s/091?lang=en", "/o/091?i=product-1:1&lang=ar", "/api/live")]
     for text in public:
-        assert "أختي" not in text and "بخمسة" not in text and "0 5 0 1" not in text and "0501234567" not in text and "050-123" not in text
+        assert "أختي" not in text and "بخمسة" not in text and "5 5 5 0" not in text and "15550000009" not in text and "555-000" not in text
     assert "quotes" not in public[0]
 
 
@@ -75,10 +75,10 @@ def test_an_entry_that_still_holds_raw_words_shows_none_of_them(phone):
     publish_call_shop(phone)
     path = catalogue.PRIVATE / "catalogue" / "S-91.json"
     entry = json.loads(path.read_text(encoding="utf-8"))
-    entry["products"][0]["quotes"] = {"name": "خلاص", "unit": None, "price": "بخمسة وثلاثين درهم لبنت أختي 050 123 4567"}
+    entry["products"][0]["quotes"] = {"name": "خلاص", "unit": None, "price": "بخمسة وثلاثين درهم لبنت أختي 1 555 000 0009"}
     path.write_text(json.dumps(entry, ensure_ascii=False), encoding="utf-8")
     page = phone.get("/s/091?lang=ar").text
-    assert "said-tile" in page and "أختي" not in page and "050 123" not in page
+    assert "said-tile" in page and "أختي" not in page and "555 000" not in page
     assert any("never in a public entry" in e for e in check_seller(entry, "S-91.json"))
 
 

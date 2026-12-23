@@ -2,7 +2,7 @@
 
 Text (HTML, CSS, JavaScript, JSON, SVG) is compressed with gzip when the browser asks for it. Media (audio,
 pictures, fonts) is never compressed (it already is) and is never touched on the way, so range requests
-for audio keep working. The site's own fonts, film stills and vendored code are cached for a day; its CSS
+for audio keep working. The site's own fonts, and film stills are cached for a day; its CSS
 and JavaScript for five minutes, so a change reaches visitors soon. Pages keep their own Cache-Control
 (the shop and order pages are no-store).
 """
@@ -15,7 +15,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 MEDIA = re.compile(r"(\.(mp3|m4a|mp4|wav|ogg|webm|aac|jpe?g|png|webp|avif|woff2|ico)$)|^/m/")
-LONG = re.compile(r"^/shop/(fonts|art|photo|vendor)/")
+LONG = re.compile(r"^/shop/(fonts|art|photo)/")
 SHORT = re.compile(r"^/shop/[^/]+\.(css|js)$|^/shop/brand/")
 
 

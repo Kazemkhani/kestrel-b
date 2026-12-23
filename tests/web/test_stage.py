@@ -45,7 +45,8 @@ def test_every_picture_of_the_call_fits_and_can_be_read(base, browser, size, sta
         assert small == [], f"too small for a hall: {small}"
     small = page.evaluate("[...document.querySelectorAll('button, .go')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height).filter(h => h && h < 44)")
     assert size == "desk" or small == [], small  # the wall's picture is scaled to a laptop; there the keys do the work
-    assert sum(r.sizes()["responseBodySize"] for r in done) < BUDGET
+    # The open shop also shows Urdu, whose own face weighs 162 KB (a wall is on a cable or a laptop's own connection).
+    assert sum(r.sizes()["responseBodySize"] for r in done) < BUDGET + (170 * 1024 if state == "open" else 0)
     SHOTS.mkdir(parents=True, exist_ok=True)
     shot = SHOTS / f"stage-{state}-{size}.png"
     page.screenshot(path=str(shot))
@@ -197,7 +198,7 @@ def test_a_screen_opened_late_goes_straight_to_the_newest_picture(live):
         feed.say(event, age)
     page = open_page()
     until(page, "back", 3)
-    assert page.locator(".clock").inner_text().startswith("1:0")
+    page.wait_for_function("document.querySelector('.clock').textContent.startsWith('1:0')", timeout=3000)  # drawn on the next frame
     feed.say(PUBLISHED)
     until(page, "yes", 5)
 

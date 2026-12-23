@@ -15,17 +15,10 @@ from pathlib import Path
 
 BRAND = Path(__file__).resolve().parent.parent / "web" / "shop" / "brand"
 
-# Every page links the brand tokens first, then the page styles, then says whether things may move: the
-# "motion" class is set before the first paint unless the visitor asked for reduced motion, and taken away
-# again after three seconds if the story script never arrived (so nothing waits hidden for a script).
-MOTION_SWITCH = (
-    "<script>(function(d){if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('motion');"
-    "setTimeout(function(){if(d.querySelector('.rv')&&!d.hasAttribute('data-story'))d.classList.remove('motion')},3000)}})"
-    "(document.documentElement)</script>"
-)
+# Every page with the shared bar links the brand tokens first, then the page styles.
 STYLES = (
     '<link rel="preload" href="/shop/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>'
-    '<link rel="stylesheet" href="/shop/brand/brand.css"><link rel="stylesheet" href="/shop/shop.css">' + MOTION_SWITCH
+    '<link rel="stylesheet" href="/shop/brand/brand.css"><link rel="stylesheet" href="/shop/shop.css">'
 )
 
 
@@ -49,12 +42,6 @@ def mark_svg() -> str:
 def mark(href: str = "/") -> str:
     """The header mark: a link home, named by the mark's own title (صِلة SILAH)."""
     return f'<a class="mark" href="{escape(href)}" data-test="mark">{mark_svg()}</a>'
-
-
-def hero_mark() -> str:
-    """The large mark that ties itself together on the home page (decorative: the header already names it)."""
-    svg = mark_svg().replace('role="img"', 'aria-hidden="true"', 1)
-    return f'<div class="hero-mark">{svg}</div>'
 
 
 def header(home_href: str = "/", extra: str = "") -> str:

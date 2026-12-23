@@ -16,11 +16,10 @@ def test_the_public_site_holds_no_internal_note(tmp_path, monkeypatch):
     monkeypatch.setattr(build, "SITE", tmp_path / "site")
     build.copy_site()
     served = sorted(p.relative_to(tmp_path / "site").as_posix() for p in (tmp_path / "site").rglob("*") if p.is_file())
-    assert [p for p in served if p.endswith(".md") and "/LICENSE-" not in p] == []
+    assert [p for p in served if p.endswith(".md")] == []
     assert not any(p.startswith(("data/", "console/", "room/", "vendor/")) for p in served)
-    # the pages' own files and the libraries' licences are still there
-    for needed in ("shop/shop.css", "shop/brand/mark.svg", "shop/vendor/LICENSE-gsap.md",
-                   "shop/vendor/LICENSE-rough-notation.md", "shop/fonts/OFL-rubik.txt"):
+    # the pages' own files and the fonts' licences are still there
+    for needed in ("shop/shop.css", "shop/brand/mark.svg", "shop/fonts/OFL-rubik.txt"):
         assert needed in served, needed
 
 

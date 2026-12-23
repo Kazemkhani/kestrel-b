@@ -277,10 +277,14 @@ def test_every_page_wears_the_same_header_and_brand(client, path):
     assert any("prefers-reduced-motion" in text for text in [r.text, *linked])
 
 
-def test_the_home_page_loads_no_animation_library(client):
-    """23 Dec 2026: GSAP and Rough Notation leave the home page (only /sellers may still use them)."""
-    text = client.get("/").text
-    assert "/vendor/" not in text and "story.js" not in text and "art.js" not in text and "shop.css" not in text
+def test_no_page_loads_an_animation_library(client):
+    """23 Dec 2026: GSAP, Rough Notation and the scripts that drove them left the site with the old home page."""
+    assert not (ROOT / "web" / "shop" / "vendor").exists()
+    for path in ("/", "/sellers", "/twin", "/s/000", "/o/000?p=khalas-dates", "/stage"):
+        text = client.get(path).text
+        assert not re.search(r"/vendor/|story\.js|/art\.js|gsap|rough-?notation", text, re.I), path
+        for script in re.findall(r'<script src="([^"]+)"', text):
+            assert (ROOT / "web" / script.lstrip("/")).is_file(), script
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
@@ -313,7 +317,7 @@ def test_text_is_gzipped_and_media_is_not(client):
     r = client.get("/", headers={"accept-encoding": "gzip"})
     assert r.headers["content-encoding"] == "gzip"
     files = web_files()
-    for path in ("/shop/vendor/gsap-3.15.1.js", "/shop/vendor/rough-notation-0.5.1.js", "/shop/shop.css", "/shop/story.js", "/shop/art.js",
+    for path in ("/shop/shop.css", "/shop/twin.js", "/shop/stage.js",
                  "/shop/home.css", "/shop/home.js", "/shop/call.js", "/shop/standin/S-00/voice.json"):
         assert files.get(path, headers={"accept-encoding": "gzip"}).headers.get("content-encoding") == "gzip", path
     for path in ("/shop/fonts/rubik-latin.woff2", "/shop/art/car-leaving-8.webp", "/shop/photo/hbz-portrait-360.avif", "/shop/standin/S-00/voice.mp3"):
@@ -324,25 +328,10 @@ def test_text_is_gzipped_and_media_is_not(client):
 def test_fonts_and_pictures_are_cached_pages_keep_their_own_rule(client):
     files = web_files()
     assert files.get("/shop/fonts/rubik-arabic.woff2").headers["cache-control"] == "public, max-age=86400"
-    assert files.get("/shop/art/festival-night-640.webp").headers["cache-control"] == "public, max-age=86400"
+    assert files.get("/shop/art/sara-scan-640.webp").headers["cache-control"] == "public, max-age=86400"
     assert files.get("/shop/photo/hbz-portrait-720.webp").headers["cache-control"] == "public, max-age=86400"
     assert files.get("/shop/shop.css").headers["cache-control"] == "public, max-age=300"
     assert client.get("/s/000").headers["cache-control"] == "no-store"
-
-
-def test_the_vendored_libraries_have_their_licences_and_recipe():
-    """GSAP (ScrollTrigger, SplitText, DrawSVG) and Rough Notation, self-hosted, unmodified, each with its licence."""
-    vendor = ROOT / "web" / "shop" / "vendor"
-    assert "https://gsap.com/standard-license" in (vendor / "LICENSE-gsap.md").read_text(encoding="utf-8")
-    assert "MIT License" in (vendor / "LICENSE-rough-notation.md").read_text(encoding="utf-8")
-    readme = (vendor / "README.md").read_text(encoding="utf-8")
-    assert "gsap@3.15.1" in readme and "rough-notation@0.5.1" in readme
-    bundle = (vendor / "gsap-3.15.1.js").read_text(encoding="utf-8")
-    for part in ("GSAP 3.15.1", "ScrollTrigger 3.15.1", "SplitText 3.15.1", "DrawSVGPlugin 3.15.1"):
-        assert part in bundle, part
-    assert bundle.count("Subject to the terms at https://gsap.com/standard-license.") == 4
-    assert (vendor / "rough-notation-0.5.1.js").read_text(encoding="utf-8").startswith("var RoughNotation=")
-    assert not list(vendor.glob("motion-*")), "one animation library, not two"
 
 
 def test_the_brand_can_be_swapped_in_one_folder():

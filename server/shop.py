@@ -35,10 +35,6 @@ def esc(text: str) -> str:
 
 SLOT = re.compile(r"\{\{(\w+)\}\}")
 
-# The mark, the header and the "About this prototype" panel come from server/brand.py, which reads the one
-# swappable brand folder (web/shop/brand/). MARK stays here as the header mark for older callers.
-MARK = brand.mark()
-
 
 @lru_cache(maxsize=None)
 def strings(lang: str) -> dict:
@@ -73,11 +69,6 @@ def fill(template: str, values: dict[str, str]) -> str:
 
 def template(name: str) -> str:
     return (SHOP / name).read_text(encoding="utf-8")
-
-
-def band(show: bool) -> str:
-    """No band on any page (owner's decision, 16 Dec 2026): the one honesty line is the footer."""
-    return ""
 
 
 def footer(lang: str = "en", sample: bool = False) -> str:
@@ -486,7 +477,6 @@ def render_notice(key: str, fixture: bool) -> str:
         template("notice.html"),
         {
             "styles": brand.STYLES,
-            "band": "",
             "header": brand.header(),
             "text_en": esc(strings("en")[key]),
             "text_ar": esc(strings("ar")[key]),

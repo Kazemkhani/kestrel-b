@@ -1,1 +1,0 @@
-Peace be upon you. I saw your products at {market}. I would like to order: {product}, {unit}. (via Silah)

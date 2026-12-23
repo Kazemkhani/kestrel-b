@@ -76,15 +76,20 @@ def post(base: str, path: str, data: dict, headers: dict | None = None, as_json:
         return e.code, e.headers.get("location") or e.read().decode()
 
 
-def request(base: str, product: str, quantity: int, town: str) -> str:
-    with urllib.request.urlopen(f"{base}/o/001?p={product}&lang=en", timeout=10) as r:
-        form = r.read().decode()
-        code, sig = (re.search(rf'name="{k}" value="([^"]+)"', form).group(1) for k in ("order_code", "order_sig"))
-    status, _ = post(base, "/api/orders", {"order_code": code, "order_sig": sig, "sticker": "001", "p": product, "quantity": quantity,
-                                           "name": "Test Buyer", "phone": "+15550000009", "deliver_to": town,
-                                           "consent": "yes", "lang": "en"}, buyer_cookie())
-    assert status == 303, status
-    return code
+def requests(base: str, wanted: list[tuple[str, int, str]]) -> list[str]:
+    """Each buyer opens the form, waits the real 30 seconds and sends it: a code is signed for the buyer it was given to."""
+    forms = []
+    for product, quantity, town in wanted:
+        cookie = buyer_cookie()
+        page = urllib.request.Request(f"{base}/o/001?i={product}:{quantity}&lang=en", headers=cookie)
+        with urllib.request.urlopen(page, timeout=10) as r:
+            hidden = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', r.read().decode()))
+        forms.append((cookie, dict(hidden, name="Test Buyer", phone="+15550000009", deliver_to=town, consent="yes")))
+    time.sleep(31)
+    for cookie, form in forms:
+        status, _ = post(base, "/api/orders", form, cookie)
+        assert status == 303, status
+    return [form["order_code"] for _, form in forms]
 
 
 def main() -> int:
@@ -113,10 +118,9 @@ def main() -> int:
         base = f"http://127.0.0.1:{port}"
         proc = start_server(port)
         try:
-            waiting = request(base, "khalas-dates", 3, "abu_dhabi")
-            on_way = request(base, "date-syrup", 2, "madinat_zayed")
-            handed = request(base, "fard-dates", 1, "liwa")
-            for_runner = request(base, "luqaimat", 4, "ghayathi")
+            waiting, on_way, handed, for_runner = requests(base, [
+                ("khalas-dates", 3, "abu_dhabi"), ("date-syrup", 2, "madinat_zayed"), ("fard-dates", 1, "liwa"),
+                ("luqaimat", 4, "ghayathi")])
             tool = {"X-Silah-Agent-Key": key}
             token = call_token.mint("S-00", "orders")
             for code, extra in ((on_way, {}), (handed, {}), (for_runner, {"status": "changed", "quantity": 2})):

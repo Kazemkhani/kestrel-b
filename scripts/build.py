@@ -41,10 +41,10 @@ TEXT_TYPES = {".html", ".css", ".js", ".json", ".txt", ".md", ".svg"}
 
 
 def skip(folder: str, names: list[str]) -> set[str]:
-    """What never reaches the public site: build leftovers and our own notes. A library's licence does travel
-    with the library (web/shop/vendor/LICENSE-*.md)."""
+    """What never reaches the public site: build leftovers and our own notes. A font's licence (OFL-*.txt) does travel
+    with the font."""
     junk = {n for n in names if n in ("__pycache__", ".DS_Store") or n.endswith(".pyc")}
-    return junk | {n for n in names if n.endswith(".md") and not n.startswith("LICENSE")}
+    return junk | {n for n in names if n.endswith(".md")}
 
 
 BAND = "STAND-IN DATA, NOT A RESULT"

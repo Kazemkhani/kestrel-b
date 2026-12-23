@@ -109,7 +109,6 @@ html:is([lang=ar],[lang=ur],[lang=ml],[lang=hi]) .m-about{line-height:1.6}
 .p-n,.m-in,.bar-go,.deliver{overflow-wrap:anywhere}
 @media (max-width:340px){.p{grid-template-columns:88px minmax(0,1fr)}.p>img,.said-tile{width:88px;font-size:1rem}}
 @media (max-width:300px){.p{grid-template-columns:minmax(0,1fr)}.p>img{display:none}.said-tile{width:100%;height:auto;min-height:0}.bar-b{flex-wrap:wrap}.bar{position:static}.maker{grid-template-columns:minmax(0,1fr) auto}.m-in{grid-column:1/3}.vt{grid-column:1/2}.bar-t{white-space:normal}}
-.big-text .bar{position:static}
 @media (min-width:900px){
  .shop{display:grid;grid-template-columns:minmax(380px,5fr) 7fr;grid-template-rows:auto auto 1fr;align-items:start;max-width:1440px;margin:auto}
  .maker{padding:36px 40px 34px 56px;grid-template-columns:132px 1fr auto;column-gap:30px}[dir=rtl] .maker{padding:36px 56px 34px 40px}

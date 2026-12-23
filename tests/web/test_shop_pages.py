@@ -28,7 +28,7 @@ def free_port():
 @pytest.fixture(scope="module")
 def base():
     port = free_port()
-    env = dict(os.environ, OFFLINE="1", SILAH_SITE="web")
+    env = dict(os.environ, OFFLINE="1", SILAH_SITE="web", SILAH_VISITOR_KEY="a key used only by these tests")
     env.pop("SILAH_REGISTRY_PATH", None)
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "server.app:app", "--host", "127.0.0.1", "--port", str(port)],

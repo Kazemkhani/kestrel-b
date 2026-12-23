@@ -307,7 +307,7 @@ def render(
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">'
         '<meta name="robots" content="noindex"><meta name="theme-color" content="#f7f3ec"><link rel="icon" href="data:,">'
         f"<title>{esc(w['title'])}</title>{brand.styles(direction)}</head><body>"
-        f"{shop.band(standin)}{header(lang, town, city, kg, asked)}"
+        f"{header(lang, town, city, kg, asked)}"
         '<main class="page ship" data-test="ship">'
         '<header class="ship-hero bleed field sandlight">'
         f'<p class="ship-kicker">{esc(w["kicker"])}</p><h1 class="display">{esc(w["h1"])}</h1>'

@@ -63,14 +63,6 @@ def test_arabic_message_fills_every_slot():
     assert "{" not in text
 
 
-def test_english_gloss_fills_every_slot():
-    text = order.gloss_en(market="Stand-in market", product="Dates", unit="one-kilogram box", code="S00-7K3QMA")
-    assert text == (
-        "Peace be upon you. I saw your products at Stand-in market. "
-        "I would like to order: Dates, one-kilogram box. Order code: S00-7K3QMA (via Silah)."
-    )
-
-
 CATALOGUE = [
     {"product_id": "khalas", "names": {"ar": "تمر خلاص"}, "unit_label": {"ar": "العلبة كيلو"}, "price": {"value": 35.0}},
     {"product_id": "syrup", "names": {"ar": "دبس تمر"}, "unit_label": {"ar": "القارورة"}, "price": {"value": 17.5}},

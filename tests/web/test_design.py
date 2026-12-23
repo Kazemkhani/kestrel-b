@@ -59,7 +59,8 @@ def free_port() -> int:
 @pytest.fixture(scope="module")
 def base():
     port = free_port()
-    env = dict(os.environ, OFFLINE="1", SILAH_SITE="web", SILAH_SHIP_QUOTE="1")  # off on the site
+    env = dict(os.environ, OFFLINE="1", SILAH_SITE="web", SILAH_SHIP_QUOTE="1",  # off on the site
+               SILAH_VISITOR_KEY="a key used only by these tests")  # so an order keeps its code when the page is opened again
     env.pop("SILAH_REGISTRY_PATH", None)
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "server.app:app", "--host", "127.0.0.1", "--port", str(port)],
