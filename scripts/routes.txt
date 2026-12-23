@@ -30,3 +30,7 @@
 # WP-14 (Lane 4, 15 Dec): counts only, and the team-device page. The seller page needs a private token, so it is tested in tests/server/test_live_flow.py, not here.
 /api/live
 /team
+# The hall screen (23 Dec): the rehearsal page. Its feed, /api/stage, answers 404 without a key, so tests/phone/test_stage.py opens it.
+/stage
+/shop/thread.js
+/shop/call.js
