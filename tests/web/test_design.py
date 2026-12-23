@@ -47,7 +47,7 @@ PAGES = {
 # text and height change by design: its layout rules are checked, its picture is not compared.
 VARIES = {"order-en", "order-ar"}
 # Controls a thumb has to hit. Links inside running text are exempt, as in any document.
-CONTROLS = "button, .langs a, .back, .button, .pick, .bar-link, .quiet-link"
+CONTROLS = "button, summary, .langs a, .lang a, .back, .button, .btn, .link, .bar-link, .quiet-link"
 
 
 def free_port() -> int:
@@ -188,8 +188,25 @@ def test_the_order_button_stays_in_reach_while_the_products_are_in_view(base, br
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-GB")
     page = ctx.new_page()
     page.goto(base + "/s/000?lang=en", wait_until="networkidle")
-    page.locator(".list").scroll_into_view_if_needed()
-    page.evaluate("window.scrollBy(0, -300)")
+    assert not page.locator("[data-test=order-button]").is_visible()  # nothing chosen yet
+    page.locator(".plus").first.click()
+    page.wait_for_timeout(500)  # the bar has risen
     box = page.locator("[data-test=order-button]").bounding_box()
     assert box["y"] + box["height"] <= 844 and box["height"] >= 56
+    ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["en", "ar", "hi", "ur", "ml", "ru", "zh"])
+def test_everything_she_sells_and_the_send_button_are_on_the_first_screen_of_a_small_phone(base, browser, lang):
+    ctx = browser.new_context(viewport={"width": 360, "height": 640}, is_mobile=True, has_touch=True)
+    page = ctx.new_page()
+    page.goto(f"{base}/s/000?lang={lang}", wait_until="networkidle")
+    page.evaluate("document.fonts.ready")
+    pluses = [p.bounding_box() for p in page.locator(".plus").all()]
+    assert len(pluses) == 4 and pluses[3]["y"] + pluses[3]["height"] <= 640
+    page.goto(f"{base}/o/000?i=khalas-dates:2,date-syrup:1&lang={lang}", wait_until="networkidle")
+    page.evaluate("document.fonts.ready")
+    send = page.locator("[data-test=open-whatsapp]").bounding_box()
+    assert send["y"] + send["height"] <= 640 and send["height"] >= 44
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     ctx.close()

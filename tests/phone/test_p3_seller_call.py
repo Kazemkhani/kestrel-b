@@ -4,9 +4,12 @@ lists who is due and never places a call without --yes, SILAH_CALLS_LIVE=1 and A
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
-from server import calls, orders
+import pytest
+
+from server import calls, orders, private_store
 
 from tests.phone.conftest import HEADERS, TEST_NUMBER, place_request, publish_call_shop, tok
 
@@ -45,6 +48,74 @@ def test_her_spoken_answers_change_the_status(phone):
     assert phone.get(GET + "en&call_token=" + tok("S-91", "orders"), headers=HEADERS).json()["count"] == 0
     assert "The seller said yes." in phone.get(f"/o/{a}?lang=en").text
     assert "The seller can make 2 of your 4." in phone.get(f"/o/{b}?lang=en").text
+
+
+def steps(html):
+    """[(step, state, time or None)] as the buyer's page shows them."""
+    found = re.findall(r'data-test="step-([\w-]+)" data-state="(\w+)"[^>]*><span>[^<]*</span>(?:<time>([\d:]+)</time>)?</li>', html)
+    return [(name, state, at or None) for name, state, at in found]
+
+
+def say(phone, code, status, **more):
+    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "speaking_with_seller": True,
+                                               "order_code": code, "status": status, "she_said_yes": True, **more})
+    assert r.status_code == 200, r.text
+
+
+def test_the_call_step_has_a_time_only_once_silah_has_called_her_after_the_order(phone, monkeypatch):
+    calls.note_call("S-91", now=orders.clock() - timedelta(hours=2))  # an older call says nothing about this order
+    a, _ = two_requests(phone)
+    sent = orders.get(a)["created_at"][11:16]
+    page = f"/o/{a}?lang=en"
+    assert steps(phone.get(page).text) == [("sent", "done", sent), ("call", "now", None), ("answer", "next", None)]
+    called = orders.clock() + timedelta(minutes=7)
+    calls.note_call("S-91", now=called)
+    at = called.astimezone(orders.UAE).strftime("%H:%M")
+    assert steps(phone.get(page).text) == [("sent", "done", sent), ("call", "done", at), ("answer", "now", None)]
+    monkeypatch.setattr(orders, "clock", lambda: called + timedelta(minutes=2))
+    say(phone, a, "accepted")
+    calls.note_call("S-91", now=called + timedelta(hours=3))  # a later call about something else
+    answered = (called + timedelta(minutes=2)).astimezone(orders.UAE).strftime("%H:%M")
+    assert steps(phone.get(page).text) == [("sent", "done", sent), ("call", "done", at), ("answer", "done", answered)]
+
+
+def test_a_call_log_that_cannot_be_read_shows_no_time_and_never_breaks_the_page(phone, monkeypatch):
+    a, _ = two_requests(phone)
+    monkeypatch.setattr(calls, "_log", lambda s: (_ for _ in ()).throw(private_store.StoreUnavailable("Forbidden")))
+    r = phone.get(f"/o/{a}?lang=en")
+    assert r.status_code == 200 and ("call", "now", None) in steps(r.text)
+
+
+@pytest.mark.parametrize("lang", ["ar", "en", "hi", "ur", "ml", "ru", "zh"])
+def test_the_page_is_night_until_her_yes_and_her_yes_is_the_largest_thing_on_it(phone, lang):
+    a, b = two_requests(phone)
+    waiting = phone.get(f"/o/{a}?lang={lang}").text
+    assert 'class="ost night"' in waiting and "ost-big" not in waiting
+    say(phone, a, "accepted")
+    say(phone, b, "changed", quantity=2)
+    yes, fewer = phone.get(f"/o/{a}?lang={lang}").text, phone.get(f"/o/{b}?lang={lang}").text
+    assert 'class="ost night is-yes"' in yes and 'data-test="big">نعم</p>' in yes
+    assert 'data-test="big"><s>4</s>2</p>' in fewer and "<b>2</b><span><s>4</s>" in fewer  # struck out in the list too
+    assert "<bdi>40 " in fewer  # two bottles at 20, not four
+
+
+def test_a_no_stays_night_and_promises_no_one_will_contact_the_buyer(phone):
+    a, _ = two_requests(phone)
+    say(phone, a, "declined")
+    page = phone.get(f"/o/{a}?lang=en").text
+    assert 'class="ost night"' in page and "You can choose something else from her shop." in page
+    assert "Silah team will contact" not in page and "Runner" not in page
+    assert [s[:2] for s in steps(page)] == [("sent", "done"), ("call", "done"), ("answer", "done")]
+
+
+def test_no_runner_no_promise_of_a_runner_or_of_delivery_steps(phone):
+    a, b = two_requests(phone)
+    say(phone, a, "accepted")
+    say(phone, b, "accepted", runner_wanted=True)
+    alone, carried = phone.get(f"/o/{a}?lang=en").text, phone.get(f"/o/{b}?lang=en").text
+    assert "Runner" not in alone and "The Silah team will contact you about delivery." in alone and len(steps(alone)) == 3
+    assert "A Silah Runner collects it and calls you." in carried
+    assert [s[:2] for s in steps(carried)][3:] == [("picked-up", "next"), ("handed-over", "next")]
 
 
 def test_accepted_needs_her_own_yes(phone):

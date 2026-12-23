@@ -155,8 +155,8 @@ def test_the_sellers_page_has_three_steps_the_terms_and_the_demo_shop(client, la
 def test_every_page_wears_the_same_header_and_brand(client, path):
     r = client.get(path)
     assert r.text.count('data-test="bar"') == 1 and r.text.count('data-test="mark"') == 1
-    assert '/shop/brand/brand.css' in r.text and '/shop/shop.css' in r.text
-    assert "prefers-reduced-motion" in r.text  # the motion switch respects reduced motion
+    assert '/shop/brand/brand.css' in r.text and ('/shop/shop.css' in r.text or '/shop/base.css' in r.text)
+    assert "prefers-reduced-motion" in r.text or "/shop/base.css" in r.text  # the motion switch respects reduced motion
 
 
 @pytest.mark.parametrize("path", ["/", "/sellers", "/s/000"])

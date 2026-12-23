@@ -1,0 +1,124 @@
+/* The shop page (/s/<n>) and nothing else, so no other page can break with it. Reads brand.css and base.css.
+Her face speaks; everything she sells and what it costs is on the first screen, even at 360 x 640. */
+.maker{display:grid;grid-template-columns:84px minmax(0,1fr) auto;column-gap:18px;align-items:center;background:var(--sand-light);padding:9px 16px 12px 20px}
+[dir=rtl] .maker{padding:9px 20px 12px 16px}
+.face.speak{width:84px;height:84px;padding:0;border:0}
+.face.speak .playdot{position:absolute;inset-inline-end:-9px;bottom:-6px;border:3px solid var(--sand-light);width:46px;height:46px;z-index:2}
+.face.speak:active .playdot{transform:scale(.94)}
+.face.speak[aria-pressed=true]::after{animation:turn 14s steps(84) infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.m-in{min-width:0;grid-column:2/4;min-height:84px;display:grid;align-content:center;gap:2px}
+.maker h1{font-size:1.4375rem;line-height:1.12}
+html:is([lang=ar],[lang=ur]) .maker h1{font-size:1.4375rem;line-height:1.3}
+html[lang=ml] .maker h1{font-size:1.125rem;line-height:1.35}
+.m-s{font-size:.9375rem;line-height:1.3;min-height:1.3em}
+.m-s [data-said]{font-weight:600;text-wrap:balance;display:block}
+/* while she speaks, her words take the place of the name: nothing below them moves */
+.maker.speaking h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.maker.speaking .m-s{font-size:1.1875rem;line-height:1.3}
+html:is([lang=ar],[lang=ur]) .maker.speaking .m-s{line-height:1.5}
+html[lang=ml] .maker.speaking .m-s{font-size:1rem;line-height:1.4}
+.vt{grid-column:1/3;position:relative;height:34px;margin-top:3px;min-width:0}
+.vt svg.wave{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+[dir=rtl] .vt svg.wave{transform:scaleX(-1)}
+.wave path{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.wave .w0{stroke:var(--sand-ink)}.wave .w1{stroke:var(--palm)}
+.vt .bead{position:absolute;top:50%;inset-inline-start:calc(var(--at,0)*100%);width:14px;height:21px;margin-top:-10.5px;margin-inline-start:-3px;pointer-events:none}
+.bead .b{fill:var(--palm);stroke:var(--paper);stroke-width:.8}.bead .s{fill:var(--paper);opacity:.42}
+.vt input{position:absolute;inset:-5px 0;width:100%;height:44px;margin:0;opacity:0;cursor:pointer}
+.vt input:focus-visible+.bead{outline:3px solid var(--palm);outline-offset:4px;border-radius:8px}
+.v-time{font-variant-numeric:tabular-nums;font-weight:600;font-size:.9375rem;margin-top:3px}
+/* a real seller has no picture of herself here: the first letter of her shop's name */
+.face .ini{display:grid;place-items:center;width:100%;height:100%;font-weight:700;font-size:2.5rem;line-height:1;color:var(--palm);padding-bottom:.12em}
+/* a voice note that has not been measured, before the phone knows its length */
+.maker.no-length .vt,.maker.no-length .v-time{visibility:hidden}
+.nojs{grid-column:1/4;width:100%;margin-top:6px}
+
+.list ul{list-style:none;margin:0;padding:0}
+.p{--ph:110px;display:grid;grid-template-columns:116px minmax(0,1fr);min-height:var(--ph);position:relative;transition:background var(--t-quick)}
+@media (min-height:720px){.p{--ph:122px}}
+.p>img,.said-tile{width:116px;height:0;min-height:100%;object-fit:cover}
+.p-in{padding:10px 16px 4px 14px;display:grid;grid-template-rows:auto auto 1fr;min-width:0;position:relative}
+[dir=rtl] .p-in{padding:8px 14px 4px 16px}
+.p+.p .p-in::before{content:"";position:absolute;inset-inline:14px 0;top:-1px;border-top:2px dashed rgba(202,130,75,.55)}
+.p-n{font-size:1.1875rem;line-height:1.2}
+html:is([lang=ml],[lang=ru]) .p-n{font-size:1.0625rem}
+.p-n span{background:linear-gradient(var(--sand),var(--sand)) no-repeat 0 100%/0 3px;transition:background-size .5s steps(6);padding-bottom:2px}
+[dir=rtl] .p-n span{background-position:100% 100%}
+.p-u{font-size:.9375rem;color:rgba(25,63,56,.86);line-height:1.3}
+.p-b{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;align-self:end}
+.price{font-weight:700;font-size:1.4375rem;line-height:1.1;padding-bottom:13px;white-space:nowrap}
+.price small{font-size:.9375rem;font-weight:600}
+.price.ask{min-width:0;flex:1 1 4em;font-size:1rem;font-weight:600;white-space:normal;line-height:1.2;padding-bottom:12px}
+/* a long currency word goes under the number when the counter opens, so the row never grows */
+@media (max-width:400px){html:is([lang=ru],[lang=ml],[lang=hi]) .p.in .price{line-height:1;padding-bottom:6px}html:is([lang=ru],[lang=ml],[lang=hi]) .p.in .price small{display:block;line-height:1.2}}
+.p.said{background:rgba(226,173,124,.42)}
+.p.said .p-n span{background-size:100% 3px}
+.p.in{background:rgba(226,173,124,.26)}
+.step{display:flex;margin-inline-start:auto;align-items:center;flex:none;margin-inline-end:-6px}
+.step button{width:48px;height:48px;display:grid;place-items:center;border:0;background:none;padding:0;position:relative;color:var(--paper)}
+.step button::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--accent);transition:transform var(--t-tap)}
+.step button:active::before{transform:scale(.9)}
+.step svg{position:relative;width:20px;height:20px}
+.step .minus{color:var(--accent)}
+.step .minus::before{background:none;border:2px solid var(--accent)}
+.step output{min-width:28px;text-align:center;font-weight:700;font-size:1.25rem;line-height:1}
+.said-tile{display:block;align-content:center;text-align:center;padding:8px 10px;color:var(--paper);font-weight:700;font-size:1.1875rem;line-height:1.35;text-wrap:balance}
+.said-tile.q::before{content:"«"}.said-tile.q::after{content:"»"}
+.frond{background:var(--frond)}.sandink{background:var(--sand-ink)}.teal{background:var(--teal)}.palm{background:var(--palm)}
+
+/* the order bar: only when something is chosen */
+.bar{position:fixed;inset-inline:0;bottom:0;z-index:20;animation:rise .34s steps(5)}
+@keyframes rise{from{transform:translateY(100%)}}
+.bar-b{width:100%;min-height:68px;border:0;background:var(--accent);color:var(--paper);display:flex;align-items:center;gap:12px;padding:13px 16px calc(9px + env(safe-area-inset-bottom));text-align:start;position:relative}
+.bar-b::before{content:"";position:absolute;inset-inline:0;top:5px;border-top:var(--stitch) var(--sand-light);opacity:.85}
+.bar-b:active{background:var(--accent-press)}
+.bar-b:focus-visible{outline-color:var(--sand-light);outline-offset:-8px}
+.bar-n{width:32px;height:42px;flex:none;display:grid;place-items:center;background:var(--sand-light);color:var(--palm);border-radius:50%;transform:rotate(14deg);font-size:1.125rem}
+.bar-n span{transform:rotate(-14deg)}
+.bar-n.bump{animation:bump .3s steps(4)}
+@keyframes bump{40%{transform:rotate(14deg) scale(1.22)}}
+.bar-go{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.125rem;line-height:1.2}
+html:is([lang=ml],[lang=ru]) .bar-go{font-size:1rem}
+.bar-t{display:grid;justify-items:end;font-weight:700;font-size:1.25rem;line-height:1.15;white-space:nowrap}
+.bar-t small{font-size:.875rem;font-weight:500;white-space:normal;text-align:end;max-width:9.5em;line-height:1.25}
+.bar-t small:empty,.bar:not(.sum) .bar-t{display:none}
+@media (max-width:374px){.bar.sum .arrow{display:none}}
+.has-bar{padding-bottom:74px}
+
+.deliver{padding:20px 16px 24px;position:relative}
+.deliver::before{content:"";position:absolute;inset-inline:0;top:0;border-top:2px dashed rgba(202,130,75,.55)}
+.deliver h2{font-size:1.1875rem;margin-bottom:3px}
+.story img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:50% 46%}
+.st-in{padding:14px 16px 12px}
+.tr summary{list-style:none;min-height:48px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:1.0625rem;cursor:pointer}
+.tr summary::-webkit-details-marker{display:none}
+.tr summary svg{width:13px;height:9px}.tr[open] summary svg{transform:scaleY(-1)}
+/* .tr first: a product she is naming is also .said, and must not grow */
+.tr .said{padding:4px 0 14px;font-weight:500;font-size:1.25rem;line-height:1.45}
+html:is([lang=ar],[lang=ur],[lang=ml],[lang=hi]) .tr .said{line-height:1.75}
+.tr .said span{transition:color .2s}.tr .said span.on{color:var(--sand-light)}
+.listen{background:none;border:0;padding:0;gap:10px;color:var(--sand-light);text-align:start;text-decoration:none}
+.listen svg{width:24px;height:24px;flex:none}
+.listen span{text-decoration:underline;text-decoration-color:var(--sand);text-decoration-thickness:2.5px;text-underline-offset:6px}
+.maker.bare{display:block;padding:18px 16px 22px}
+.bare h1{font-size:1.875rem!important}
+html[lang=ml] .bare h1{font-size:1.5rem!important}
+.m-about{margin-top:6px;font-size:1rem;line-height:1.4}
+html:is([lang=ar],[lang=ur],[lang=ml],[lang=hi]) .m-about{line-height:1.6}
+.p-n,.m-in,.bar-go,.deliver{overflow-wrap:anywhere}
+@media (max-width:340px){.p{grid-template-columns:88px minmax(0,1fr)}.p>img,.said-tile{width:88px;font-size:1rem}}
+@media (max-width:300px){.p{grid-template-columns:minmax(0,1fr)}.p>img{display:none}.said-tile{width:100%;height:auto;min-height:0}.bar-b{flex-wrap:wrap}.bar{position:static}.maker{grid-template-columns:minmax(0,1fr) auto}.m-in{grid-column:1/3}.vt{grid-column:1/2}.bar-t{white-space:normal}}
+.big-text .bar{position:static}
+@media (min-width:900px){
+ .shop{display:grid;grid-template-columns:minmax(380px,5fr) 7fr;grid-template-rows:auto auto 1fr;align-items:start;max-width:1440px;margin:auto}
+ .maker{padding:36px 40px 34px 56px;grid-template-columns:132px 1fr auto;column-gap:30px}[dir=rtl] .maker{padding:36px 56px 34px 40px}
+ .maker.bare{grid-row:1/4;height:100%;padding-top:56px}.bare h1{font-size:3rem!important}.m-about{font-size:1.25rem;margin-top:16px}
+ .face.speak{width:132px;height:132px}.m-in{min-height:132px}.maker h1,html:is([lang=ar],[lang=ur]) .maker h1{font-size:2.125rem}.vt{height:44px;margin-top:14px}
+ .list{grid-column:2;grid-row:1/4}.bare-shop .deliver{grid-column:2;grid-row:4}
+ .p{--ph:168px;grid-template-columns:200px 1fr}.p>img,.said-tile{width:200px}.said-tile{font-size:1.75rem}
+ .p-in,[dir=rtl] .p-in{padding:22px 32px 14px}.p-n{font-size:1.625rem}.price{font-size:1.875rem}.price.ask{font-size:1.25rem}
+ .deliver{padding:28px 40px 30px 56px}[dir=rtl] .deliver{padding:28px 56px 30px 40px}.deliver::before{display:none}
+ .st-in{padding:28px 40px 28px 56px}[dir=rtl] .st-in{padding:28px 56px 28px 40px}.story{align-self:stretch}.story img{aspect-ratio:16/10}
+ .bar-b{padding-inline:56px}.foot{padding-inline:56px}
+}

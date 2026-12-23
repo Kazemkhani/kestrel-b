@@ -14,6 +14,7 @@ runs out: after MAX_TRIES draws it returns the last draw.
 
 from __future__ import annotations
 
+import re
 import secrets
 from collections import OrderedDict
 from pathlib import Path
@@ -76,6 +77,49 @@ def message_ar(market: str, product: str, unit: str, code: str | None) -> str:
     return _fill("order_ar.txt", market=market, product=product, unit=unit, code=code)
 
 
+MAX_DIFFERENT = 6  # different products in one order
+MAX_COUNT = 20
+_ITEM = re.compile(r"([A-Za-z0-9][A-Za-z0-9_-]{0,63}):([1-9]|1[0-9]|20)")
+
+
+def parse_items(text: str | None, products: list[dict]) -> list[tuple[dict, int]] | None:
+    """What the buyer chose, from ?i=khalas-dates:2,date-syrup:1, in the order it was written. None if any part is
+    wrong (an unknown product, a count that is not 1 to 20, more than six products): an order is never guessed.
+    The same product twice is added together, up to 20."""
+    if not text or len(text) > 600:
+        return None
+    known = {p.get("product_id"): p for p in products}
+    counts: dict[str, int] = {}
+    for part in text.split(","):
+        found = _ITEM.fullmatch(part)
+        if found is None or found[1] not in known:
+            return None
+        counts[found[1]] = min(MAX_COUNT, counts.get(found[1], 0) + int(found[2]))
+    return [(known[k], n) for k, n in counts.items()] if len(counts) <= MAX_DIFFERENT else None
+
+
+def amount(value: float) -> str:
+    """35, 52.5: whole dirhams without a point, and never the 1e+06 that :g gives a large total."""
+    return f"{value:.2f}".rstrip("0").rstrip(".") if value % 1 else str(int(value))
+
+
+def message_items_ar(market: str, items: list[tuple[dict, int]], code: str | None) -> str:
+    """The Arabic order for one or several products: a line each, then the total of those with a price. A product with
+    no price asks for it on its own line and is never added as nothing. Draft, like the other (CHECKS.md)."""
+    lines, total = [], None
+    for product, count in items:
+        name = (product.get("names") or {}).get("ar") or product["product_id"]
+        unit = (product.get("unit_label") or {}).get("ar")
+        price = (product.get("price") or {}).get("value")
+        lines.append(f"{count} × {name}" + (f"، {unit}" if unit else "") + (" (كم السعر؟)" if price is None else ""))
+        if price is not None:
+            total = (total or 0) + price * count
+    text = (TEMPLATES / "order_ar_items.txt").read_text(encoding="utf-8").strip()
+    absent = [slot for slot, value in (("{total}", total), ("{code}", code)) if value is None]
+    text = "\n".join(row for row in text.split("\n") if not any(slot in row for slot in absent))
+    return text.format(market=market, lines="\n".join(lines), total=amount(total or 0), code=code)
+
+
 def gloss_en(market: str, product: str, unit: str, code: str | None) -> str:
     """English gloss for judges. Never sent."""
     if code is None:
@@ -84,6 +128,7 @@ def gloss_en(market: str, product: str, unit: str, code: str | None) -> str:
 
 
 def wa_link(digits: str, text: str) -> str:
+    """Her WhatsApp with the message ready. No digits: WhatsApp asks who to send it to (the sample shop)."""
     return f"https://wa.me/{digits}?text={quote(text, safe='')}"
 
 

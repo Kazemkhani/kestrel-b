@@ -44,5 +44,14 @@
   "footer_sample": "示例店铺，为 Tatweer 黑客松制作。",
   "demo_sub": "这是示例店铺，因此不会发送任何内容。在真实店铺中，WhatsApp 会打开并附上这条阿拉伯语消息，你点发送即可。",
   "demo_next": "在真实店铺中，卖家随后会在 WhatsApp 上回复确认。",
-  "currency_spoken": "迪拉姆"
+  "currency_spoken": "迪拉姆",
+  "sample": "示例店铺，机器语音",
+  "sample_shop": "示例店铺",
+  "words": "她的原话",
+  "language": "语言",
+  "total": "合计",
+  "open_wa": "打开 WhatsApp",
+  "her_message": "给她的消息",
+  "sample_send": "示例店铺：发给自己看看。",
+  "no_see": "Silah 看不到你们的聊天。"
 }

@@ -128,7 +128,7 @@ def main() -> int:
                 for step in steps:
                     post(base, f"/r/{RUNNER_TOKEN}/step", {"order_code": code, "step": step})
             shots = [
-                ("form", "/o/001?p=khalas-dates&lang={lang}"),
+                ("form", "/o/001?i=khalas-dates:2&lang={lang}"),
                 ("order-waiting", f"/o/{waiting}?lang={{lang}}"),
                 ("order-on-its-way", f"/o/{on_way}?lang={{lang}}"),
                 ("order-handed-over", f"/o/{handed}?lang={{lang}}"),

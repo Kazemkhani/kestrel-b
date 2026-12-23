@@ -97,6 +97,17 @@ def note_call(seller: str, now: datetime | None = None) -> None:
     _change(seller, lambda log: {**log, "calls": (log["calls"] + [at])[-50:]})
 
 
+def last_call_for(record: dict) -> str | None:
+    """When Silah last called this seller after this order was sent and before her answer, for the buyer's page. None: no such call, or the
+    log cannot be read. The page then shows no time, never a guess."""
+    try:
+        calls = _log(record["seller_code"])["calls"]
+    except private_store.StoreUnavailable:
+        return None
+    sent, answered = record["created_at"], record.get("answered_at")
+    return max((c for c in calls if c >= sent and (not answered or c <= answered)), default=None)
+
+
 def request_body(seller: str, number: str, purpose: str = "orders") -> dict:
     return {
         "agent_id": os.environ.get("SILAH_AGENT_ID", ""),

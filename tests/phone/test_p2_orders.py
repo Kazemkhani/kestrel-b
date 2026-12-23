@@ -7,7 +7,7 @@ from datetime import timedelta
 
 import pytest
 
-from server import events, orders, private_store, ratelimit, visitor
+from server import events, orders, phone_pages, private_store, ratelimit, shop, visitor
 
 from tests.phone.conftest import publish_call_shop, place_request
 
@@ -69,6 +69,66 @@ def test_a_bad_phone_or_quantity_is_refused_with_the_form_kept(phone):
     assert r.status_code == 400 and "check your phone number" in r.text and "Test Buyer" in r.text
     _, r = place_request(phone, quantity=99)
     assert r.status_code == 400
+
+
+@pytest.mark.parametrize("lang", ["ar", "en", "hi", "ur", "ml", "ru", "zh"])
+@pytest.mark.parametrize("field,wrong", [("name", {"name": ""}), ("phone", {"phone": "12"}), ("consent", {"consent": ""})])
+def test_a_mistake_is_said_under_its_own_field_in_the_pages_language(phone, lang, field, wrong):
+    import re
+
+    publish_call_shop(phone)
+    _, r = place_request(phone, quantity=3, lang=lang, **wrong)
+    assert r.status_code == 400 and " novalidate " in r.text  # never the browser's own pop-up
+    shown = re.findall(r'<p class="err" id="(\w+)-err" data-test="err-\w+">([^<]+)</p>', r.text)
+    assert shown == [(field, phone_pages.e(phone_pages.t(lang, "err_" + field)))]
+    assert re.findall(r'aria-describedby="(\w+)-err" aria-invalid="true"', r.text) == [field]
+    assert 'name="quantity" value="3"' in r.text and 'name="p" value="khalas"' in r.text  # her order is kept
+
+
+def test_a_refusal_that_belongs_to_no_field_is_said_above_the_form(phone):
+    publish_call_shop(phone)
+    phone.get("/s/091")
+    r = phone.post("/api/orders", data={"sticker": "091", "p": "khalas", "quantity": "99", "name": "A Buyer", "lang": "en",
+                                        "phone": "+15550000009", "deliver_to": "ruwais", "consent": "yes"})
+    assert r.status_code == 400 and 'data-test="form-error">Choose from 1 to 20.' in r.text
+    assert '<option value="ruwais" selected>' in r.text and " checked>" in r.text
+
+
+def test_an_unknown_product_never_becomes_another_one(phone):
+    publish_call_shop(phone)
+    _, r = place_request(phone, p="camel")
+    assert r.status_code == 400 and "This product is not on the seller" in r.text and "/api/orders" not in r.text
+
+
+def test_the_form_shows_what_was_chosen_on_the_shop(phone):
+    publish_call_shop(phone)
+    r = phone.get("/o/091?i=date-syrup:4&lang=en")
+    assert '<b>4</b>' in r.text and "80 AED" in r.text and 'name="quantity" value="4"' in r.text
+    assert 'type="radio"' not in r.text and 'type="number"' not in r.text  # shown, not chosen again
+    # Silah reads her one product for each order, so a list of two is refused, never cut to one in silence
+    assert phone.get("/o/091?i=date-syrup:4,khalas:1").status_code == 404
+
+
+def test_the_form_in_another_language_is_the_same_tap(phone):
+    import re
+
+    publish_call_shop(phone)
+    first = phone.get("/o/091?i=khalas:2&lang=en").text
+    code = re.search(r'name="order_code" value="([^"]+)"', first).group(1)
+    href = re.search(r'<a href="([^"]+)" lang="ur"', first).group(1).replace("&amp;", "&")
+    assert f'name="order_code" value="{code}"' in phone.get(href).text
+    assert len([e for e in events.all_events() if e["type"] == "tap"]) == 1
+
+
+@pytest.mark.parametrize("lang", ["ar", "en", "hi", "ur", "ml", "ru", "zh"])
+def test_no_page_of_a_phone_order_speaks_of_paying_or_says_silah_does_not_deliver(phone, lang):
+    publish_call_shop(phone)
+    code, _ = place_request(phone)
+    connects = phone_pages.e(shop.strings(lang)["connects"])
+    for path in (f"/o/091?i=khalas:1&lang={lang}", f"/o/{code}?lang={lang}"):
+        text = phone.get(path).text
+        assert connects not in text and "form_pay" not in phone_pages._all()[lang]
+        assert not any(w in text.lower() for w in ("payment", "you pay", "nothing to pay"))
 
 
 def test_a_whatsapp_shop_takes_no_requests(phone):

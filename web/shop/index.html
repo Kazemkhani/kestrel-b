@@ -4,41 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="description" content="{{description}}">
 <meta name="theme-color" content="#f7f3ec">
 <link rel="icon" href="data:,">
 <title>{{title}}</title>
 {{styles}}
-<script src="/shop/shop.js" defer></script>
 </head>
-<body>
+<body class="{{body_class}}">
 {{header}}
-<main class="page" data-test="shop">
-<nav class="langs" aria-label="Language" data-test="langs">{{lang_links}}</nav>
-<header class="stall">
-{{stall_pic}}
-<div class="stall-words">
-<h1 data-test="stall-name">{{stall_name}}</h1>
-<h2 class="sr">{{words_heading}}</h2>
-<p class="stall-about" data-test="description">{{intro}}</p>
-{{listen}}
-</div>
-</header>
-<form class="order" action="{{order_action}}" method="get" data-test="order-form">
-<h2>{{choose}}</h2>
-<div class="list">
+<main class="shop" data-test="shop">
+{{maker}}
+<form class="list" action="{{order_action}}" method="get" data-test="order-form">
+<h2 class="sr">{{choose}}</h2>
+<ul>
 {{products}}
-</div>
+</ul>
 <input type="hidden" name="lang" value="{{lang}}">
-<div class="order-bar">
-<button type="submit" class="order-button" data-test="order-button">{{order_button}}</button>
-</div>
+<div class="bar" hidden><button type="submit" class="bar-b" data-test="order-button"><b class="bar-n"><span data-n>0</span></b><span class="bar-go">{{order_button}}{{arrow}}</span><span class="bar-t"><bdi data-sum></bdi><small data-more></small></span></button></div>
 </form>
-<section class="delivery">
-<h2>{{delivery_heading}}</h2>
-<p data-test="delivery">{{delivery}}</p>
-</section>
-{{voice}}
+{{notes}}
+{{story}}
 </main>
 {{footer}}
+{{data}}
+<script src="/shop/thread.js"></script>
+<script src="/shop/shop.js"></script>
 </body>
 </html>

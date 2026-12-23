@@ -74,6 +74,9 @@ def test_shop_page_shows_her_shop_the_button_and_one_footer_line(browser, base, 
     page.goto(f"{base}/s/000?lang={lang}")
     assert page.locator("[data-test=band]").count() == 0
     assert page.locator("[data-test=stall-name]").is_visible()
+    assert page.locator("input[type=radio]").count() == 0
+    assert not page.locator("[data-test=order-button]").is_visible()  # nothing chosen: no bar
+    page.locator(".plus").first.click()
     assert page.locator("[data-test=order-button]").is_visible()
     assert page.locator("[data-test=price]").count() == 4
     assert page.locator("html").get_attribute("dir") == ("rtl" if lang in ("ar", "ur") else "ltr")
@@ -90,14 +93,18 @@ def test_shop_page_shows_her_shop_the_button_and_one_footer_line(browser, base, 
 def test_order_button_shows_the_arabic_order_text_not_whatsapp(browser, base, lang):
     context, page, problems = open_page(browser, base, 390, 844)
     page.goto(f"{base}/s/000?lang={lang}")
+    page.locator('[data-id="khalas-dates"] .plus').click(click_count=2)
+    page.locator('[data-id="luqaimat"] .plus').click()
+    assert re.sub(r"\D", "", page.locator("[data-sum]").inner_text()) == "70"
     page.locator("[data-test=order-button]").click()
-    page.wait_for_url(re.compile(r"/o/000\?"))
+    page.wait_for_url(re.compile(r"/o/000\?i=khalas-dates:2,luqaimat:1&"))
     message = page.locator("[data-test=order-text]")
     assert message.is_visible()
     assert "السلام عليكم" in message.inner_text()
     assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}", message.inner_text())
     assert page.locator("[data-test=band]").count() == 0
-    assert "wa.me" not in page.content()
+    href = page.locator("[data-test=open-whatsapp]").get_attribute("href")
+    assert re.match(r"https://wa\.me/\?text=%D8", href)  # no digits after wa.me/: he sends it to himself
     assert problems == []
     context.close()
 
@@ -108,6 +115,84 @@ def test_phone_in_arabic_opens_the_arabic_page(browser, base):
     page.wait_for_url(re.compile(r"lang=ar"))
     assert page.locator("html").get_attribute("lang") == "ar"
     assert problems == []
+    context.close()
+
+
+def test_without_javascript_plus_still_orders_one(browser, base):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False)
+    page = context.new_page()
+    page.goto(f"{base}/s/000?lang=en")
+    assert not page.locator(".bar").is_visible() and not page.locator(".minus").first.is_visible()
+    assert page.locator("audio.nojs").is_visible()  # her voice, with the browser's own player
+    page.locator(".lang summary").click()
+    assert page.locator('.lang a[lang="ur"]').is_visible()  # the language control opens by itself
+    page.locator(".lang summary").click()
+    page.locator('[data-id="date-syrup"] .plus').click()
+    page.wait_for_url(re.compile(r"/o/000\?.*p=date-syrup"))
+    assert "دبس تمر، القارورة" in page.locator("[data-test=order-text]").inner_text()
+    context.close()
+
+
+def test_the_counter_goes_from_none_to_twenty_and_the_bar_goes_with_the_last_box(browser, base):
+    context, page, problems = open_page(browser, base, 390, 844)
+    page.goto(f"{base}/s/000?lang=en")
+    row = page.locator('[data-id="fard-dates"]')
+    for _ in range(23):
+        row.locator(".plus").click()
+    assert row.locator("output").inner_text() == "20" and page.locator("[data-sum]").inner_text() == "600 AED"
+    page.reload()
+    assert row.locator("output").inner_text() == "20"  # a reload keeps the basket
+    for _ in range(20):
+        row.locator(".minus").click()
+    assert not page.locator("[data-test=order-button]").is_visible() and not row.locator(".minus").is_visible()
+    assert problems == []
+    context.close()
+
+
+def test_a_change_of_language_keeps_the_basket_and_is_remembered(browser, base):
+    context, page, problems = open_page(browser, base, 390, 844)
+    page.goto(f"{base}/s/000?lang=en")
+    page.locator('[data-id="khalas-dates"] .plus').click()
+    page.locator(".lang summary").click()
+    page.locator('.lang a[data-lang="ru"]').click()
+    page.wait_for_url(re.compile(r"lang=ru"))
+    assert page.locator('[data-id="khalas-dates"] output').inner_text() == "1"
+    page.goto(f"{base}/s/000")
+    page.wait_for_url(re.compile(r"lang=ru"))  # his choice, before the phone's own language
+    assert problems == []
+    context.close()
+
+
+def test_her_voice_plays_in_place_with_her_words_and_the_product_they_name(browser, base):
+    context, page, problems = open_page(browser, base, 360, 640)
+    page.goto(f"{base}/s/000?lang=en")
+    before = page.locator('[data-id="khalas-dates"]').bounding_box()
+    page.evaluate("() => { const a = document.querySelector('[data-test=voice-audio]'); a.muted = true; }")
+    page.locator("[data-play]").click()
+    page.wait_for_function("document.querySelector('[data-play]').getAttribute('aria-pressed') === 'true'")
+    page.evaluate("document.querySelector('[data-test=voice-audio]').currentTime = 6")
+    page.wait_for_function("document.querySelector('[data-said]').textContent.includes('thirty-five dirhams')")
+    assert "said" in page.locator('[data-id="khalas-dates"]').get_attribute("class").split()
+    assert page.locator('[data-id="khalas-dates"]').bounding_box() == before  # nothing below her moves
+    page.locator("[data-play]").click()
+    page.wait_for_function("document.querySelector('[data-said]').hidden")
+    assert page.locator("[data-test=stall-name]").is_visible() and problems == []
+    context.close()
+
+
+def test_after_whatsapp_opens_the_page_turns_to_night_and_a_reload_keeps_the_order(browser, base):
+    context, page, _ = open_page(browser, base, 390, 844)
+    page.goto(f"{base}/o/000?i=khalas-dates:2&lang=en")
+    code = page.locator("main").get_attribute("data-code")
+    assert not page.locator("[data-test=order-gone]").is_visible()
+    page.evaluate("document.addEventListener('click', e => { if (e.target.closest('[data-wa]')) e.preventDefault(); })")
+    page.locator("[data-test=open-whatsapp]").click()
+    page.locator("[data-test=order-gone]").wait_for(state="visible")
+    night = page.locator("[data-test=order-gone]")
+    assert "Silah does not see your chat." in night.inner_text() and code in night.inner_text()
+    assert not page.locator("[data-test=order-text]").is_visible()
+    page.reload()
+    assert page.locator("main").get_attribute("data-code") == code and night.is_visible()
     context.close()
 
 

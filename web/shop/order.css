@@ -1,0 +1,90 @@
+/* The order pages: the sample's WhatsApp order, the form and the buyer's order page. Reads brand.css and base.css.
+Two honest endings: her own WhatsApp, after which Silah knows nothing; or Silah calls her, and her yes turns
+   the page from night to day. Night means waiting for her. Day means she said yes. */
+.o-head h1,.o-msg,.fld,.ost h1,.o-gone{overflow-wrap:anywhere}
+.o-head{padding:14px 16px 20px}
+.o-head h1{font-size:1.75rem}
+html[lang=ml] .o-head h1{font-size:1.375rem}
+.o-lines{list-style:none;margin:12px 0 0;padding:0;font-weight:600;font-size:1.125rem;line-height:1.25}
+.o-lines li{display:grid;overflow-wrap:anywhere;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;border-top:2px dashed rgba(25,63,56,.28)}
+.o-lines b{display:grid;place-items:center;width:28px;height:36px;border-radius:50%;background:var(--palm);color:var(--paper);transform:rotate(12deg);font-size:1rem}
+.o-lines small{display:block;font-weight:400;font-size:.9375rem;line-height:1.35}
+.o-lines bdi{white-space:nowrap}
+.o-lines bdi.ask{font-size:.9375rem;white-space:normal;max-width:8em;text-align:end}
+.o-lines s{font-weight:500;opacity:.75;margin-inline-end:8px;text-decoration-thickness:2px}
+.o-sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:700;font-size:1.5rem;line-height:1.1;padding-top:10px;border-top:3px solid var(--palm)}
+.o-sum span{font-size:1.125rem}
+.o-sum small{display:block;font-size:.875rem;font-weight:500;text-align:end;line-height:1.3}
+.go-wa{margin-top:14px}
+.o-small{font-size:.9375rem;margin-top:8px}
+.o-how{font-size:1.0625rem;margin-top:6px}
+.o-msg{padding:24px 16px 6px}
+.o-msg h2{font-size:1.1875rem}
+/* the message is written on her parcel tag, the same tag that carries each price in the hall */
+.letter{position:relative;margin-top:14px;background:var(--sand-light);padding:38px 20px 20px;clip-path:polygon(26% 0,74% 0,100% 30px,100% 100%,0 100%,0 30px)}
+.letter i{position:absolute;left:50%;top:11px;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 3px var(--sand-ink)}
+.letter p{white-space:pre-line;font-weight:500;font-size:1.0625rem;line-height:1.75}
+.o-back{padding:12px 0 0}.ofo .o-back{padding:12px 16px 0}
+.o-gone{min-height:calc(100svh - 48px);padding:44px 20px 24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.o-gone:focus{outline:0;border-radius:0}
+.o-gone .face{width:128px;height:128px;--ring:var(--sand-light);margin-bottom:16px}
+.o-gone h1{font-size:1.75rem}html[lang=ml] .o-gone h1{font-size:1.5rem}
+.o-gone p{font-size:1.125rem}.o-gone .btn{align-self:stretch;margin-top:14px}
+
+.o-form{padding:28px 16px 0;display:grid;gap:16px}
+.fld{min-width:0}
+.fld label{display:block;font-weight:600;font-size:1.0625rem;line-height:1.3;margin-bottom:6px}
+.fld input:not([type=checkbox]),.fld select{width:100%;min-width:0;max-width:100%;min-height:54px;border:2px solid rgba(25,63,56,.6);border-radius:var(--r-control);background:#fff;padding:8px 14px;font-weight:500;font-size:1.125rem;line-height:1.3}
+html[dir=rtl] .fld input[type=tel]{text-align:end}
+.fld .tick{display:grid;grid-template-columns:30px 1fr;gap:12px;font-weight:400;font-size:1rem;line-height:1.45;align-items:start;min-height:44px;margin:0}
+.tick input{width:28px;height:28px;margin:0;accent-color:var(--accent)}
+.err{color:#8a2d12;font-weight:600;font-size:1rem;margin-top:5px}
+.o-stop{margin:20px 16px 0;padding-top:16px;border-top:3px solid #8a2d12;color:#8a2d12;font-weight:600;font-size:1.0625rem}
+.fld [aria-invalid=true]{border-color:#8a2d12!important;outline:2px solid #8a2d12}
+
+/* her answer */
+.ost{position:relative;overflow:hidden;min-height:calc(100svh - 48px)}
+.wash{position:absolute;inset:0;background:var(--sand-light);clip-path:circle(0 at var(--hx,50%) var(--hy,90px))}
+.opening .wash{transition:clip-path .9s cubic-bezier(.5,0,.2,1)}
+.is-yes .wash{clip-path:circle(170% at var(--hx,50%) var(--hy,90px))}
+.is-yes{color:var(--palm)}
+.ost-in{position:relative;padding:22px 20px 22px;max-width:560px;margin-inline:auto}
+.ost-her{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;position:relative}
+.ost-sil{width:70px}.ost-sil svg{display:block;width:100%;overflow:visible}
+.ost-th{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ost-th .t-over{fill:none;stroke:var(--sand-light);stroke-width:4.5;stroke-linecap:round}.ost-th .t-under{fill:none;stroke:var(--sand);stroke-width:3.2;stroke-linecap:round}
+.is-yes .ost-th .t-over{stroke:var(--sand-ink)}.is-yes .ost-th .t-under{stroke:var(--palm)}
+.ost:not(.is-yes) .ost-sil .m-thread{stroke:var(--sand-light)}.ost:not(.is-yes) .ost-sil .m-knot{fill:var(--sand-light)}
+.ost-her .face{width:112px;height:112px;--ring:var(--sand-light)}
+.is-yes .ost-her .face{--ring:var(--palm);width:76px;height:76px}.is-yes .ost-her{margin-bottom:18px}.is-yes[data-stage=accepted] .ost-her{margin-bottom:0}
+[data-stage=waiting] .ost-her .face::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--sand-light);animation:ping 2.6s steps(16) infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.9}60%,100%{transform:scale(1.6);opacity:0}}
+/* the answer already given when the page opens: the day colour starts closed, then opens from her face */
+.before .wash{clip-path:circle(0 at var(--hx,50%) var(--hy,90px))!important}
+.ost-big{font-weight:700;font-size:min(42vw,10.5rem);line-height:1.12;margin:-.14em 0 .02em;text-align:left;letter-spacing:-.03em}
+html[dir=rtl] .ost-big{text-align:right}
+.ost-big[lang=ar]{letter-spacing:0;font-family:var(--f);line-height:1.46}
+.ost-big.n{font-size:8.5rem;line-height:1!important;margin:.05em 0 .12em}.ost-big s{opacity:.5;font-size:.55em;text-decoration-thickness:.07em;margin-inline-end:.18em}
+.ost h1{font-size:1.75rem}html[lang=ml] .ost h1{font-size:1.375rem}
+.ost-sub{font-size:1.125rem;margin-top:6px}.ost-sub:empty{display:none}
+.ost .o-lines li{border-top-color:rgba(226,173,124,.55)}
+.is-yes .o-lines li{border-top-color:rgba(25,63,56,.3)}
+.ost:not(.is-yes) .o-lines b{background:var(--sand-light);color:var(--palm)}
+.face .ini{display:grid;place-items:center;width:100%;height:100%;font-weight:700;font-size:3.25rem;line-height:1;color:var(--palm);padding-bottom:.12em}
+.is-yes .face .ini{font-size:2.25rem}
+.knots{list-style:none;margin:14px 0 0;padding:0}
+.knots li{position:relative;display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding-inline-start:36px;min-height:48px;font-weight:600;font-size:1.125rem;line-height:1.35}
+.knots li::before{content:"";position:absolute;inset-inline-start:5px;top:2px;width:14px;height:21px;border-radius:50%;background:var(--sand-light);transform:rotate(16deg);z-index:1}
+.knots li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:10px;top:16px;bottom:-8px;border-inline-start:4px solid var(--sand-light)}
+.is-yes .knots li::before{background:var(--sand-ink)}.is-yes .knots li:not(:last-child)::after{border-color:var(--sand-ink)}
+.knots li:is(.now,.next):not(:last-child)::after{border-inline-start-style:dotted}
+.knots li.next::before{background:var(--palm);border:3px solid var(--sand-light)}
+.is-yes .knots li.next::before{background:var(--sand-light);border-color:var(--sand-ink)}
+.knots li.next{font-weight:400}
+.knots li.now::before{animation:swing 1.2s steps(6) infinite alternate;transform-origin:50% 0}
+@keyframes swing{from{transform:rotate(-18deg)}to{transform:rotate(22deg)}}
+.knots time{font-variant-numeric:tabular-nums;font-weight:500}
+.ost-code{font-size:1rem;margin-top:4px}.ost-code bdi{font-weight:700;font-size:1.0625rem;letter-spacing:.03em}
+.ost-live{font-size:.9375rem;margin:2px 0 6px}
+@media (min-width:900px){.o-stop{margin-inline:max(56px,calc(50vw - 300px))}.o-head,.o-msg,.o-form,.ofo .o-back{padding-inline:max(56px,calc(50vw - 300px))}.o-head h1{font-size:2.5rem}.o-gone{padding-inline:max(56px,calc(50vw - 300px))}}
+@media (max-width:300px){.o-form{padding-inline:12px}.fld label{hyphens:auto}.o-sum{flex-wrap:wrap}.letter{padding-inline:12px}.o-lines li{grid-template-columns:auto minmax(0,1fr)}.o-lines bdi{grid-column:2}.o-lines bdi.ask{text-align:start}}

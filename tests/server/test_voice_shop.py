@@ -40,13 +40,47 @@ def test_the_stand_in_shop_renders_in_each_language(client, lang):
     assert f'<html lang="{lang}" dir="{"rtl" if lang in ("ar", "ur") else "ltr"}">' in r.text
     seller = standin()
     assert shop.esc(seller["stall_name"][lang]) in r.text
-    assert shop.esc(seller["description"][lang]) in r.text
+    for words in shop.voice_facts(seller)["said"][lang]:  # her note, written out (WCAG 1.2.1)
+        assert shop.esc(words) in r.text
     for product in seller["products"]:
         assert shop.esc(product["names"][lang]) in r.text
     assert shop.esc(shop.strings(lang)["price_not_stated"]) in r.text  # the luqaimat
     assert "35 " in r.text and "20 " in r.text
     for code in LANGS:  # the switch offers all seven
         assert f'href="/s/000?lang={code}"' in r.text
+
+
+def test_the_threads_loudness_and_phrases_belong_to_the_recording_on_the_page():
+    """voice.json was measured from one file: a new recording without new measurements must fail here."""
+    facts = shop.voice_facts(standin())
+    audio = (ROOT / "web" / "shop" / "standin" / "S-00" / facts["audio"]).read_bytes()
+    assert hashlib.sha256(audio).hexdigest() == facts["audio_sha256"]
+    ids = {p["product_id"] for p in standin()["products"]}
+    assert {p for _, _, p in facts["phrases"] if p} == ids
+    assert all(len(facts["said"][lang]) == len(facts["phrases"]) for lang in LANGS)
+    assert facts["said"]["ar"][3].endswith("بخمسة وثلاثين درهم.") and facts["phrases"][3][2] == "khalas-dates"
+
+
+def test_a_real_sellers_note_has_no_invented_loudness_or_moving_words():
+    seller = dict(standin(), seller_code="S-91", voice_playable=True, voice_note="m/S-91/voice.mp3")
+    html = shop.render_shop(seller, "091", "en", False)
+    assert 'data-test="voice-audio"' in html and "data-len" not in html and '"segs":[]' in html
+    assert "umm-hamad" not in html and "Sample shop" not in html and 'data-test="transcript"' not in html
+    assert 'data-test="description"' in html  # so what she sells is said in words
+
+
+def test_a_shop_made_on_the_phone_shows_her_price_words_in_place_of_a_photograph():
+    seller = dict(standin(), seller_code="S-91", voice_playable=False, order_via="silah_call",
+                  products=[{k: v for k, v in p.items() if k != "photo"} for p in standin()["products"]])
+    html = shop.render_shop(seller, "091", "en", False)
+    assert html.count("said-tile") == 4 and "بخمسة وثلاثين درهم" in html and 'data-test="voice"' not in html
+    assert '"one":true' in html and "Sample shop" not in html
+
+
+def test_a_sellers_words_cannot_leave_the_script_tag():
+    seller = dict(standin(), products=[dict(standin()["products"][0], product_id="</script><b>")])
+    html = shop.render_shop(seller, "091", "en", False)
+    assert "</script><b>" not in html
 
 
 @pytest.mark.parametrize("lang", ["en", "hi", "ur", "ml", "ru", "zh"])
@@ -71,7 +105,8 @@ def test_the_sample_note_is_called_a_machine_voice_and_a_real_one_her_own(client
     words = shop.strings(lang)
     assert words["voice_heading_sample"] != words["voice_heading"]
     page = client.get(f"/s/000?lang={lang}").text
-    assert shop.esc(words["voice_heading_sample"]) in page and f"<h2>{shop.esc(words['voice_heading'])}</h2>" not in page
+    assert shop.esc(words["voice_heading_sample"]) in page and shop.esc(words["sample"]) in page
+    assert f">{shop.esc(words['voice_heading'])}<" not in page
     real = shop.voice_html(dict(standin(), voice_playable=True, voice_note="m/S-01/voice.mp3"), lang, standin=False)
     assert shop.esc(words["voice_heading"]) in real
 
@@ -152,7 +187,7 @@ def test_after_approval_the_page_shows_her_entry_and_only_named_media(client, li
     pipeline.publish(draft, approve=True, sha=draft["read_back_sha256"], private_dir=tmp / "private", work_dir=tmp / "work")
     r = client.get("/s/014?lang=ru")
     assert r.status_code == 200
-    assert "35 дирхамов" in r.text
+    assert '<bdi>35</bdi> <small>дирхамов</small>' in r.text
     assert 'data-test="voice"' not in r.text  # she did not agree that visitors may hear her
     assert 'data-test="listen-button"' not in r.text  # no live calls: listen audio exists for the stand-in only
     assert draft["transcript_ar"] not in r.text
