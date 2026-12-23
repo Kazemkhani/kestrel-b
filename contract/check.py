@@ -259,8 +259,9 @@ def check_seller(data: dict, rel: str) -> list[str]:
 
 
 def check_voice_made(data: dict, rel: str, products: list) -> list[str]:
-    """Docs/CONTRACT.md section 2.1.1: the price is the number code reads from the
-    seller's words (quotes.price), and those words are in transcript_ar."""
+    """Docs/CONTRACT.md section 2.1.1. The invented stand-in: the price is the number code reads from the seller's
+    words (quotes.price), and those words are in transcript_ar. A real seller: the entry holds none of her raw
+    words, because she never heard them read back; code checked the price in the draft, before she said yes."""
     errors = []
     transcript = data.get("transcript_ar")  # published only for the invented stand-in
     if transcript is not None and not _nonempty(transcript):
@@ -271,14 +272,17 @@ def check_voice_made(data: dict, rel: str, products: list) -> list[str]:
     for i, product in enumerate(products):
         where = f"{rel}/products/{i}"
         quotes = product.get("quotes")
+        if transcript is None:
+            if "quotes" in product:
+                errors.append(f"{where}: a seller's raw words (quotes) are never in a public entry")
+            continue
         if not isinstance(quotes, dict):
             errors.append(f"{where}: a voice-made product needs quotes (name, unit, price)")
             continue
-        if transcript is not None:
-            if not numbers.in_transcript(quotes.get("name"), transcript):
-                errors.append(f"{where}: the name quote is not in the transcript")
-            if quotes.get("unit") is not None and not numbers.in_transcript(quotes["unit"], transcript):
-                errors.append(f"{where}: the unit quote is not in the transcript")
+        if not numbers.in_transcript(quotes.get("name"), transcript):
+            errors.append(f"{where}: the name quote is not in the transcript")
+        if quotes.get("unit") is not None and not numbers.in_transcript(quotes["unit"], transcript):
+            errors.append(f"{where}: the unit quote is not in the transcript")
         price = product.get("price") if isinstance(product.get("price"), dict) else {}
         value = price.get("value")
         quote = quotes.get("price")
@@ -286,10 +290,7 @@ def check_voice_made(data: dict, rel: str, products: list) -> list[str]:
             if value is not None:
                 errors.append(f"{where}: price has a value but the seller said no price words")
             continue
-        if transcript is None:  # the drafting step checked the whole transcript; here the quote alone
-            read, why = numbers.price_value(quote)
-        else:
-            read, why = numbers.price_in_transcript(quote, transcript)
+        read, why = numbers.price_in_transcript(quote, transcript)
         if read is None:
             errors.append(f"{where}: the price quote fails the traceability rule: {why}")
         elif value is not None and value != read:

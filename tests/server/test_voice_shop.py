@@ -69,11 +69,12 @@ def test_a_real_sellers_note_has_no_invented_loudness_or_moving_words():
     assert 'data-test="description"' in html  # so what she sells is said in words
 
 
-def test_a_shop_made_on_the_phone_shows_her_price_words_in_place_of_a_photograph():
+def test_a_shop_made_on_the_phone_shows_the_arabic_name_she_approved_in_place_of_a_photograph():
+    """Never her raw words: `quotes` is still in this entry, as in one published before 23 Dec 2026, and is not shown."""
     seller = dict(standin(), seller_code="S-91", voice_playable=False, order_via="silah_call",
                   products=[{k: v for k, v in p.items() if k != "photo"} for p in standin()["products"]])
     html = shop.render_shop(seller, "091", "en", False)
-    assert html.count("said-tile") == 4 and "بخمسة وثلاثين درهم" in html and 'data-test="voice"' not in html
+    assert html.count("said-tile") == 4 and ">تمر خلاص</span>" in html and "بخمسة وثلاثين درهم" not in html and 'data-test="voice"' not in html
     assert '"one":true' in html and "Sample shop" not in html
 
 

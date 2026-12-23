@@ -355,11 +355,10 @@ def product_html(product: dict, lang: str, place: int = 0) -> str:
     name, unit = product_name(product, lang), product_unit(product, lang)
     if product.get("photo"):
         picture = f'<img src="/{escape(product["photo"])}" alt="" width="240" height="240" decoding="async">'
-    else:  # a shop made on the phone has no photograph: her own words for the price stand in its place
-        said = (product.get("quotes") or {}).get("price") if product["price"].get("value") is not None else None
-        words = said or pick(product.get("names"), "ar") or name
-        picture = (f'<span class="said-tile {FIELDS[place % len(FIELDS)]}{" q" if said else ""}" lang="ar" dir="rtl">'
-                   f"{esc(words)}</span>")
+    else:  # a shop made on the phone has no photograph: the Arabic name she heard read back and said yes to stands in
+        # its place. Never her raw words (quotes): they are not in the read-back, so she approved none of them.
+        words = (product.get("names") or {}).get("ar") or name
+        picture = f'<span class="said-tile {FIELDS[place % len(FIELDS)]}" lang="ar" dir="rtl" aria-hidden="true">{esc(words)}</span>'
     code, less, more = escape(product["product_id"]), phone_text(lang, "form_less"), phone_text(lang, "form_more")
     # Without JavaScript the plus is a submit button, so it still orders one through the old address (?p=).
     return (

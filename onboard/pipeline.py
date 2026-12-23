@@ -67,7 +67,9 @@ def draft_hash(draft: dict) -> str:
 
 
 def _slug(text: str, taken: set[str], index: int) -> str:
-    slug = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")[:40] or f"product-{index + 1}"
+    """The product's name in her page's addresses. She never hears it, so anything like a phone number is refused."""
+    text = "" if len(re.findall(r"[0-9]", text or "")) >= 7 else (text or "")
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40] or f"product-{index + 1}"
     base, n = slug, 2
     while slug in taken:
         slug, n = f"{base}-{n}", n + 1
@@ -376,9 +378,12 @@ def approve(draft: dict, *, approve: bool, sha: str, when: str, media_base: str 
         raise NotApproved("this is not the draft that was read back (its hash differs): make the read-back again")
     code = draft["seller_code"]
     base = media_base if media_base is not None else f"m/{code}"
+    invented = draft.get("publish_transcript") is True and draft.get("standin") is True
     products = []
     for p in draft["products"]:
-        entry = {k: p[k] for k in ("product_id", "names", "unit_label", "price", "quotes")}
+        entry = {k: p[k] for k in ("product_id", "names", "unit_label", "price")}
+        if invented:  # her raw words were never read back to her: only the invented stand-in's are public
+            entry["quotes"] = p["quotes"]
         if "unit_why_missing" in p:
             entry["unit_why_missing"] = p["unit_why_missing"]
         entry["photo"] = f"{base}/{p['photo_file']}" if p.get("photo_file") else None
@@ -408,7 +413,7 @@ def approve(draft: dict, *, approve: bool, sha: str, when: str, media_base: str 
     }
     if draft.get("order_via") in ("whatsapp", "silah_call"):  # docs/CONTRACT.md 2.1.2
         entry["order_via"] = draft["order_via"]
-    if draft.get("publish_transcript") is True and draft.get("standin") is True:  # the invented stand-in only
+    if invented:
         entry["transcript_ar"] = draft["transcript_ar"]
     return entry
 

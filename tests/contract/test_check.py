@@ -410,14 +410,16 @@ def test_voice_made_price_quoting_part_of_a_number_fails(tmp_path):
     assert any("part of a number" in e for e in errors)
 
 
-def test_voice_made_entry_without_its_transcript_checks_each_quote(tmp_path):
+def test_an_entry_without_her_transcript_may_not_hold_her_raw_words(tmp_path):
+    """A real seller's entry: she heard the read-back, never the quotes the price was read from."""
     b = voice_made(good_bundle())
     del b["sellers/S-00.json"]["transcript_ar"]  # not published by default (seller privacy)
     errors, _, _ = run(tmp_path, b)
-    assert errors == []
-    b["sellers/S-00.json"]["products"][0]["price"]["value"] = 40.0
+    assert any("raw words (quotes) are never in a public entry" in e for e in errors)
+    for product in b["sellers/S-00.json"]["products"]:
+        del product["quotes"]
     errors, _, _ = run(tmp_path, b)
-    assert any("not the number in the seller's words" in e for e in errors)
+    assert errors == []
 
 
 def test_a_transcript_is_refused_on_an_entry_with_real_prices(tmp_path):
