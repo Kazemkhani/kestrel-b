@@ -136,7 +136,8 @@ def test_the_old_film_is_gone(client, path):
     assert not list((ROOT / "web").rglob("*.mp4")), "a film on the site must be checked frame by frame first"
 
 
-def test_the_sellers_page_says_how_a_voice_note_reaches_us_and_that_we_can_call(client):
+def test_the_sellers_page_says_how_a_voice_note_reaches_us_and_that_we_can_call(client, monkeypatch):
+    monkeypatch.setattr(home, "CALL_STATE", "coming")
     en, ar = client.get("/sellers").text, client.get("/sellers?lang=ar").text
     assert "Today a member of our team records it with you" in en and "Send one voice note" not in en
     assert "Silah calling you for it is in rehearsal." in en and "قيد التجربة" in ar
