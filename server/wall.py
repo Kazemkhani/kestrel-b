@@ -20,6 +20,7 @@ GAP = "…"
 PHONE_DIGITS = 7  # as many digits as this, said close together in any form, are a telephone number
 WORDS = 10  # the longest phrase of hers on the wall
 NAME_WORDS, UNIT_WORDS = 6, 4
+TRANSLATED_CHARS = 80  # a longer translation of a short name or unit is not one: it is left out
 MAX_PRICE_DIGITS = 5
 
 ZERO = {"صفر", "زيرو", "اصفار", "zero", "oh", "nought"}
@@ -134,10 +135,20 @@ def _trim(text: str) -> str:
     return re.sub(r"^\W+|[\s،,.؛;:]+$", "", text)
 
 
+def _cut(quote: str | None, most: int) -> str | None:
+    """Numbers are hidden first: a telephone number cut short no longer looks like one, and its start would show."""
+    parts = _trim(hide(quote) or "").split()
+    return " ".join(parts[:most]) + (GAP if len(parts) > most else "") or None
+
+
 def name(quote: str | None) -> str | None:
     """A product's name as she said it, cut to a length a tag can hold."""
-    parts = _trim(quote or "").split()
-    return hide(" ".join(parts[:NAME_WORDS]) + (GAP if len(parts) > NAME_WORDS else ""))
+    return _cut(quote, NAME_WORDS)
+
+
+def unit(quote: str | None) -> str | None:
+    """What it is sold by, cut the same way."""
+    return _cut(quote, UNIT_WORDS)
 
 
 def price(quote: str | None) -> str | None:
@@ -186,7 +197,7 @@ def phrase(words_ar: str, product: dict) -> list[list] | None:
             out.append(shown[i])
         return out
 
-    called = text(n, n + len(name_q))
+    called = (hide(" ".join(text(n, n + len(name_q)))) or "").split()  # before the cut, as in _cut()
     most = min(NAME_WORDS, max(1, WORDS - (len(price_q) if p is not None else 0)))
     if len(called) > most:
         called = [*called[:most], GAP]

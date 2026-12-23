@@ -144,12 +144,16 @@ def heard(seller: str, words_ar: str, products: list[dict]) -> None:
     _hook(seller, "heard", facts, wait=False)
 
 
-def _texts(texts: dict | None) -> dict:
-    """A name or a unit in each language. A number hidden in her Arabic is hidden in every translation of it."""
-    shown = {lang: wall.hide(text) for lang, text in (texts or {}).items()}
-    if wall.HIDDEN in (shown.get("ar") or "") and wall.HIDDEN not in (texts.get("ar") or ""):
-        return {"ar": shown["ar"]}
-    return shown
+def _texts(texts: dict | None, cut) -> dict:
+    """A name or a unit in each language, its Arabic cut to what a tag holds (`cut`: wall.name or wall.unit). If words
+    were cut or a number hidden, the translations still hold them, so only the cut Arabic is sent."""
+    ar = " ".join(((texts or {}).get("ar") or "").split())
+    shown = cut(ar) or ""
+    if wall.GAP in shown or (wall.HIDDEN in shown and wall.HIDDEN not in ar):
+        return {"ar": shown}
+    rest = {lang: wall.hide(text) for lang, text in (texts or {}).items()
+            if lang != "ar" and len(text or "") <= wall.TRANSLATED_CHARS}
+    return {**({"ar": shown} if ar else {}), **rest}
 
 
 def _price(price: dict) -> dict:
@@ -164,7 +168,7 @@ def draft(seller: str, made: dict) -> None:
     """The checked draft. Each product carries its quotes, so the screen ties a price to her words by name."""
     _hook(seller, "draft", lambda: {"products": [
         {"name_quote": wall.name(p["quotes"]["name"]), "price_quote": wall.price(p["quotes"]["price"]),
-         "names": _texts(p["names"]), "unit_label": _texts(p.get("unit_label")), **_price(p["price"])}
+         "names": _texts(p["names"], wall.name), "unit_label": _texts(p.get("unit_label"), wall.unit), **_price(p["price"])}
         for p in made["products"]]})
 
 

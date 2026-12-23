@@ -289,6 +289,48 @@ def test_a_number_hidden_in_her_arabic_name_hides_every_translation(phone):
     assert list(names) == ["ar"] and "•••" in names["ar"]
 
 
+@pytest.mark.parametrize("field, part", [("name_quote", "names"), ("unit_quote", "unit_label")])
+def test_a_long_name_or_unit_is_cut_in_every_language(phone, field, part):
+    """The agent may point at a whole sentence (200 characters). Until 23 Dec 2026 `names` and `unit_label` carried it
+    to the feed uncut, with its translations."""
+    long = "خلاص من مزرعة أبوي الله يرحمه وأنا ساكنة جنب المسجد"
+    product = dict(CALL["products"][0], **{field: long})
+    token, r = open_and_hear(phone, f"أبيع خلاص الكيلو {long} بخمسة وثلاثين درهم", [product])
+    assert r.status_code == 200, r.text
+    body = read(phone, token).json()
+    sent = body["events"][-1]["products"][0][part]
+    assert list(sent) == ["ar"] and sent["ar"].endswith("…"), sent
+    for text in (str(body), str(private_store.get("stage/S-91.json"))):
+        assert not any(word in text for word in ("ساكنة", "المسجد")), text
+
+
+def test_a_short_name_keeps_every_translation_but_a_long_translation_is_left_out(phone, monkeypatch):
+    class Rambles(StubModels):
+        def translate(self, fields):
+            out = super().translate(fields)
+            out["ru"] = {k: v + " слово" * 20 for k, v in out["ru"].items()}
+            return out
+
+    monkeypatch.setitem(agent_tools.MODELS, "factory", Rambles)
+    token, r = open_and_hear(phone, CALL["words_ar"], CALL["products"])
+    assert r.status_code == 200, r.text
+    draft = read(phone, token).json()["events"][-1]["products"][0]
+    for part in ("names", "unit_label"):
+        assert set(draft[part]) == (set(LANGS) | {"ar"}) - {"ru"}, draft[part]
+
+
+@pytest.mark.parametrize("before", range(6))
+@pytest.mark.parametrize("field, part", [("name_quote", "names"), ("unit_quote", "unit_label")])
+def test_a_number_that_crosses_the_cut_never_shows_its_start(phone, field, part, before):
+    said = NUMBERS["in tens"]
+    long = " ".join(["خلاص", *["طيب"] * before, said])
+    token, r = open_and_hear(phone, f"أبيع خلاص الكيلو {long} بخمسة وثلاثين درهم", [dict(CALL["products"][0], **{field: long})])
+    assert r.status_code == 200, r.text
+    events = read(phone, token).json()["events"]
+    text = str([events[0]["products"], events[-1]["products"]])
+    assert "صفر" not in text and "خمسين" not in text, text
+
+
 HER_LIFE = ("السلام عليكم أنا أم سعيد أعيش مع عيالي جنب المسجد وزوجي مات الله يرحمه وأبيع خلاص الكيلو بخمسة وثلاثين "
             "درهم ودبس التمر العلبة بعشرين درهم وولدي مريض")
 
