@@ -1,11 +1,12 @@
 """The phone-first pages (docs/PHONE-ROUTE.md P2, P4, P5), in the shop's seven languages:
 
 - the order form, on a shop whose seller chose "call me through Silah" (no WhatsApp anywhere);
-- the buyer's order page /o/<code>: one thread with four knots, sent, her answer, picked up, handed over;
+- the buyer's order page /o/<code>: night while Silah waits for her, day once she has said yes, and one thread of
+  steps: sent, Silah calls her, her answer, then picked up and handed over if a runner carries it;
 - the Silah Runner's page /r/<token>: today's pickups, each with "Picked up" then "Handed over".
 
-The page shell is web/shop/phone.html; strings are web/shop/i18n/phone.json; styles web/shop/phone.css read
-only the brand tokens. Every value is escaped. No page shows a buyer's details except the runner's page, and
+The form and the order page use web/shop/order.html and order.css (docs/DESIGN.md); the runner's page and the plain
+"no order" page keep web/shop/phone.html and phone.css. Strings are web/shop/i18n/phone.json. Every value is escaped. No page shows a buyer's details except the runner's page, and
 there only for the orders that runner carries, so the runner can call the buyer at the handover.
 """
 
@@ -36,6 +37,25 @@ def e(text) -> str:
     return escape(str(text), quote=True)
 
 
+def order_page(lang: str, title: str, body: str, *, refresh: int | None = None, path: str, sample: bool,
+               night: bool = False, **keep: str | None) -> str:
+    """The shell of the form and the buyer's order page. `keep` travels in every language link (server/shop.py)."""
+    foot = shop.footer(lang, sample=sample)
+    return shop.fill(
+        shop.template("order.html"),
+        {
+            "lang": lang,
+            "dir": shop.strings(lang)["dir"],
+            "title": e(title),
+            "refresh": f'<meta http-equiv="refresh" content="{int(refresh)}">' if refresh else "",
+            "styles": shop.head_styles(lang, "order.css"),
+            "header": shop.top_bar(lang, path, **keep),
+            "body": body,
+            "footer": foot.replace('class="foot"', 'class="foot night"', 1) if night else foot,
+        },
+    )
+
+
 def page(lang: str, title: str, body: str, *, refresh: int | None = None, path: str = "", sample: bool = False) -> str:
     s = shop.strings(lang)
     return shop.fill(
@@ -56,86 +76,73 @@ def page(lang: str, title: str, body: str, *, refresh: int | None = None, path: 
 
 # ---------- P2: the order form ----------
 
-def render_form(seller: dict, sticker: str, product_id: str, code: str | None, lang: str,
+def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: str | None, lang: str,
                 error: str | None = None, values: dict | None = None) -> str:
+    """Her name, number and town, for what the buyer already chose on the shop. A mistake is said under its own field;
+    a refusal that belongs to no field (her list is full, try again) is said above the form."""
     values = values or {}
     shop_name = shop.pick(seller.get("stall_name"), lang)
-    chosen = values.get("p") or product_id
-    rows = []
-    for p in seller.get("products", []):
-        checked = " checked" if p["product_id"] == chosen else ""
-        rows.append(
-            '<label class="ph-pick">'
-            f'<input type="radio" name="p" value="{e(p["product_id"])}"{checked} required>'
-            f'<span class="ph-pick-name">{e(shop.product_name(p, lang))}</span>'
-            f'<span class="ph-pick-unit">{e(shop.product_unit(p, lang))}</span>'
-            f'{shop.price_span(p["price"], lang)}</label>'
-        )
+    title = t(lang, "form_title", shop=shop_name)
+    product_id = product["product_id"]
+
+    def field(key: str, label: str, control: str) -> str:
+        """`control` is the input with a %s where its state goes."""
+        wrong = error == key
+        state = f'aria-describedby="{key}-err"' + (' aria-invalid="true"' if wrong else "")
+        note = f'<p class="err" id="{key}-err" data-test="err-{key}"{"" if wrong else " hidden"}>{e(t(lang, "err_" + key))}</p>'
+        return f'<div class="fld">{label}{control.replace("%s", state, 1)}{note}</div>'
+
     towns = "".join(
         f'<option value="{town}"{" selected" if values.get("deliver_to") == town else ""}>{e(t(lang, "town_" + town))}</option>'
         for town in orders.TOWNS
     )
-    qty = values.get("quantity") or "1"
-    err = f'<p class="ph-error" role="alert" data-test="form-error">{e(t(lang, "err_" + error))}</p>' if error else ""
+    stop = "" if error in (None, "name", "phone", "consent") else (
+        f'<p class="o-stop" role="alert" data-test="form-error">{e(t(lang, "err_" + error))}</p>')
+    ticked = " checked" if values.get("consent") else ""
     body = (
-        f'<section class="ph-head"><h1 class="ph-title">{e(t(lang, "form_title", shop=shop_name))}</h1>'
-        f'<p class="ph-sub">{e(t(lang, "form_sub"))}</p></section>'
-        f'{err}'
-        '<form class="ph-form" method="post" action="/api/orders" data-test="order-request-form">'
+        f'<main class="ofo"><section class="o-head"><h1>{e(title)}</h1><p class="o-how">{e(t(lang, "st_waiting_sub"))}</p>'
+        f'{shop.lines_html([(product, quantity)], lang)}</section>{stop}'
+        '<form class="o-form stitch-top" method="post" action="/api/orders" novalidate data-form data-test="order-request-form">'
         f'<input type="hidden" name="order_code" value="{e(code or "")}">'
         f'<input type="hidden" name="sticker" value="{e(sticker)}">'
         f'<input type="hidden" name="lang" value="{e(lang)}">'
-        f'<fieldset class="ph-set"><legend>{e(t(lang, "form_product"))}</legend>{"".join(rows)}</fieldset>'
-        f'<div class="ph-field ph-qty"><label for="qty">{e(t(lang, "form_quantity"))}</label>'
-        '<div class="ph-stepper">'
-        f'<button type="button" class="ph-step" data-step="-1" aria-label="{e(t(lang, "form_less"))}">−</button>'
-        f'<input id="qty" name="quantity" type="number" inputmode="numeric" min="1" max="{orders.MAX_QUANTITY}" value="{e(qty)}" required>'
-        f'<button type="button" class="ph-step" data-step="1" aria-label="{e(t(lang, "form_more"))}">+</button></div></div>'
-        f'<div class="ph-field"><label for="name">{e(t(lang, "form_name"))}</label>'
-        f'<input id="name" name="name" autocomplete="name" maxlength="40" required value="{e(values.get("name", ""))}"></div>'
-        f'<div class="ph-field"><label for="phone">{e(t(lang, "form_phone"))}</label>'
-        f'<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" required value="{e(values.get("phone", ""))}"></div>'
-        f'<div class="ph-field"><label for="town">{e(t(lang, "form_town"))}</label>'
-        f'<select id="town" name="deliver_to" required>{towns}</select></div>'
-        f'<label class="ph-consent"><input type="checkbox" name="consent" value="yes" required> <span>{e(t(lang, "form_consent"))}</span></label>'
-        f'<button type="submit" class="order-button" data-test="send-request">{e(t(lang, "form_send"))}</button>'
-        f'<p class="ph-note">{e(t(lang, "form_pay"))}</p>'
-        '</form>'
-        f'<p><a class="back" href="/s/{e(sticker)}?lang={e(lang)}">{e(shop.strings(lang)["back"])}</a></p>'
-        "<script>document.querySelectorAll('.ph-step').forEach(function(b){b.addEventListener('click',function(){"
-        "var q=document.getElementById('qty');var v=Math.min(20,Math.max(1,(parseInt(q.value,10)||1)+parseInt(b.dataset.step,10)));"
-        "q.value=v;})});</script>"
+        f'<input type="hidden" name="p" value="{e(product_id)}"><input type="hidden" name="quantity" value="{int(quantity)}">'
+        + field("name", f'<label for="name">{e(t(lang, "form_name"))}</label>',
+                f'<input id="name" name="name" autocomplete="name" maxlength="40" required %s value="{e(values.get("name", ""))}">')
+        + field("phone", f'<label for="phone">{e(t(lang, "form_phone"))}</label>',
+                '<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" '
+                f'required %s value="{e(values.get("phone", ""))}">')
+        + f'<div class="fld"><label for="town">{e(t(lang, "form_town"))}</label><select id="town" name="deliver_to">{towns}</select></div>'
+        + field("consent", "", f'<label class="tick"><input type="checkbox" id="consent" name="consent" value="yes" required %s{ticked}>'
+                               f'<span>{e(t(lang, "form_consent"))}</span></label>')
+        + f'<button class="btn" type="submit" data-test="send-request">{e(t(lang, "form_send"))}</button></form>'
+        f'<p class="o-back"><a class="link" href="/s/{e(sticker)}?lang={e(lang)}">{e(shop.strings(lang)["back"])}</a></p></main>'
     )
-    return page(lang, t(lang, "form_title", shop=shop_name), body)
+    return order_page(lang, title, body, path=f"/o/{sticker}", sample=shop.is_sample(seller),
+                      i=f"{product_id}:{quantity}", c=code)
 
 
 # ---------- P2 and P4: the buyer's order page ----------
 
 def _knot(state: str, label: str, when: str = "", test: str = "") -> str:
-    """One knot on the thread: done (filled), now (the accent, pulsing once), next (hollow), or no (crossed)."""
-    return (
-        f'<li class="knot {state}" data-test="{test}" data-state="{state}">'
-        '<span class="knot-dot" aria-hidden="true"></span>'
-        f'<span class="knot-label">{e(label)}</span>'
-        + (f'<span class="knot-when"><bdi>{e(when)}</bdi></span>' if when else "")
-        + "</li>"
-    )
+    """One step on the thread: done, now (it swings) or next (hollow)."""
+    now = ' aria-current="step"' if state == "now" else ""
+    return (f'<li class="{state}" data-test="{test}" data-state="{state}"{now}><span>{e(label)}</span>'
+            + (f"<time>{e(when)}</time>" if when else "") + "</li>")
 
 
 def _hhmm(iso: str | None) -> str:
     return iso[11:16] if iso else ""
 
 
-def render_status(record: dict, seller: dict | None, lang: str) -> str:
+def render_status(record: dict, seller: dict | None, lang: str, called_at: str | None = None) -> str:
+    """`called_at`: when Silah last called her about this order (server/calls.py). Without it the call has no time."""
     stage = orders.stage(record)
-    s = shop.strings(lang)
-    names = record.get("product_names") or {}
-    product = names.get(lang) or names.get("en") or names.get("ar") or record["product_id"]
-    unit = (record.get("unit_label") or {}).get(lang) or (record.get("unit_label") or {}).get("en") or ""
-    shop_name = shop.pick((seller or {}).get("stall_name"), lang)
-    quantity = record.get("quantity_accepted") or record["quantity"]
     status = record["status"]
-
+    asked, taken = record["quantity"], record.get("quantity_accepted")
+    fewer = status == "changed" and taken is not None
+    yes = status in ("accepted", "changed")
+    big = ""
     if stage == "waiting":
         head, sub = t(lang, "st_waiting"), t(lang, "st_waiting_sub")
     elif stage == "declined":
@@ -145,37 +152,43 @@ def render_status(record: dict, seller: dict | None, lang: str) -> str:
     elif stage == "picked_up":
         head, sub = t(lang, "st_picked_up"), ""
     else:
-        head = t(lang, "st_changed", n=record["quantity_accepted"], m=record["quantity"]) if status == "changed" else t(lang, "st_accepted")
+        head = t(lang, "st_changed", n=taken, m=asked) if fewer else t(lang, "st_accepted")
         sub = t(lang, "st_runner") if record.get("runner") else t(lang, "st_contact")
+        big = (f'<p class="ost-big n" aria-hidden="true" data-test="big"><s>{asked}</s>{taken}</p>' if fewer
+               else '<p class="ost-big" lang="ar" dir="rtl" aria-hidden="true" data-test="big">نعم</p>')
 
-    answered = status in ("accepted", "changed", "declined")
-    knots = [_knot("done", t(lang, "step_sent"), _hhmm(record["created_at"]), "step-sent")]
-    if status == "declined":
-        knots.append(_knot("no", t(lang, "st_declined"), _hhmm(record.get("answered_at")), "step-answer"))
-    else:
-        answer_label = t(lang, "st_accepted") if answered else t(lang, "step_answer")
-        knots.append(_knot("done" if answered else "now", answer_label, _hhmm(record.get("answered_at")), "step-answer"))
-        picked, handed = record.get("picked_up_at"), record.get("handed_over_at")
-        if record.get("runner") or picked:
-            knots.append(_knot("done" if picked else ("now" if answered else "next"), t(lang, "step_picked_up"), _hhmm(picked), "step-picked-up"))
-            knots.append(_knot("done" if handed else ("now" if picked else "next"), t(lang, "step_handed_over"), _hhmm(handed), "step-handed-over"))
+    answered = status in orders.ANSWERS
+    knots = [
+        _knot("done", t(lang, "step_sent"), _hhmm(record["created_at"]), "step-sent"),
+        _knot("done" if answered or called_at else "now", t(lang, "step_call"), _hhmm(called_at), "step-call"),
+        _knot("done" if answered else ("now" if called_at else "next"), t(lang, "step_answer"),
+              _hhmm(record.get("answered_at")), "step-answer"),
+    ]
+    picked, handed = record.get("picked_up_at"), record.get("handed_over_at")
+    if yes and (record.get("runner") or picked):
+        knots.append(_knot("done" if picked else "next", t(lang, "step_picked_up"), _hhmm(picked), "step-picked-up"))
+        knots.append(_knot("done" if handed else "next", t(lang, "step_handed_over"), _hhmm(handed), "step-handed-over"))
+
+    names, units = record.get("product_names"), record.get("unit_label")
+    line = shop.line_html(shop.pick(names, lang) or record["product_id"], shop.pick(units, lang), record.get("price_value"),
+                          taken if fewer else asked, lang, asked=asked if fewer else None)
     final = stage in ("declined", "handed_over")
-    line = f"{quantity} × {product}" + (f" · {unit}" if unit else "")
+    back = (f'<p><a class="link" href="/s/{e(record["sticker"])}?lang={e(lang)}">{e(shop.strings(lang)["back"])}</a></p>'
+            if record.get("sticker") else "")
     body = (
-        f'<section class="ph-status" data-test="order-status" data-stage="{stage}">'
-        f'<p class="ph-shop">{e(shop_name)}</p>'
-        f'<h1 class="ph-title" data-test="status-heading">{e(head)}</h1>'
-        + (f'<p class="ph-sub">{e(sub)}</p>' if sub else "")
-        + f'<p class="ph-line" data-test="order-line"><bdi>{e(line)}</bdi></p>'
+        f'<main class="ost night{" is-yes" if yes else ""}" data-ost data-test="order-status" data-stage="{stage}" '
+        f'data-code="{e(record["order_code"])}"><div class="wash" aria-hidden="true"></div><div class="ost-in">'
+        f'<div class="ost-her"><svg class="ost-th" aria-hidden="true"></svg><span class="face">{shop.face_html(seller)}</span>'
+        f'<span class="ost-sil" aria-hidden="true">{shop.dates_svg()}</span></div>{big}'
+        f'<h1 data-test="status-heading">{e(head)}</h1>' + (f'<p class="ost-sub">{e(sub)}</p>' if sub else "")
+        + f'<ul class="o-lines" data-test="order-line">{line}</ul>'
         f'<ol class="knots" aria-label="{e(t(lang, "st_title"))}">{"".join(knots)}</ol>'
-        f'<p class="ph-code"><span>{e(t(lang, "st_code"))}</span> <bdi class="code" data-test="order-code">{e(record["order_code"])}</bdi></p>'
-        + ("" if final else f'<p class="ph-note">{e(t(lang, "st_live"))}</p>')
-        + f'<p class="ph-note">{e(s["connects"])}</p>'
-        + (f'<p><a class="back" href="/s/{e(record["sticker"])}?lang={e(lang)}">{e(s["back"])}</a></p>' if record.get("sticker") else "")
-        + "</section>"
+        f'<p class="ost-code">{e(t(lang, "st_code"))} <bdi data-test="order-code">{e(record["order_code"])}</bdi></p>'
+        + ("" if final else f'<p class="ost-live">{e(t(lang, "st_live"))} {e(t(lang, "st_close"))}</p>')
+        + f"{back}</div></main>"
     )
-    return page(lang, t(lang, "st_title"), body, refresh=None if final else 30, path=f"/o/{record['order_code']}",
-                sample=bool(record.get("fixture")))
+    return order_page(lang, t(lang, "st_title"), body, refresh=None if final else 30, path=f"/o/{record['order_code']}",
+                      sample=bool(record.get("fixture")), night=True)
 
 
 def render_status_missing(lang: str) -> str:

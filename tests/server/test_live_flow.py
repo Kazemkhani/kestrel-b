@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from contract.check import check_event
-from server import events, live, order, ratelimit, registry, visitor
+from server import catalogue, events, live, order, ratelimit, registry, visitor
 from server.app import app
 
 TOKEN = "a" * 32
@@ -77,6 +77,30 @@ def test_a_real_sticker_tap_sends_the_visitor_to_the_sellers_whatsapp_with_the_o
     assert tap_event["order_code"] in text and tap_event["order_code"].startswith("S02-")
     assert "خلاص" in text
     assert r.headers["cache-control"] == "no-store" and r.headers["referrer-policy"] == "no-referrer"
+
+
+def test_several_products_reach_her_whatsapp_line_by_line_and_her_number_only_there(client):
+    second = {"product_id": "honey", "names": {"ar": "عسل"}, "unit_label": {"ar": "قارورة"}, "price": {"value": None}}
+    path = catalogue.PRIVATE / "catalogue" / "S-02.json"
+    entry = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps(dict(entry, products=entry["products"] + [second])), encoding="utf-8")
+    client.get("/s/014")
+    r = client.get("/o/014?i=khalas-1kg:3,honey:1&lang=ru", follow_redirects=False)
+    assert r.status_code == 302 and TEST_NUMBER not in r.text
+    link = urlparse(r.headers["location"])
+    assert link.path == f"/{TEST_NUMBER}"
+    text = unquote(parse_qs(link.query)["text"][0])
+    (tapped,) = [e for e in stored() if e["type"] == "tap"]  # one order, one event, with the first product's id
+    assert tapped["product_id"] == "khalas-1kg" and check_event(tapped) == []
+    assert text.split("\n") == ["السلام عليكم، رأيت منتجاتكم في سوق ليوا.", "أرغب في طلب:", "3 × خلاص، كيلو",
+                                "1 × عسل، قارورة (كم السعر؟)", "المجموع: 120 درهم، بدون التوصيل",
+                                f"رمز الطلب: {tapped['order_code']}", "(عبر صِلة)"]
+    assert TEST_NUMBER not in text and all(TEST_NUMBER not in v for k, v in r.headers.items() if k != "location")
+
+
+def test_a_wrong_list_on_a_real_sticker_never_opens_whatsapp(client):
+    r = client.get("/o/014?i=khalas-1kg:3,camel:1", follow_redirects=False)
+    assert r.status_code == 404 and "location" not in r.headers and stored() == []
 
 
 def test_the_number_never_appears_in_the_shop_page(client):

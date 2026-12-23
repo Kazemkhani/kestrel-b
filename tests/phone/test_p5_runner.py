@@ -41,7 +41,7 @@ def test_the_accepted_order_appears_on_r00s_page_with_where_and_when(phone):
     page = phone.get(f"/r/{RUNNER_TOKEN}?lang=en").text
     assert code in page and "Liwa market" in page and "after Asr" in page and "Hand over in" in page
     assert 'href="tel:+15550000009"' in page  # the runner may call the buyer at the handover
-    assert "A Silah Runner will bring it to you." in phone.get(f"/o/{code}?lang=en").text
+    assert "A Silah Runner collects it and calls you." in phone.get(f"/o/{code}?lang=en").text
 
 
 def test_no_runner_unless_she_asked(phone):

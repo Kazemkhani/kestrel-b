@@ -8,4 +8,7 @@
 | -------- | ----------------- | ---- | ------- |
 | order_ar.txt | not yet checked | | |
 | order_ar_nocode.txt (used only if no order code can be made) | not yet checked | | |
-| web/shop/i18n/ar.json | not yet checked | | |
+| order_ar_items.txt (several products in one order, 23 Dec 2026) | not yet checked | | |
+| web/shop/i18n/phone.json, Arabic (new on 23 Dec 2026: st_live, st_close, st_runner, st_declined_sub, step_call, step_sent) | not yet checked | | |
+| web/shop/standin/S-00/voice.json: the voice note's phrases in seven languages | not yet checked | | |
+| web/shop/i18n/ar.json | | |

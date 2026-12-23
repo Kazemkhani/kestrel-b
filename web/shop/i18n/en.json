@@ -44,5 +44,14 @@
   "footer_sample": "Sample shop, made for the Tatweer Hackathon.",
   "demo_sub": "This is a sample shop, so nothing is sent. In a real shop, WhatsApp opens with this message, in Arabic, and you tap send.",
   "demo_next": "In a real shop, the seller then replies on WhatsApp to confirm.",
-  "currency_spoken": "dirhams"
+  "currency_spoken": "dirhams",
+  "sample": "Sample shop, machine voice",
+  "sample_shop": "Sample shop",
+  "words": "In her words",
+  "language": "Language",
+  "total": "Total",
+  "open_wa": "Open WhatsApp",
+  "her_message": "Your message to her",
+  "sample_send": "Sample shop: send it to yourself to see it.",
+  "no_see": "Silah does not see your chat."
 }

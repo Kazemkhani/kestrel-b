@@ -41,9 +41,10 @@ def test_s_000_in_english_reads_like_a_real_shop(client):
     r = client.get("/s/000?lang=en")
     assert 'lang="en"' in r.text
     assert NAME in r.text
+    seen = re.sub(r"<[^>]+>", " ", re.sub(r"<script>.*?</script>", " ", r.text, flags=re.S))  # what a visitor sees
+    seen = re.sub(r"\s+", " ", seen)
     for price in ("35 AED", "30 AED", "20 AED", "Ask for the price"):
-        assert price in r.text
-    seen = re.sub(r"<[^>]+>", " ", r.text)  # the words a visitor sees, not file paths
+        assert price in seen
     for gone in ("S-00", "Stall S-00", "Stand-in", "STAND-IN", "Experimental Market", "estimate:", "not by the seller",
                  "ElevenLabs", "demo", "About this prototype"):
         assert gone not in seen, gone
@@ -74,16 +75,51 @@ def test_page_holds_no_long_digit_run(client):
 def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
     r = client.get("/o/000?p=khalas-dates", follow_redirects=False)
     assert r.status_code == 200
-    assert "wa.me" not in r.text
+    links = re.findall(r'https://wa\.me/[^"]*', r.text)
+    assert links and all(link.startswith("https://wa.me/?text=") for link in links)  # no number: he sends it to himself
     assert BAND not in r.text
     assert "Your order is ready to send." in r.text
-    assert "This is a sample shop, so nothing is sent." in r.text
+    assert "Sample shop: send it to yourself to see it." in r.text
+    assert "nothing is sent" not in r.text  # the page now opens WhatsApp
     assert "send-btn" not in r.text and "ticks" not in r.text  # no painted send button, no delivery ticks
     assert NAME in r.text
     assert "رأيت منتجاتكم في ليوا" in r.text
     assert "السلام عليكم" in r.text
     assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}(?![2-9A-Z])", r.text)
-    assert not LONG_DIGITS.search(r.text)
+    assert not LONG_DIGITS.search(re.sub(r"%[0-9A-F]{2}", "", r.text))
+
+
+def test_several_boxes_become_one_list_one_total_and_one_message(client, monkeypatch):
+    taps = count_taps(monkeypatch)
+    r = client.get("/o/000?i=khalas-dates:2,date-syrup:1,luqaimat:3&lang=en")
+    assert r.status_code == 200
+    text = re.search(r'data-test="order-text">(.*?)</p>', r.text, re.S).group(1)
+    for line in ("2 × تمر خلاص، العلبة كيلو", "1 × دبس تمر، القارورة", "3 × اللقيمات (كم السعر؟)", "المجموع: 90 درهم، بدون التوصيل"):
+        assert line in text
+    assert "<bdi>70 AED</bdi>" in r.text and "<span>Total</span><bdi>90 AED<small>+ Ask for the price</small></bdi>" in r.text
+    from urllib.parse import unquote
+
+    link = re.search(r'href="https://wa\.me/\?text=([^"]*)"', r.text).group(1)
+    assert unquote(link) == re.sub(r"</?(bdi|b)>", "", text)  # what he reads is what WhatsApp opens with
+    assert len(taps) == 1 and taps[0]["product_id"] == "khalas-dates"  # one order, one tap
+
+
+@pytest.mark.parametrize("query", ["i=khalas-dates:0", "i=khalas-dates:21", "i=khalas-dates:-1", "i=khalas-dates", "i=camel:1",
+                                   "i=khalas-dates:1,camel:1", "i=khalas-dates:1.5", "i=,", "i=&p="])
+def test_a_wrong_list_is_the_unknown_product_page_never_a_guess(client, query):
+    r = client.get(f"/o/000?{query}")
+    assert r.status_code == 404 and "wa.me" not in r.text
+
+
+def test_the_same_order_in_another_language_keeps_its_code_and_is_one_tap(client, monkeypatch):
+    taps = count_taps(monkeypatch)
+    first = client.get("/o/000?i=date-syrup:2&lang=en").text
+    code = re.search(r'data-code="(S00-[2-9A-HJ-NP-Z]{6})"', first).group(1)
+    arabic = re.search(r'<a href="([^"]+)" lang="ar"', first).group(1).replace("&amp;", "&")
+    assert arabic == f"/o/000?i=date-syrup:2&c={code}&lang=ar"
+    assert code in client.get(arabic).text and len(taps) == 1
+    assert "S91-ABCDEF" not in client.get("/o/000?i=date-syrup:2&c=S91-ABCDEF").text  # never another seller's code
+    assert len(taps) == 2
 
 
 def test_o_000_with_an_unknown_product_is_a_plain_404(client):
@@ -142,7 +178,7 @@ def test_order_page_still_shows_the_arabic_text_if_code_generation_fails(client,
     assert r.status_code == 200
     assert "السلام عليكم" in r.text
     assert "أرغب في طلب" in r.text
-    assert "wa.me" not in r.text
+    assert "رمز الطلب" not in r.text  # no code, so no empty line for one
 
 
 def test_shop_page_issues_a_signed_visitor_cookie(client):
