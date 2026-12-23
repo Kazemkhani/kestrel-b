@@ -75,7 +75,7 @@ PRODS = [{"name_quote": p["quotes"]["name"], "price_quote": p["quotes"]["price"]
           "unit_label": p.get("unit_label") or {}, "price": {"value": p["price"]["value"]}} for p in S["products"][:2]]
 QUOTES = [{"name_quote": p["name_quote"], "price_quote": p["price_quote"]} for p in PRODS]
 PLACED = {"type": "call_placed", "name": "Umm Saeed", "name_ar": "أم سعيد", "no_face": True}
-HEARD = {"type": "heard", "words_ar": S["transcript_ar"] + " رقمي 050 123 4567", "products": QUOTES}
+HEARD = {"type": "heard", "words_ar": S["transcript_ar"] + " رقمي +971 000 004 567", "products": QUOTES}
 DRAFT = {"type": "draft", "products": PRODS}
 PUBLISHED = {"type": "published", "shop_pages": ["/s/091"], "languages": ["ar", "en"]}
 
@@ -168,10 +168,10 @@ def test_a_phone_number_the_server_missed_is_blanked_on_the_screen(live):
     feed.say(PLACED)
     until(page, "ring")
     quote = PRODS[0]["name_quote"]
-    feed.say({"type": "heard", "words_ar": f"عندنا {quote} رقمي 050 123 4567 {QUOTES[0]['price_quote']}.", "products": QUOTES[:1]})
+    feed.say({"type": "heard", "words_ar": f"عندنا {quote} رقمي +971 000 004 567 {QUOTES[0]['price_quote']}.", "products": QUOTES[:1]})
     until(page, "heard")
     words = page.locator(".phrase").text_content()
-    assert "•••" in words and "4567" not in words, words
+    assert "•••" in words and "004 567" not in words, words
 
 
 def test_a_dropped_network_keeps_the_picture_and_then_plays_her_words(live):

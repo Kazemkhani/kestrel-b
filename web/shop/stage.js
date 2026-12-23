@@ -53,7 +53,7 @@
     if(s==="open")return call.jump([P,A,H,R,Y],61);
     if(s==="noface"){call.jump([{type:"call_placed",name:"The seller",name_ar:"البائعة",no_face:true},A],21);voiceAt=performance.now()/1000-7;return}
     if(s==="two"){call.jump([P,A,{type:"heard",words_ar:D.words.split("ودبس")[0],products:Q.slice(0,2)},{type:"draft",products:D.prods.slice(0,2)}],40);call.apply(H);call.apply(R);return}
-    if(s==="twelve"){var a=[],b=[];for(var i=0;i<12;i++){a.push(Q[i%4]);b.push(D.prods[i%4])}return call.jump([P,A,{type:"heard",words_ar:D.words+" 050 123 4567",products:a},{type:"draft",products:b}],52)}
+    if(s==="twelve"){var a=[],b=[];for(var i=0;i<12;i++){a.push(Q[i%4]);b.push(D.prods[i%4])}return call.jump([P,A,{type:"heard",words_ar:D.words+" +971 000 004 567",products:a},{type:"draft",products:b}],52)}
     if(s==="nosticker")return call.jump([P,A,H,R,{type:"published",shop_pages:[]}],61);
     if(s==="slow"){call.jump([P,A],96);call.sub("slowtalk");call.net(true);return}
     if(s==="again")return call.jump([P,A,{type:"ask_again"}],40);

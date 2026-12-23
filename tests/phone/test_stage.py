@@ -11,7 +11,7 @@ from server import call_token, calls, orders, private_store, stage
 
 from tests.phone.conftest import CALL, HEADERS, TEST_NUMBER, publish_call_shop, shop_call, tok
 
-WORDS = CALL["words_ar"] + " رقمي 050 123 4567"
+WORDS = CALL["words_ar"] + " رقمي +971 000 004 567"
 
 
 def read(client, token, after=0):
@@ -39,7 +39,7 @@ def test_no_phone_number_ever_leaves(phone):
     calls.note_call("S-91")
     publish_call_shop(phone, words_ar=WORDS)
     events = str(read(phone, token).json()["events"])
-    assert "4567" not in events and TEST_NUMBER not in events and "S-91" not in events
+    assert "004 567" not in events and TEST_NUMBER not in events and "S-91" not in events
     assert not re.search(r"\d[\d\s-]{6,}\d", re.sub(r"'(at|seq)': [^,}]+", "", events))
 
 
@@ -142,7 +142,7 @@ def test_an_open_stage_is_kept_until_its_time(phone):
     assert private_store.names("stage") == ["stage/S-91.json"]
 
 
-@pytest.mark.parametrize("name", ["0501234567", "Umm Saeed 5", "", "x" * 31])
+@pytest.mark.parametrize("name", ["971000000000", "Umm Saeed 5", "", "x" * 31])
 def test_the_name_on_the_wall_holds_no_digit_and_is_short(phone, name):
     with pytest.raises(ValueError):
         stage.open_stage("S-91", "أم سعيد", name)
