@@ -480,7 +480,8 @@ def stage(record: dict) -> str:
 
 
 def purge(now: datetime | None = None) -> int:
-    """Delete every buyer's details past their day, and every phone-line draft older than KEEP_DRAFT_DAYS.
+    """Delete every buyer's details past their day, and every phone-line draft older than KEEP_DRAFT_DAYS
+    and every hall screen that has ended.
     Returns how many records were deleted. The order record itself holds no personal data."""
     now = (now or clock()).astimezone(UAE)
     deleted = 0
@@ -500,6 +501,14 @@ def purge(now: datetime | None = None) -> int:
                 private_store.delete(name, version)
             except cloud.Conflict:
                 continue  # she has just made a new draft
+            deleted += 1
+    for name in private_store.names("stage"):  # her words on the hall screen: three hours (server/stage.py)
+        try:
+            over = datetime.fromisoformat((private_store.get(name) or {}).get("expires_at", "")) <= now
+        except ValueError:
+            over = True
+        if over:
+            private_store.delete(name)
             deleted += 1
     return deleted
 

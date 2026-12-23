@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#193f38">
+<link rel="icon" href="data:,">
+<title>Silah: the call</title>
+<link rel="preload" href="/shop/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/shop/fonts/rubik-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/shop/brand/brand.css">
+<link rel="stylesheet" href="/shop/base.css">
+<link rel="stylesheet" href="/shop/call.css">
+<link rel="stylesheet" href="/shop/stage.css">
+</head>
+<body class="hallp">
+<main class="hall" data-call><noscript>This screen needs JavaScript.</noscript></main>
+<details class="reh">
+<summary aria-label="Presenter controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></summary>
+<div>
+<button type="button" class="for-reh" data-start>Start the rehearsal (space)</button>
+<button type="button" class="for-live" data-answered>She answered (A)</button>
+<button type="button" class="for-live" data-failed>It did not go through (X)</button>
+<button type="button" data-mic>Move with the room (M)</button>
+<button type="button" data-full>Full screen (F)</button>
+<p class="for-reh">Jump to a scene:</p>
+<button type="button" class="for-reh" data-scene="1">1 Ringing</button>
+<button type="button" class="for-reh" data-scene="2">2 Listening</button>
+<button type="button" class="for-reh" data-scene="3">3 Her words</button>
+<button type="button" class="for-reh" data-scene="4">4 Read back</button>
+<button type="button" class="for-reh" data-scene="5">5 Yes</button>
+<button type="button" class="for-reh" data-scene="6">6 Open</button>
+<button type="button" class="for-reh" data-scene="7">7 At rest</button>
+</div>
+</details>
+<audio preload="auto" src="/shop/standin/S-00/voice.mp3" data-voice></audio>
+<script>window.DATA={{data}}</script>
+<script src="/shop/thread.js"></script>
+<script src="/shop/call.js"></script>
+<script src="/shop/stage.js"></script>
+</body>
+</html>

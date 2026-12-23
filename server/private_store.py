@@ -1,7 +1,8 @@
 """The private store: small JSON records that must never enter the repository or a log.
 
 Holds the phone line's drafts (drafts/<seller>.json), orders (orders/<code>.json), buyers' contact details
-(buyers/<code>.json, deleted after 30 days, server/orders.py) and the call log (calls/<seller>.json).
+(buyers/<code>.json, deleted after 30 days, server/orders.py), the call log (calls/<seller>.json) and one call shown
+on the hall screen (stage/<seller>.json, three hours, server/stage.py).
 
 Where: gs://$SILAH_PRIVATE_BUCKET/<name> online (the same private bucket as the registry and the live
 catalogue, docs/CONTRACT.md sections 3 and 6); with OFFLINE=1, or with SILAH_PRIVATE_DIR set (tests), a
@@ -34,7 +35,7 @@ from typing import Callable
 from server import catalogue, cloud
 
 log = logging.getLogger("silah.store")
-NAME = re.compile(r"^(drafts|orders|buyers|calls)/[A-Za-z0-9-]{3,40}\.json$")
+NAME = re.compile(r"^(drafts|orders|buyers|calls|stage)/[A-Za-z0-9-]{3,40}\.json$")
 
 
 class StoreUnavailable(Exception):
@@ -188,7 +189,7 @@ def listing(prefix: str, start: str = "") -> dict[str, str | int]:
 
 
 def names(prefix: str) -> list[str]:
-    """Every record name under one of the four folders, sorted."""
-    if prefix not in ("drafts", "orders", "buyers", "calls"):
+    """Every record name under one of the five folders, sorted."""
+    if prefix not in ("drafts", "orders", "buyers", "calls", "stage"):
         raise ValueError("not a private store folder")
     return list(listing(prefix))

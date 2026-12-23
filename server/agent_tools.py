@@ -28,7 +28,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from server import call_token, catalogue, cloud, private_store, registry
+from server import call_token, catalogue, cloud, private_store, registry, stage
 
 ROOT = Path(__file__).resolve().parent.parent
 UAE = timezone(timedelta(hours=4))
@@ -213,6 +213,7 @@ def create_draft_shop(body: dict) -> dict:
             for p in products[:pipeline.MAX_PRODUCTS] if isinstance(p, dict)
         ],
     }
+    stage.heard(seller, str(body.get("words_ar") or ""), raw["products"])  # only while her stage is open; never raises
     market = registry.market_for(seller) or DEFAULT_MARKET
     models = _SafeModels(MODELS["factory"]())
     try:
@@ -223,8 +224,10 @@ def create_draft_shop(body: dict) -> dict:
                 work_dir=Path(work), standin=False, order_via=contact,
             )
     except pipeline.OnboardError as exc:
+        stage.note(seller, "ask_again")
         raise ToolError(422, str(exc)) from None
     private_store.put(f"drafts/{seller}.json", {"draft": draft, "stored_at": _now_iso()})
+    stage.draft(seller, draft)
     lang = _lang(body.get("lang"))
     ask = [p["names"].get(lang) or p["names"]["ar"] for p in draft["products"] if p["price"]["value"] is None]
     return {
@@ -291,6 +294,7 @@ def _published(seller: str, entry: dict) -> dict:
     spoken = languages_report(complete_languages(entry))
     done_ar = "تم. صفحة دكانك صارت على الإنترنت." if stickers else "تم. فريق صلة يربط ملصقاتك بصفحتك قريبا."
     done_en = "Done. Your shop page is online." if stickers else "Done. The Silah team will tie your stickers to your page soon."
+    stage.note(seller, "published", shop_pages=[f"/s/{n}" for n in stickers], languages=spoken["languages"])
     return {
         "tool": "publish_shop", "ok": True, "seller": seller,
         "shop_pages": [f"/s/{n}" for n in stickers],

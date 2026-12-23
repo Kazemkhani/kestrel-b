@@ -79,6 +79,6 @@ def test_the_stand_in_is_labelled_and_passes_the_checker():
 def test_the_stand_in_media_are_the_files_the_entry_names():
     entry = json.loads((D / "catalogue.json").read_text(encoding="utf-8"))
     named = {entry["voice_note"]} | {p["photo"] for p in entry["products"] if p["photo"]}
-    on_disk = {f"shop/standin/S-00/{f.name}" for f in (ROOT / "web" / "shop" / "standin" / "S-00").iterdir() if not f.name.startswith("listen")}
+    on_disk = {f"shop/standin/S-00/{f.name}" for f in (ROOT / "web" / "shop" / "standin" / "S-00").iterdir() if not f.name.startswith("listen") and f.name != "voice.json"}
     assert on_disk == named
     assert (ROOT / "web" / "shop" / "standin" / "S-00" / "voice.mp3").read_bytes() == (D / "voice-note.mp3").read_bytes()

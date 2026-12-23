@@ -5,7 +5,7 @@ writes dist/site/version.json); /s/<n>, the one-page shop for sticker n;
 /o/<n>?p=<product>, the tap, which sends the visitor to the seller's own WhatsApp
 with the order text and its code; /seller/<token>, the seller's private page,
 where she says what happened to each message; /api/live, counts only; /team, to
-mark a teammate's phone; /ship-quote, shipping test prices; / and /sellers, the
+mark a teammate's phone; /stage, the hall screen, and /api/stage, its feed; /ship-quote, shipping test prices; / and /sellers, the
 story pages. Sticker 000 is the stand-in seller S-00 and its tap shows the
 demo-order page, never WhatsApp. Scans, language choices, taps and the seller's
 answers are written as events (server/events.py, docs/CONTRACT.md section 5).
@@ -33,7 +33,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.routing import Route
 
 import shipping
-from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, team, twin, visitor
+from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, stage, team, twin, visitor
 from server.delivery import Delivery
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -694,6 +694,22 @@ def _tool(name: str, request: Request, run) -> JSONResponse:
 async def _json(request: Request) -> dict:
     data, _ = await read_form_or_json(request, 16384)
     return data
+
+
+@app.get("/stage", response_class=HTMLResponse)
+def stage_page() -> HTMLResponse:
+    """The hall screen (server/stage.py): the labelled rehearsal, or one seller's live call with a key after the #."""
+    return HTMLResponse(stage.render_page(), headers=PRIVATE_HEADERS)
+
+
+@app.get("/api/stage")
+def api_stage(request: Request, after: int = 0) -> JSONResponse:
+    """The hall screen's feed. One answer for every refusal, so it says nothing about a seller."""
+    try:
+        found = stage.snapshot(request.headers.get(stage.HEADER), after)
+    except (registry.RegistryUnavailable, private_store.StoreUnavailable):
+        return JSONResponse({"error": "unavailable"}, 503, headers=PRIVATE_HEADERS)
+    return JSONResponse(found or {"error": "not_found"}, 200 if found else 404, headers=PRIVATE_HEADERS)
 
 
 @app.post("/api/agent/tools/create_draft_shop")
