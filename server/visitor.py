@@ -53,6 +53,26 @@ def _sign(vid: str, issued: str) -> str:
     return hmac.new(_key(), f"{vid}.{issued}".encode("ascii"), hashlib.sha256).hexdigest()[:32]
 
 
+def sign_order(code: str | None, vid: str | None, seller_code: str) -> str:
+    """The mark that travels beside an order code (?s= beside ?c=, order_sig beside order_code): this server gave this
+    code to this visitor for this seller. "" when there is nobody to give it to: such a code is never taken back."""
+    if not code or not vid or using_development_key():
+        return ""
+    return hmac.new(_key(), f"order code\n{code}\n{vid}\n{seller_code}".encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def owns_order(sig: str | None, code: str | None, vid: str | None, seller_code: str) -> bool:
+    """True only for a code this server gave to this same visitor for this same seller. Without it, anyone could send a
+    buyer a link holding a code of their own choosing, and then follow that buyer's order at /o/<code>."""
+    expected = sign_order(code, vid, seller_code)
+    return bool(expected) and hmac.compare_digest(expected.encode(), str(sig or "").encode("utf-8", "replace"))
+
+
+def code_seed(given: str, vid: str, seller_code: str) -> bytes:
+    """Secret bytes for the code that replaces a refused one: the same for a double tap, and known to nobody else."""
+    return hmac.new(_key(), f"new order code\n{given}\n{vid}\n{seller_code}".encode("utf-8", "replace"), hashlib.sha256).digest()
+
+
 def issue(now: float | None = None) -> str:
     vid = secrets.token_hex(8)
     issued = str(int(clock() if now is None else now))

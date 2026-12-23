@@ -202,7 +202,7 @@ def place_request_again(phone, page):
 
     code = re.search(r'name="order_code" value="([^"]+)"', page).group(1)
     return code, phone.post("/api/orders", follow_redirects=False, data={
-        "order_code": code, "sticker": "091", "p": "khalas", "quantity": "1", "name": "Test Buyer",
+        "order_code": code, "order_sig": re.search(r'name="order_sig" value="([^"]*)"', page).group(1), "sticker": "091", "p": "khalas", "quantity": "1", "name": "Test Buyer",
         "phone": "+1 555 000 0009", "deliver_to": "liwa", "consent": "yes", "lang": "en"})
 
 

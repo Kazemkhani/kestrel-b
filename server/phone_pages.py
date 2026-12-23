@@ -77,7 +77,7 @@ def page(lang: str, title: str, body: str, *, refresh: int | None = None, path: 
 # ---------- P2: the order form ----------
 
 def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: str | None, lang: str,
-                error: str | None = None, values: dict | None = None) -> str:
+                error: str | None = None, values: dict | None = None, sig: str = "") -> str:
     """Her name, number and town, for what the buyer already chose on the shop. A mistake is said under its own field;
     a refusal that belongs to no field (her list is full, try again) is said above the form."""
     values = values or {}
@@ -104,6 +104,7 @@ def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: 
         f'{shop.lines_html([(product, quantity)], lang)}</section>{stop}'
         '<form class="o-form stitch-top" method="post" action="/api/orders" novalidate data-form data-test="order-request-form">'
         f'<input type="hidden" name="order_code" value="{e(code or "")}">'
+        f'<input type="hidden" name="order_sig" value="{e(sig)}">'
         f'<input type="hidden" name="sticker" value="{e(sticker)}">'
         f'<input type="hidden" name="lang" value="{e(lang)}">'
         f'<input type="hidden" name="p" value="{e(product_id)}"><input type="hidden" name="quantity" value="{int(quantity)}">'
@@ -119,7 +120,7 @@ def render_form(seller: dict, sticker: str, product: dict, quantity: int, code: 
         f'<p class="o-back"><a class="link" href="/s/{e(sticker)}?lang={e(lang)}">{e(shop.strings(lang)["back"])}</a></p></main>'
     )
     return order_page(lang, title, body, path=f"/o/{sticker}", sample=shop.is_sample(seller),
-                      i=f"{product_id}:{quantity}", c=code)
+                      i=f"{product_id}:{quantity}", c=code if sig else None, s=sig or None)
 
 
 # ---------- P2 and P4: the buyer's order page ----------

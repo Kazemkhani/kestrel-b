@@ -116,10 +116,23 @@ def test_the_same_order_in_another_language_keeps_its_code_and_is_one_tap(client
     first = client.get("/o/000?i=date-syrup:2&lang=en").text
     code = re.search(r'data-code="(S00-[2-9A-HJ-NP-Z]{6})"', first).group(1)
     arabic = re.search(r'<a href="([^"]+)" lang="ar"', first).group(1).replace("&amp;", "&")
-    assert arabic == f"/o/000?i=date-syrup:2&c={code}&lang=ar"
+    assert re.fullmatch(rf"/o/000\?i=date-syrup:2&c={code}&s=[0-9a-f]{{32}}&lang=ar", arabic)
     assert code in client.get(arabic).text and len(taps) == 1
-    assert "S91-ABCDEF" not in client.get("/o/000?i=date-syrup:2&c=S91-ABCDEF").text  # never another seller's code
-    assert len(taps) == 2
+
+
+def test_a_code_somebody_chose_for_the_buyer_is_never_used(client, monkeypatch):
+    """A stranger who chose the buyer's order code could open /o/<code> and follow the order."""
+    taps = count_taps(monkeypatch)
+    mine = client.get("/o/000?i=date-syrup:2").text
+    code, sig = (re.search(rf'data-{k}="([^"]+)"', mine).group(1) for k in ("code", "sig"))
+    other = code[:-1] + ("A" if code[-1] != "A" else "B")
+    s91 = visitor.sign_order("S91-ABCDEF", client.cookies.get(visitor.COOKIE).split(".")[0], "S-91")
+    stranger = visitor.sign_order(code, "f" * 16, "S-00")
+    for c, s in ((code, None), (code, ""), (code, "x"), (code, "\u00e9" * 32), (code, stranger), (other, sig), ("S91-ABCDEF", s91)):
+        r = client.get("/o/000", params={"i": "date-syrup:2", "c": c, **({"s": s} if s is not None else {})})
+        assert r.status_code == 200 and "wa.me" in r.text and c not in r.text  # the order goes through, with a new code
+    assert len(taps) == 8  # each is counted like any tap
+    assert client.get(f"/o/000?i=date-syrup:2&c={code}&s={sig}").text.count(code) > 0 and len(taps) == 8
 
 
 def test_o_000_with_an_unknown_product_is_a_plain_404(client):

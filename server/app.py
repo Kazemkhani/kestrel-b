@@ -309,10 +309,12 @@ def chosen(seller: dict, p: str | None, i: str | None) -> list[tuple[dict, int]]
     return next(([(x, 1)] for x in products if p and x.get("product_id") == p), None)
 
 
-def same_order(seller: dict, c: str | None) -> bool:
-    """?c= holds this seller's own order code: the page is the same order again, in another language or after a reload,
-    so it is not a second tap."""
-    return bool(c and ORDER_CODE.match(c) and c.startswith(seller["seller_code"].replace("-", "") + "-"))
+def same_order(seller: dict, code: str | None, sig: str | None, vid: str | None) -> bool:
+    """This server gave this order code to this visitor for this seller (visitor.sign_order): it is the same order
+    again, in another language, after a reload or from its form, so it is not a second tap. Any other code is ignored
+    and a new one is made: a stranger who chose the code could follow the buyer's order."""
+    return bool(code and ORDER_CODE.match(code) and code.startswith(seller["seller_code"].replace("-", "") + "-")
+                and visitor.owns_order(sig, code, vid, seller["seller_code"]))
 
 
 def order_text(seller: dict, items: list[tuple[dict, int]], several: bool, code: str | None) -> str:
@@ -327,19 +329,20 @@ def order_text(seller: dict, items: list[tuple[dict, int]], several: bool, code:
 
 @app.get("/o/{n}", response_class=HTMLResponse)
 def tap(request: Request, n: str, p: str | None = None, lang: str | None = None, i: str | None = None,
-        c: str | None = None) -> HTMLResponse:
+        c: str | None = None, s: str | None = None) -> HTMLResponse:
     if ORDER_CODE.match(n.upper()):  # the buyer's order page (docs/PHONE-ROUTE.md P2, P4), typed in any case
         return order_status_page(n.upper(), lang)
     if n not in STICKERS:
         return page(shop.render_notice("not_found", bundle_is_fixture()), 404)
     vid = visitor.verify_aged(request.cookies.get(visitor.COOKIE))  # a new cookie taps as unsigned
     if n != "000":
-        return real_tap(request, n, p, vid, lang, i, c)
+        return real_tap(request, n, p, vid, lang, i, c, s)
     seller = catalogue.standin_seller()
     items = chosen(seller, p, i)
     if items is None:
         return page(shop.render_notice("unknown_product", True), 404)
-    if same_order(seller, c):
+    mine, new_cookie = visitor_for(request)
+    if same_order(seller, c, s, mine):
         code = c
     else:
         # Count first. Over a limit the tap is shown but not counted (no event), and its
@@ -356,15 +359,16 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None,
                          team_device=is_team(request))
     message = order_text(seller, items, bool(i), code)
     keep = {"i": i} if i else {"p": p}
-    return page(shop.render_demo_order(seller, n, shop.pick_lang(lang), items, message, order.wa_link("", message), code,
-                                       **keep))
+    html = shop.render_demo_order(seller, n, shop.pick_lang(lang), items, message, order.wa_link("", message), code,
+                                  visitor.sign_order(code, mine, seller["seller_code"]), **keep)
+    return with_visitor_cookie(page(html), request, new_cookie)
 
 
 WHATSAPP_DIGITS = re.compile(r"^[1-9][0-9]{7,14}$")
 
 
 def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang: str | None = None,
-             i: str | None = None, c: str | None = None) -> Response:
+             i: str | None = None, c: str | None = None, s: str | None = None) -> Response:
     """A real sticker's tap: count it, write the tap event, and send the visitor to the seller's own WhatsApp
     with the Arabic order text and its code. The number appears only in this redirect (docs/CONTRACT.md 6)."""
     try:
@@ -384,7 +388,7 @@ def real_tap(request: Request, n: str, p: str | None, aged_vid: str | None, lang
     if seller.get("order_via") == "silah_call":  # no WhatsApp: the short form, and Silah calls her
         if len(items) > 1:  # Silah reads her one product for each order: never drop the others in silence
             return page(shop.render_notice("unknown_product", fixture), 404)
-        return call_me_tap(request, n, seller, items[0][0], aged_vid, fixture, lang, items[0][1], c)
+        return call_me_tap(request, n, seller, items[0][0], aged_vid, fixture, lang, items[0][1], c, s)
     if not digits or not WHATSAPP_DIGITS.match(str(digits)) or str(digits) == "971000000000":
         return page(shop.render_notice("sorry", fixture), 503)  # no dialable number: never a dead link
     counted = not is_prefetch(request) and ratelimit.count_tap(n, aged_vid)
@@ -537,10 +541,11 @@ def media(code: str, name: str) -> Response:
 
 
 def call_me_tap(request: Request, n: str, seller: dict, product: dict, aged_vid: str | None, fixture: bool,
-                lang: str | None, quantity: int = 1, c: str | None = None) -> HTMLResponse:
+                lang: str | None, quantity: int = 1, c: str | None = None, s: str | None = None) -> HTMLResponse:
     """A tap on a "call me through Silah" shop: counted and written like any tap (a tap is never a sale), then
     the short form. Its order code rides in the form, so the tap and the request share one code."""
-    again = same_order(seller, c)
+    mine, new_cookie = visitor_for(request)
+    again = same_order(seller, c, s, mine)
     counted = not again and not is_prefetch(request) and ratelimit.count_tap(n, aged_vid)
     try:
         code = c if again else order.make_order_code(seller["seller_code"], store=counted)
@@ -550,8 +555,9 @@ def call_me_tap(request: Request, n: str, seller: dict, product: dict, aged_vid:
         order.on_tap(sticker=n, seller_code=seller["seller_code"], product_id=product["product_id"], order_code=code,
                      visitor=visitor.verify(request.cookies.get(visitor.COOKIE)), fixture=fixture,
                      team_device=is_team(request))
-    html = phone_pages.render_form(seller, n, product, quantity, code, shop.pick_lang(lang))
-    return with_visitor_cookie(HTMLResponse(html, headers=PRIVATE_HEADERS), request)
+    html = phone_pages.render_form(seller, n, product, quantity, code, shop.pick_lang(lang),
+                                   sig=visitor.sign_order(code, mine, seller["seller_code"]))
+    return with_visitor_cookie(HTMLResponse(html, headers=PRIVATE_HEADERS), request, new_cookie)
 
 
 def order_status_page(code: str, lang: str | None) -> HTMLResponse:
@@ -604,8 +610,10 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
         return JSONResponse({"ok": False, "error": "not_found"}, 404, headers=PRIVATE_HEADERS)
     product = next((x for x in seller.get("products", []) if x.get("product_id") == form.get("p")), None)
     code = str(form.get("order_code") or "")
-    if not ORDER_CODE.match(code) or not code.startswith(seller["seller_code"].replace("-", "") + "-"):
-        code = order.make_order_code(seller["seller_code"])
+    mine, new_cookie = visitor_for(request)
+    if not same_order(seller, code, str(form.get("order_sig") or ""), mine):  # not a code we gave this buyer: never used
+        code = (order.code_from(seller["seller_code"], visitor.code_seed(code, mine, seller["seller_code"]))
+                if code and mine else order.make_order_code(seller["seller_code"]))
     try:
         quantity = int(str(form.get("quantity") or "1"))
     except ValueError:
@@ -634,8 +642,9 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
             return HTMLResponse(shop.render_notice("unknown_product", fixture), 400, headers=PRIVATE_HEADERS)
         keep = {k: str(form.get(k) or "") for k in ("name", "phone", "deliver_to", "consent")}
         html = phone_pages.render_form(seller, sticker, product, max(1, min(quantity, orders.MAX_QUANTITY)), code, lang,
-                                       error=exc.reason, values=keep)
-        return HTMLResponse(html, 400, headers=PRIVATE_HEADERS)
+                                       error=exc.reason, values=keep,
+                                       sig=visitor.sign_order(code, mine, seller["seller_code"]))
+        return with_visitor_cookie(HTMLResponse(html, 400, headers=PRIVATE_HEADERS), request, new_cookie)
     except private_store.StoreUnavailable:
         return HTMLResponse(shop.render_notice("sorry", fixture), 503, headers=PRIVATE_HEADERS)
     finally:

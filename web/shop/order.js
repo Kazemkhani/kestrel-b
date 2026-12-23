@@ -11,8 +11,8 @@
   /* her own WhatsApp: once it has opened, the page turns to night, because Silah knows nothing more */
   var w=$("[data-owa]");
   if(w){var code=w.dataset.code,sent="silah_sent_"+code;
-    // the code stays in this page's own address, so a reload or the back button shows the same order and is not a second tap
-    if(code){var u=new URL(location.href);if(u.searchParams.get("c")!==code){u.searchParams.set("c",code);history.replaceState(null,"",u.pathname+u.search.replace(/%3A/g,":").replace(/%2C/g,","))}}
+    // the code stays in this page's own address with the server's signature for it, so a reload or the back button shows the same order and is not a second tap
+    if(code&&w.dataset.sig){var u=new URL(location.href);if(u.searchParams.get("c")!==code){u.searchParams.set("c",code);u.searchParams.set("s",w.dataset.sig);history.replaceState(null,"",u.pathname+u.search.replace(/%3A/g,":").replace(/%2C/g,","))}}
     var gone=function(){all(".o-head,.o-msg").forEach(function(x){x.hidden=true});var g=$("[data-gone]");g.hidden=false;scrollTo(0,0);g.focus({preventScroll:true})};
     all("[data-wa]").forEach(function(a){a.addEventListener("click",function(){if(code)put(sent,"1");setTimeout(gone,900)})});
     if(code&&get(sent))gone()}

@@ -131,6 +131,75 @@ def test_no_page_of_a_phone_order_speaks_of_paying_or_says_silah_does_not_delive
         assert not any(w in text.lower() for w in ("payment", "you pay", "nothing to pay"))
 
 
+def form_of(phone, address="/o/091?i=khalas:3"):
+    """The form as the buyer's browser would send it."""
+    import re
+
+    phone.get("/s/091")
+    page = phone.get(address).text
+    hidden = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', page))
+    return dict(hidden, name="Test Buyer", phone="+1 555 000 0009", deliver_to="liwa", consent="yes")
+
+
+def sent(phone, form):
+    """(the code the order was stored under, how many orders wait for her)."""
+    import re
+
+    r = phone.post("/api/orders", data=form, follow_redirects=False)
+    assert r.status_code == 303, r.text  # whatever was wrong with the code, the order goes through
+    return re.search(r"/o/([^?]+)", r.headers["location"]).group(1), len(orders.waiting_for("S-91"))
+
+
+def test_a_link_with_a_chosen_code_never_becomes_the_buyers_order(phone):
+    """The attack: a stranger sends a link that holds a code he chose, then opens /o/<code> to follow the order."""
+    publish_call_shop(phone)
+    form = form_of(phone, "/o/091?i=khalas:3&c=S91-ABCDEF")
+    assert form["order_code"] != "S91-ABCDEF"
+    assert sent(phone, form)[0] == form["order_code"] and orders.get("S91-ABCDEF") is None
+    assert len([e for e in events.all_events() if e["type"] == "tap"]) == 1  # and the tap is counted
+
+
+def test_a_form_with_a_chosen_code_is_one_order_under_a_new_code(phone):
+    publish_call_shop(phone)
+    form = dict(form_of(phone), order_code="S91-ABCDEF")
+    first, again = sent(phone, form), sent(phone, form)
+    assert first == again == (first[0], 1) and first[0] != "S91-ABCDEF" and orders.get("S91-ABCDEF") is None
+
+
+def test_a_code_signed_for_another_visitor_is_refused(phone):
+    """The stranger opens the shop himself, gets a genuine code and signature, and sends those to the buyer."""
+    publish_call_shop(phone)
+    his = form_of(phone)
+    link = f"/o/091?i=khalas:3&c={his['order_code']}&s={his['order_sig']}"
+    phone.cookies.clear()
+    hers = form_of(phone, link)
+    assert hers["order_code"] != his["order_code"]
+    code, _ = sent(phone, dict(hers, order_code=his["order_code"], order_sig=his["order_sig"]))
+    assert code != his["order_code"] and orders.get(his["order_code"]) is None
+
+
+def test_a_code_signed_for_another_seller_is_refused(phone):
+    publish_call_shop(phone)
+    form = form_of(phone)
+    vid = phone.cookies.get(visitor.COOKIE).split(".")[0]
+    for code, sig in (("S92-ABCDEF", visitor.sign_order("S92-ABCDEF", vid, "S-92")),
+                      ("S91-ABCDEF", visitor.sign_order("S91-ABCDEF", vid, "S-92"))):
+        assert form_of(phone, f"/o/091?i=khalas:3&c={code}&s={sig}")["order_code"] != code
+        assert sent(phone, dict(form, order_code=code, order_sig=sig, quantity=str(3 + (code[2] == "1"))))[0] != code
+        assert orders.get(code) is None
+
+
+def test_a_mistake_in_the_form_keeps_the_same_order_code(phone):
+    import re
+
+    publish_call_shop(phone)
+    form = form_of(phone)
+    r = phone.post("/api/orders", data=dict(form, phone="12"))
+    assert r.status_code == 400
+    assert dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', r.text)).items() >= {
+        "order_code": form["order_code"], "order_sig": form["order_sig"]}.items()
+
+
 def test_a_whatsapp_shop_takes_no_requests(phone):
     publish_call_shop(phone, seller_code="S-92", contact="whatsapp")
     r = phone.post("/api/orders", json={"sticker": "092", "p": "khalas", "quantity": 1, "name": "A",

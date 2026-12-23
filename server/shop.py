@@ -442,7 +442,7 @@ def order_button(seller: dict, lang: str) -> str:
 
 
 def render_demo_order(seller: dict, sticker: str, lang: str, items: list[tuple[dict, int]], message_ar: str,
-                      wa_href: str, order_code: str | None, **keep: str | None) -> str:
+                      wa_href: str, order_code: str | None, sig: str = "", **keep: str | None) -> str:
     """The sample shop's order: the list, the button that opens WhatsApp with no number in it (so a judge can send it
     to himself), and the Arabic message. After WhatsApp opens the page turns to night: Silah knows nothing more."""
     s = strings(lang)
@@ -458,7 +458,7 @@ def render_demo_order(seller: dict, sticker: str, lang: str, items: list[tuple[d
             "dir": s["dir"],
             "title": esc(f"{s['demo_heading']} {pick(seller.get('stall_name'), lang)}"),
             "styles": head_styles(lang, "order.css"),
-            "header": top_bar(lang, f"/o/{sticker}", **keep, c=order_code),
+            "header": top_bar(lang, f"/o/{sticker}", **keep, c=order_code if sig else None, s=sig or None),
             "heading": esc(s["demo_heading"]),
             "lines": lines_html(items, lang),
             "total": total_html(items, lang),
@@ -472,7 +472,8 @@ def render_demo_order(seller: dict, sticker: str, lang: str, items: list[tuple[d
             "demo_next": esc(s["demo_next"]),
             "no_see": esc(s["no_see"]),
             "code_line": code_line,
-            "code": esc(order_code or ""),
+            "code": escape(order_code or ""),
+            "sig": escape(sig),
             "back_href": f"/s/{sticker}?lang={lang}",
             "back": esc(s["back"]),
             "footer": footer(lang, sample=True),

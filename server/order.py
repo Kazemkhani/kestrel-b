@@ -61,6 +61,11 @@ def make_order_code(seller_code: str, rng=None, store: bool = True) -> str:
     return code
 
 
+def code_from(seller_code: str, seed: bytes) -> str:
+    """The code these secret bytes stand for: the same bytes give the same code."""
+    return seller_code.replace("-", "") + "-" + "".join(ALPHABET[b % 32] for b in seed[:SUFFIX_LENGTH])
+
+
 def _fill(name: str, **slots: str) -> str:
     text = (TEMPLATES / name).read_text(encoding="utf-8").strip()
     if not slots.get("unit"):  # the seller said no unit: drop it rather than leave an empty slot

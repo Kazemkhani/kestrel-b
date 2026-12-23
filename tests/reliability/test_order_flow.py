@@ -24,7 +24,7 @@ def form_for(phone, **over):
     phone.get("/s/091")
     page = phone.get("/o/091?p=khalas").text
     code = re.search(r'name="order_code" value="([^"]+)"', page).group(1)
-    return {"order_code": code, "sticker": "091", "p": "khalas", "quantity": "2", "name": "Test Buyer",
+    return {"order_code": code, "order_sig": re.search(r'name="order_sig" value="([^"]*)"', page).group(1), "sticker": "091", "p": "khalas", "quantity": "2", "name": "Test Buyer",
             "phone": "+1 555 000 0009", "deliver_to": "liwa", "consent": "yes", "lang": "en", **over}
 
 

@@ -209,7 +209,7 @@ class _Request:
         key = (os.environ.get("SILAH_VISITOR_KEY") or "dev").encode()
         parts = (code, self.visitor, self.product["product_id"], str(self.quantity), self.name, self.phone, self.deliver_to)
         made = hmac.new(key, "\n".join(parts).encode(), hashlib.sha256).digest()
-        return code.split("-")[0] + "-" + "".join(order.ALPHABET[b % 32] for b in made[:order.SUFFIX_LENGTH])
+        return order.code_from(self.seller_code, made)
 
 
 def _already(asked: _Request, code: str) -> tuple[str, dict | None]:
@@ -503,12 +503,16 @@ def purge(now: datetime | None = None) -> int:
                 continue  # she has just made a new draft
             deleted += 1
     for name in private_store.names("stage"):  # her words on the hall screen: three hours (server/stage.py)
+        record, version = private_store.read(name)
         try:
-            over = datetime.fromisoformat((private_store.get(name) or {}).get("expires_at", "")) <= now
+            over = datetime.fromisoformat((record or {}).get("expires_at", "")) <= now
         except ValueError:
             over = True
         if over:
-            private_store.delete(name)
+            try:
+                private_store.delete(name, version)
+            except cloud.Conflict:
+                continue  # it has just been opened again
             deleted += 1
     return deleted
 

@@ -78,8 +78,9 @@ def post(base: str, path: str, data: dict, headers: dict | None = None, as_json:
 
 def request(base: str, product: str, quantity: int, town: str) -> str:
     with urllib.request.urlopen(f"{base}/o/001?p={product}&lang=en", timeout=10) as r:
-        code = re.search(r'name="order_code" value="([^"]+)"', r.read().decode()).group(1)
-    status, _ = post(base, "/api/orders", {"order_code": code, "sticker": "001", "p": product, "quantity": quantity,
+        form = r.read().decode()
+        code, sig = (re.search(rf'name="{k}" value="([^"]+)"', form).group(1) for k in ("order_code", "order_sig"))
+    status, _ = post(base, "/api/orders", {"order_code": code, "order_sig": sig, "sticker": "001", "p": product, "quantity": quantity,
                                            "name": "Test Buyer", "phone": "+15550000009", "deliver_to": town,
                                            "consent": "yes", "lang": "en"}, buyer_cookie())
     assert status == 303, status

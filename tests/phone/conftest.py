@@ -102,8 +102,8 @@ def place_request(client, sticker="091", product="khalas", quantity=3, **form):
     assert page.status_code == 200, page.text
     import re as _re
 
-    code = _re.search(r'name="order_code" value="([^"]+)"', page.text).group(1)
-    data = {"order_code": code, "sticker": sticker, "p": product, "quantity": str(quantity), "name": "Test Buyer",
+    code, sig = (_re.search(rf'name="{k}" value="([^"]+)"', page.text).group(1) for k in ("order_code", "order_sig"))
+    data = {"order_code": code, "order_sig": sig, "sticker": sticker, "p": product, "quantity": str(quantity), "name": "Test Buyer",
             "phone": "+1 555 000 0009", "deliver_to": "liwa", "consent": "yes", "lang": "en"}
     data.update(form)
     r = client.post("/api/orders", data=data, follow_redirects=False)
