@@ -36,6 +36,7 @@ def test_three_taps_on_send_make_one_order(online, serve, lang):
         world.slow = {}
         shown = page.locator('[data-test="order-code"]').inner_text()
         if folder := os.environ.get("SILAH_SHOTS"):
+            page.wait_for_timeout(1000)  # the page change is animated
             page.screenshot(path=f"{folder}/double-tap-{lang}-390.png", full_page=True)
         browser.close()
     assert len(sent) >= 2, "the browser sent the form once: this test no longer tries what it says"
