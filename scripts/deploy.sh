@@ -2,7 +2,7 @@
 # Deploy Silah to Cloud Run (WP-04). Run bare from anywhere in the repository:
 #   bash scripts/deploy.sh [silah]            gates, build, deploy, check what is served
 #   DRY_RUN=1 bash scripts/deploy.sh [silah]  print every step, change nothing
-#   MIN_INSTANCES=1 bash scripts/deploy.sh    field and demo days (docs/DEPLOY.md calendar)
+#   MIN_INSTANCES=0 bash scripts/deploy.sh    let it sleep when nobody visits (docs/DEPLOY.md calendar)
 # The last line is exactly one of:
 #   DEPLOYED <commit> <url>
 #   DRY RUN OK, nothing deployed
@@ -28,7 +28,7 @@ AGENT_TOOL_SECRET=silah-agent-tool-key   # seller line: the ElevenLabs tools sen
 CALL_TOKEN_SECRET=silah-call-token-key   # seller line: signs and checks per-call tokens (server/call_token.py)
 PRIVATE_BUCKET="${PROJECT}-silah-private"
 EVENTS_BUCKET="${PROJECT}-silah-events"
-MIN_INSTANCES="${MIN_INSTANCES:-0}"
+MIN_INSTANCES="${MIN_INSTANCES:-1}" # one kept warm, so nobody waits for a cold start; 0 only by asking for it
 MAX_INSTANCES=1 # rate limits, visitor counts and the catalogue cache live in memory: one instance only
 DRY="${DRY_RUN:-0}"
 LOG=var/deploy

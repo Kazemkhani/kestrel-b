@@ -19,14 +19,14 @@ Silah runs on Google Cloud Run as one service, `silah-web`, deployed only by `ba
 ## Deploy
 
 ```
-bash scripts/deploy.sh                    # MIN_INSTANCES=0 (default)
-MIN_INSTANCES=1 bash scripts/deploy.sh    # field and demo days, see the calendar
+bash scripts/deploy.sh                    # MIN_INSTANCES=1 (default): one instance is always warm
+MIN_INSTANCES=0 bash scripts/deploy.sh    # let it sleep when nobody visits, see the calendar
 DRY_RUN=1 bash scripts/deploy.sh          # prints every step; ends "DRY RUN OK, nothing deployed"
 ```
 
 The script refuses a dirty working tree and an unpushed commit, runs `bash scripts/gates.sh` and stops unless its last line is `ALL GATES PASS`, runs `scripts/build.py`, builds the image with Cloud Build (service account `cloud-build`), deploys it, and then checks what is actually served: `/version.json` (the commit), every file of `dist/site/` byte for byte (SHA-256), `/s/000` in Arabic and English, the demo-order page, `404` for an unknown sticker, the response headers, the visitor cookie (`Secure`, `HttpOnly`), and the three key pages in Chrome at phone size with no console error. Cloud Run reserves URL paths ending in `z`, so `/healthz` is answered by Google's front end with a 404 and never reaches the app on the cloud; it still works on a laptop. The last line is `DEPLOYED <commit> <url>` or `DEPLOY FAILED: <step>`. Logs are in `var/deploy/` (gitignored). The service URL never changes on a redeploy: Cloud Run keeps the address for as long as the service exists, and the script fails if the URL it reads back differs from the frozen one.
 
-Settings applied on every deploy: minimum instances 0 (or `MIN_INSTANCES`), **maximum instances 1** (rate limits, visitor counts and the catalogue cache live in memory), 512 MiB, 1 vCPU, concurrency 40, timeout 30 s, unauthenticated access (every route is a public page; the app's own routes decide what each shows), environment variables `GOOGLE_CLOUD_PROJECT`, `RUN_REGION`, `SILAH_PRIVATE_BUCKET`, `SILAH_EVENTS_BUCKET` (and `VERTEX_*` only if set in the shell), and the secret `silah-visitor-key` mounted as `SILAH_VISITOR_KEY`. `OFFLINE` is never set on the cloud. The ElevenLabs key never goes to the cloud: the audio is pre-made.
+Settings applied on every deploy: minimum instances 1 (or `MIN_INSTANCES`), **maximum instances 1** (rate limits, visitor counts and the catalogue cache live in memory), 512 MiB, 1 vCPU, concurrency 40, timeout 30 s, unauthenticated access (every route is a public page; the app's own routes decide what each shows), environment variables `GOOGLE_CLOUD_PROJECT`, `RUN_REGION`, `SILAH_PRIVATE_BUCKET`, `SILAH_EVENTS_BUCKET` (and `VERTEX_*` only if set in the shell), and the secret `silah-visitor-key` mounted as `SILAH_VISITOR_KEY`. `OFFLINE` is never set on the cloud. The ElevenLabs key never goes to the cloud: the audio is pre-made.
 
 ## Slow translation
 
@@ -49,10 +49,10 @@ The next `scripts/deploy.sh` sends all traffic to the new revision again. A roll
 
 ## Minimum-instance calendar
 
-1 from Fri 11 to Sat 19 Dec and on Sat 26 and Sun 27 Dec, so a scan at a stall does not wait for a cold start; 0 on other days. Change it without a redeploy:
+Since 23 December 2026 every deploy, from the workflow or from a laptop, sets 1, so a scan does not wait for a cold start and no merge can undo it. After the final, set it to 0 without a redeploy, and change the default in `scripts/deploy.sh` and the workflow if it should stay so:
 
 ```
-gcloud run services update silah-web --min-instances 1 --region me-central1 --project tatweer-visionary-7595
+gcloud run services update silah-web --min-instances 0 --region me-central1 --project tatweer-visionary-7595
 ```
 
 ## Cloud set-up record (10 Dec 2026)
@@ -64,6 +64,15 @@ gcloud run services update silah-web --min-instances 1 --region me-central1 --pr
 - Secret `silah-visitor-key`: a random 256-bit value generated straight into Secret Manager, never shown or written anywhere. No `presenter-code` secret yet; when Amir creates it, the deploy mounts it as `PRESENTER_CODE` (grant `silah-run` Secret Accessor on it first).
 - Budget alert on the project: USD 30 a month, measured before credits (so it fires on real use even while the credits pay), notices at 50%, 90% and 100%.
 - Log retention of the `_Default` log bucket: 1 day (the shortest allowed). Cloud Run's request logs hold client IP addresses; they are never read, exported or used.
+
+## When storage is slow, down or shared by two servers
+
+All storage goes through `server/cloud.py`: one client, at most a few seconds for each request, and conditional writes. `tests/reliability/` runs it, with the real Google library, against a stand-in bucket that enforces roles. It has not yet been run against the real bucket.
+
+- **A brief fault:** a shop and the registry are shown from the last good copy, for an hour at most. So a shop closed during a fault can stay open for up to an hour. A shop never read since the start shows the apology, and opens as soon as storage is back.
+- **Slow storage:** a page waits about a second for a newer copy, and a quarter of a second for its own event to be stored, then goes on. When the server stops it first finishes the events still being written.
+- **Two servers at once** (every deploy overlaps two): an answer, an order, a runner's step, a call note or a shop is written only over the version it was decided on. If another process wrote first, the change is decided again from the new version. The limits in memory (three orders a minute, and the like) are counted by each process, so during the overlap a visitor may get a little more than the limit.
+- **For an uptime check:** `/ready` answers 503 while the registry cannot be read. A storage failure leaves one line in the log with the kind of fault and no value. No uptime check or alert exists yet.
 
 ## Open
 
