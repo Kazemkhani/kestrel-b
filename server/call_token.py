@@ -22,9 +22,9 @@ import re
 import sys
 import time
 
-PURPOSES = ("shop", "orders", "morning")
+PURPOSES = ("shop", "orders", "morning", "stage")  # stage: the hall screen may read one call (server/stage.py)
 TTL_SECONDS = 2 * 60 * 60
-SHAPE = re.compile(r"^(S-\d\d)\.(shop|orders|morning)\.(\d{10})\.([0-9a-f]{64})$")
+SHAPE = re.compile(r"^(S-\d\d)\.(shop|orders|morning|stage)\.(\d{10})\.([0-9a-f]{64})$")
 clock = time.time  # replaced in tests
 
 
@@ -45,7 +45,7 @@ def _sign(body: str) -> str:
 
 def mint(seller_code: str, purpose: str, ttl: int = TTL_SECONDS) -> str:
     if not re.fullmatch(r"S-\d\d", seller_code or "") or purpose not in PURPOSES:
-        raise ValueError("seller must be S-nn and purpose shop, orders or morning")
+        raise ValueError("seller must be S-nn and purpose shop, orders, morning or stage")
     body = f"{seller_code}.{purpose}.{int(clock()) + int(ttl):010d}"
     return f"{body}.{_sign(body)}"
 

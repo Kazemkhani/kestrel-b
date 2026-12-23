@@ -9,3 +9,5 @@
 | order_ar.txt | not yet checked | | |
 | order_ar_nocode.txt (used only if no order code can be made) | not yet checked | | |
 | web/shop/i18n/ar.json | not yet checked | | |
+| web/shop/call.js: every Arabic line of the hall screen (`/stage`); it goes on a wall | not yet checked | | |
+| server/stage.py: the hall screen's two labels (rehearsal, live call) | not yet checked | | |
