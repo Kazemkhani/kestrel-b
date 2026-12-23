@@ -496,8 +496,8 @@ html[dir="rtl"] .about {
   line-height: 1.1;
 }
 html[dir="rtl"] .sellers-hero h1 {
-  font-size: 34px;
-  line-height: 1.5;
+  font-size: clamp(34px, 9vw, 64px);
+  line-height: 1.35;
 }
 .sellers-hero .hero-sub {
   margin: 0 0 28px;
