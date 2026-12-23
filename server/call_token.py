@@ -52,7 +52,7 @@ def mint(seller_code: str, purpose: str, ttl: int = TTL_SECONDS) -> str:
 
 def verify(token: str | None, purposes: tuple[str, ...]) -> str:
     """The seller code the token was minted for, if it is genuine, unexpired and for one of these purposes."""
-    m = SHAPE.match(token or "")
+    m = SHAPE.fullmatch(token) if isinstance(token, str) and "\n" not in token else None
     if not m:
         raise BadToken("no valid call token")
     seller, purpose, expires, sig = m.groups()

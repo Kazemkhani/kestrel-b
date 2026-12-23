@@ -16,14 +16,17 @@ runner carries, so the runner can call the buyer at the handover.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
+import os
 import re
 import threading
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
 
-from server import private_store
+from server import cloud, order, private_store
 
 UAE = timezone(timedelta(hours=4))
 log = logging.getLogger("silah.orders")
@@ -47,17 +50,18 @@ FEW_PER_ORIGIN = 5
 MAX_WAITING_PER_VISITOR = 3  # per seller: one submitter can never fill her queue
 MIN_VIEW_SECONDS = 30  # the visitor must have opened her shop at least this long before the request
 NEW_VISITOR_HOURLY = 20  # per seller and network: waiting requests in an hour from visitors first seen within the hour
-ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}$")
-SELLER_CODE = re.compile(r"^S-\d\d$")
-RUNNER_CODE = re.compile(r"^R-\d\d$")
+ORDER_CODE = re.compile(r"^S\d\d-[2-9A-HJ-NP-Z]{6}\Z", re.ASCII)
+SELLER_CODE = re.compile(r"^S-\d\d\Z", re.ASCII)
+RUNNER_CODE = re.compile(r"^R-\d\d\Z", re.ASCII)
 STATUSES = ("waiting", "accepted", "changed", "declined")
 ANSWERS = ("accepted", "changed", "declined")
 TOWNS = ("liwa", "madinat_zayed", "ghayathi", "ruwais", "mirfa", "sila", "abu_dhabi", "elsewhere")
-PHONE = re.compile(r"^\+?[0-9]{8,15}$")
+PHONE = re.compile(r"^\+?[0-9]{8,15}\Z")
 
 
-# One instance: a check and the write that follows it must not interleave. One lock per seller, so slow
-# storage for one seller never holds up another (at most 100 sellers: S-00 to S-99).
+# Inside one process a check and the write that follows it must not interleave. One lock per seller, so slow
+# storage for one seller never holds up another (at most 100 sellers: S-00 to S-99). Two processes run at once during
+# every deploy, so each write is also conditional on what was read (private_store.update and write).
 _locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
@@ -72,9 +76,10 @@ def _seller_lock(prefix: str) -> threading.Lock:
 class OrderError(Exception):
     """The request cannot be stored or changed; .reason is a short machine word for the page or the tool."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, record: dict | None = None):
         super().__init__(reason)
         self.reason = reason
+        self.record = record  # the order as it stands, when that is the reason
 
 
 def now_iso() -> str:
@@ -86,15 +91,23 @@ def _plain_digits(text: str) -> str:
 
 
 def clean_phone(raw: str | None) -> str | None:
-    """A phone number as the buyer typed it, in any digits, to +<digits>; a UAE 05 number becomes +9715."""
+    """A phone number as the buyer typed it, in any digits, to +<digits>. A UAE mobile number becomes +9715 and eight
+    digits however it was typed (05..., 5..., 971 05...); one with a digit missing or too many is refused, because
+    this number is the only way to reach the buyer."""
     text = re.sub(r"[\s\-().]", "", _plain_digits(raw or ""))
     if text.startswith("00"):
         text = "+" + text[2:]
-    if re.fullmatch(r"05[0-9]{8}", text):
-        text = "+971" + text[1:]
     if not PHONE.match(text):
         return None
-    return text if text.startswith("+") else "+" + text
+    digits = text.removeprefix("+")
+    local = re.fullmatch(r"(?:9710?|0)(5[0-9]*)", digits) if not text.startswith("+0") else None
+    if local is None and re.fullmatch(r"5[0-9]{8}", text):  # typed with no leading 0
+        local = re.fullmatch(r"(5[0-9]*)", text)
+    if local:
+        return "+971" + local.group(1) if len(local.group(1)) == 9 else None
+    if re.fullmatch(r"0[234679][0-9]{7}", text):  # a UAE landline
+        return "+971" + text[1:]
+    return None if digits.startswith("0") else "+" + digits
 
 
 def clean_name(raw: str | None) -> str | None:
@@ -139,20 +152,22 @@ def _expired(record: dict, now: datetime) -> bool:
         return True  # an unreadable date is deleted, never kept
 
 
-_final: dict[str, dict] = {}  # finished orders never change again: read each once
+_kept: dict[str, tuple[str | int, dict]] = {}  # order file -> (its version, the order): an unchanged file is read once
 
 
 def all_orders(seller_code: str | None = None) -> list[dict]:
     from concurrent.futures import ThreadPoolExecutor
 
-    start = f"orders/{seller_code.replace('-', '')}-" if seller_code else "orders/"
-    names = [n for n in private_store.names("orders") if n.startswith(start)]
-    with ThreadPoolExecutor(16) as pool:
-        fresh = dict(zip(todo := [n for n in names if n not in _final], pool.map(private_store.get, todo)))
-    for n, r in fresh.items():
-        if r and (r["status"] == "declined" or r.get("handed_over_at")):
-            _final[n] = r
-    out = [r for r in (_final.get(n) or fresh.get(n) for n in names) if r]
+    versions = private_store.listing("orders", f"{seller_code.replace('-', '')}-" if seller_code else "")
+    todo = [n for n, version in versions.items() if _kept.get(n, (None,))[0] != version]
+    if todo:
+        with ThreadPoolExecutor(16) as pool:
+            for name, (record, version) in zip(todo, pool.map(private_store.read, todo)):
+                if record:
+                    _kept[name] = (version, record)
+                else:
+                    _kept.pop(name, None)
+    out = [_kept[n][1] for n in versions if n in _kept]
     return sorted(out, key=lambda r: (r["created_at"], r.get("seq", 0)))
 
 
@@ -160,39 +175,106 @@ def _step(record: dict, step: str, by: str) -> None:
     record.setdefault("history", []).append({"step": step, "at": now_iso(), "by": by})
 
 
-def create(*, code: str, seller_code: str, sticker: str, product: dict, quantity: int, name: str, phone: str,
-           deliver_to: str, consent: bool, fixture: bool, visitor: str | None = None,
-           origin: str | None = None) -> dict:
-    """Store a buyer's request as `waiting`. Raises OrderError with a reason the form can show."""
-    if not ORDER_CODE.match(code or "") or not code.startswith(seller_code.replace("-", "") + "-"):
+class _Request:
+    """One buyer's request, checked and cleaned. Raises OrderError with a reason the form can show."""
+
+    def __init__(self, *, seller_code: str, product: dict, quantity: int, name: str, phone: str, deliver_to: str,
+                 consent: bool, visitor: str | None):
+        if consent is not True:
+            raise OrderError("consent")
+        if not isinstance(quantity, int) or isinstance(quantity, bool) or not 1 <= quantity <= MAX_QUANTITY:
+            raise OrderError("quantity")
+        self.name, self.phone = clean_name(name), clean_phone(phone)
+        if self.name is None:
+            raise OrderError("name")
+        if self.phone is None:
+            raise OrderError("phone")
+        if deliver_to not in TOWNS:
+            raise OrderError("deliver_to")
+        if not visitor:
+            raise OrderError("wait")
+        self.seller_code, self.product, self.quantity = seller_code, product, quantity
+        self.deliver_to, self.visitor = deliver_to, visitor
+
+    def is_order(self, o: dict) -> bool:
+        return (o.get("visitor"), o["product_id"], o["quantity"], o["deliver_to"]) == (
+            self.visitor, self.product["product_id"], self.quantity, self.deliver_to)
+
+    def is_buyer(self, b: dict) -> bool:
+        return (b.get("visitor"), b.get("name"), b.get("phone")) == (self.visitor, self.name, self.phone)
+
+    def another_code(self, code: str) -> str:
+        """The code for this request when its form's code already belongs to a different one (she went Back, changed
+        something and sent again). Always the same for the same request, so a double tap on it is still one order."""
+        key = (os.environ.get("SILAH_VISITOR_KEY") or "dev").encode()
+        parts = (code, self.visitor, self.product["product_id"], str(self.quantity), self.name, self.phone, self.deliver_to)
+        made = hmac.new(key, "\n".join(parts).encode(), hashlib.sha256).digest()
+        return code.split("-")[0] + "-" + "".join(order.ALPHABET[b % 32] for b in made[:order.SUFFIX_LENGTH])
+
+
+def _already(asked: _Request, code: str) -> tuple[str, dict | None]:
+    """(the code this request is stored under, the order if it is stored already). A code whose file holds another
+    request, or another person's, is never touched: this request gets a code of its own."""
+    for _ in range(3):
+        stored, details = get(code), private_store.get(_buyer_name(code))
+        if stored is None and (details is None or asked.is_buyer(details)):
+            return code, None
+        # The buyer's details may be gone (they are deleted after 22 days): the order alone then decides.
+        if stored is not None and asked.is_order(stored) and (details is None or asked.is_buyer(details)):
+            return code, stored
+        code = asked.another_code(code)
+    raise OrderError("bad_code")
+
+
+def sent_before(*, code: str, seller_code: str, **said) -> dict | None:
+    """The order this very form has already made, if it was sent before (a double tap, a lost reply). Else None."""
+    if not _own_code(code, seller_code):
+        return None
+    try:
+        asked = _Request(seller_code=seller_code, **said)
+    except OrderError:
+        return None  # create() says why
+    return _already(asked, code)[1]
+
+
+def _own_code(code: str | None, seller_code: str) -> bool:
+    return bool(ORDER_CODE.match(code or "")) and code.startswith(seller_code.replace("-", "") + "-")
+
+
+def create(**said) -> dict:
+    """Store a buyer's request as `waiting` (or return it, if this very request is stored already)."""
+    return place(**said)[0]
+
+
+def place(*, code: str, seller_code: str, sticker: str, fixture: bool, origin: str | None = None,
+          **said) -> tuple[dict, bool]:
+    """(the order, True if this call made it). Raises OrderError with a reason the form can show."""
+    from server import events
+
+    if not _own_code(code, seller_code):
         raise OrderError("bad_code")
-    if consent is not True:
-        raise OrderError("consent")
-    if not isinstance(quantity, int) or not 1 <= quantity <= MAX_QUANTITY:
-        raise OrderError("quantity")
-    clean = clean_name(name)
-    if clean is None:
-        raise OrderError("name")
-    number = clean_phone(phone)
-    if number is None:
-        raise OrderError("phone")
-    if deliver_to not in TOWNS:
-        raise OrderError("deliver_to")
-    if not visitor:
-        raise OrderError("wait")
-    first_seen = viewed_shop(visitor, seller_code)  # read before the lock: it may list every event
+    asked = _Request(seller_code=seller_code, **said)
+    first_seen = viewed_shop(asked.visitor, seller_code)  # read before the lock: it may look back through events
     if first_seen is None:
+        # Remembered from now, so "please wait a moment, then send again" is true even after a restart that forgot
+        # her visit. It costs a stranger exactly what opening the shop costs: a request, and the wait.
+        events.note_view(asked.visitor, seller_code, clock().astimezone(UAE).isoformat(timespec="seconds"))
         raise OrderError("wait")
     with _seller_lock(seller_code):
-        return _store(code, seller_code, sticker, product, quantity, clean, number, deliver_to, fixture, visitor,
-                      origin, first_seen)
+        for _ in range(3):
+            code, stored = _already(asked, code)
+            if stored is not None:
+                return stored, False
+            try:
+                return _store(code, asked, sticker, fixture, origin, first_seen), True
+            except cloud.Conflict:  # another process is storing under this code right now: look again
+                continue
+    raise private_store.StoreUnavailable("busy")
 
 
-def _store(code: str, seller_code: str, sticker: str, product: dict, quantity: int, clean: str, number: str,
-           deliver_to: str, fixture: bool, visitor: str, origin: str | None, first_seen: datetime) -> dict:
-    """The part of create() that must not interleave: check her list, then write. Called with her lock held."""
-    if get(code) is not None:
-        raise OrderError("bad_code")
+def _store(code: str, asked: _Request, sticker: str, fixture: bool, origin: str | None, first_seen: datetime) -> dict:
+    """The part that must not interleave: check her list, then write. Called with her lock held."""
+    seller_code, visitor = asked.seller_code, asked.visitor
     waiting = waiting_for(seller_code)
     held = sum(1 for o in waiting if o.get("origin") == origin)  # no known network counts as one network
     if held >= MAX_WAITING_PER_ORIGIN or (held >= FEW_PER_ORIGIN and len(waiting) >= MAX_WAITING_PER_SELLER // 2):
@@ -213,13 +295,13 @@ def _store(code: str, seller_code: str, sticker: str, product: dict, quantity: i
         "order_code": code,
         "seller_code": seller_code,
         "sticker": sticker,
-        "product_id": product["product_id"],
-        "product_names": product.get("names") or {},
-        "unit_label": product.get("unit_label") or {},
-        "price_value": (product.get("price") or {}).get("value"),
-        "quantity": quantity,
+        "product_id": asked.product["product_id"],
+        "product_names": asked.product.get("names") or {},
+        "unit_label": asked.product.get("unit_label") or {},
+        "price_value": (asked.product.get("price") or {}).get("value"),
+        "quantity": asked.quantity,
         "quantity_accepted": None,
-        "deliver_to": deliver_to,
+        "deliver_to": asked.deliver_to,
         "status": "waiting",
         "created_at": at,
         "seq": time.time_ns(),  # orders two requests made in the same second
@@ -237,10 +319,15 @@ def _store(code: str, seller_code: str, sticker: str, product: dict, quantity: i
     }
     _step(record, "waiting", "buyer")
     delete_after = (clock() + timedelta(days=KEEP_BUYER_DAYS)).astimezone(UAE).replace(microsecond=0).isoformat()
-    # The buyer's details first: an order is never stored without the way to reach its buyer.
-    private_store.put(_buyer_name(code), {"order_code": code, "name": clean, "phone": number, "consent": True,
-                                          "consent_at": at, "delete_after": delete_after})
-    private_store.put(_order_name(code), record)
+    # The buyer's details first: an order is never stored without the way to reach its buyer. Both files are written
+    # only over what was just checked, so two processes can never mix one person's order with another's number.
+    details, version = private_store.read(_buyer_name(code))
+    if details is not None and not asked.is_buyer(details):
+        raise cloud.Conflict("buyers")
+    private_store.write(_buyer_name(code), {"order_code": code, "name": asked.name, "phone": asked.phone,
+                                            "consent": True, "consent_at": at, "delete_after": delete_after,
+                                            "visitor": visitor}, version)
+    private_store.write(_order_name(code), record, 0)
     return record
 
 
@@ -253,14 +340,18 @@ def viewed_shop(visitor: str, seller_code: str, now: datetime | None = None) -> 
     from server import events
 
     now = (now or clock()).astimezone(UAE)
-    seen = [e for e in events.all_events() if e.get("visitor") == visitor]
-    if not seen:
+
+    def opened() -> datetime | None:
+        """When she first opened this shop, if that is long enough ago."""
+        at = events.view(visitor).get(seller_code)
+        at = datetime.fromisoformat(at) if at else None
+        return at if at and at <= now - timedelta(seconds=MIN_VIEW_SECONDS) else None
+
+    if opened() is None and seller_code not in events.view(visitor):  # a restart forgets who opened what
+        events.look_back(lambda: opened() is not None)
+    if opened() is None:
         return None
-    viewed = [datetime.fromisoformat(e["ts"]) for e in seen
-              if e["seller_code"] == seller_code and e["type"] in ("scan", "tap")]
-    if not viewed or min(viewed) > now - timedelta(seconds=MIN_VIEW_SECONDS):
-        return None
-    return min(datetime.fromisoformat(e["ts"]) for e in seen)
+    return datetime.fromisoformat(events.view(visitor)["first"])
 
 
 def is_waiting(o: dict, now: datetime | None = None) -> bool:
@@ -293,41 +384,51 @@ def answer(*, seller_code: str, code: str, **said) -> dict:
 
 def _answer(*, seller_code: str, code: str, status: str, quantity: int | None = None,
             runner_wanted: bool | None = None, pickup_note: str | None = None, runner: str | None = None) -> dict:
-    record = get(code)
-    if record is None or record["seller_code"] != seller_code:
+    if not ORDER_CODE.match(code or ""):
         raise OrderError("not_found")
-    if record["status"] != "waiting":
-        same = record["status"] == status and status != "declined" and (
-            status == "accepted" or quantity == record.get("quantity_accepted"))
-        if same and runner_wanted and not record.get("runner") and not record.get("picked_up_at"):
-            # the same answer again, now asking for a runner: add the runner, change nothing she said
-            record["runner_wanted"] = True
-            record["pickup_note"] = clean_note(pickup_note) or record.get("pickup_note")
-            if runner and RUNNER_CODE.match(runner):
+    note = clean_note(pickup_note)
+    runner = runner if runner_wanted and runner and RUNNER_CODE.match(runner) else None
+
+    def decide(record: dict | None) -> dict | None:
+        """What to store, from the request exactly as it is stored now (asked again if another process wrote first)."""
+        if record is None or record["seller_code"] != seller_code:
+            raise OrderError("not_found")
+        if status not in ANSWERS:
+            raise OrderError("status")
+        if record["status"] != "waiting":
+            return _again(record)
+        if status == "changed":
+            if not isinstance(quantity, int) or isinstance(quantity, bool) or not 1 <= quantity < record["quantity"]:
+                raise OrderError("quantity")
+            record["quantity_accepted"] = quantity
+        elif status == "accepted":
+            record["quantity_accepted"] = record["quantity"]
+        record["status"] = status
+        record["answered_at"] = now_iso()
+        _step(record, status, "seller_call")
+        if status != "declined":
+            record["runner_wanted"] = bool(runner_wanted)
+            record["pickup_note"] = note
+            if runner:
                 record["runner"] = runner
                 _step(record, "runner_assigned", "seller_call")
-            private_store.put(_order_name(code), record)
-            return record
-        raise OrderError("already_answered")
-    if status not in ANSWERS:
-        raise OrderError("status")
-    if status == "changed":
-        if not isinstance(quantity, int) or not 1 <= quantity < record["quantity"]:
-            raise OrderError("quantity")
-        record["quantity_accepted"] = quantity
-    elif status == "accepted":
-        record["quantity_accepted"] = record["quantity"]
-    record["status"] = status
-    record["answered_at"] = now_iso()
-    _step(record, status, "seller_call")
-    if status != "declined":
-        record["runner_wanted"] = bool(runner_wanted)
-        record["pickup_note"] = clean_note(pickup_note)
-        if runner_wanted and runner and RUNNER_CODE.match(runner):
-            record["runner"] = runner
-            _step(record, "runner_assigned", "seller_call")
-    private_store.put(_order_name(code), record)
-    return record
+        return record
+
+    def _again(record: dict) -> dict:
+        """The same answer once more (the reply was lost, or she now wants a runner) is a success and changes nothing
+        she said. A different answer is refused, with what stands."""
+        if record["status"] != status or (status == "changed" and quantity != record["quantity_accepted"]):
+            raise OrderError("already_answered", record)
+        if status != "declined" and not record.get("picked_up_at"):
+            record["pickup_note"] = note or record.get("pickup_note")
+            if runner_wanted and not record.get("runner"):
+                record["runner_wanted"] = True
+                if runner:
+                    record["runner"] = runner
+                    _step(record, "runner_assigned", "seller_call")
+        return record
+
+    return private_store.update(_order_name(code), decide)
 
 
 RUNNER_STEPS = ("picked_up", "handed_over")
@@ -342,26 +443,27 @@ def runner_step(*, runner: str, code: str, step: str) -> dict:
 
 
 def _runner_step(*, runner: str, code: str, step: str) -> dict:
-    record = get(code)
-    if record is None or record.get("runner") != runner:
-        raise OrderError("not_found")
-    if record["status"] not in ("accepted", "changed"):
-        raise OrderError("not_accepted")
-    if step == "picked_up":
-        if record["picked_up_at"]:
-            raise OrderError("done")
-        record["picked_up_at"] = now_iso()
-    elif step == "handed_over":
-        if not record["picked_up_at"]:
-            raise OrderError("not_picked_up")
-        if record["handed_over_at"]:
-            raise OrderError("done")
-        record["handed_over_at"] = now_iso()
-    else:
-        raise OrderError("step")
-    _step(record, step, "runner")
-    private_store.put(_order_name(code), record)
-    return record
+    def tap(record: dict | None) -> dict:
+        if record is None or record.get("runner") != runner:
+            raise OrderError("not_found")
+        if record["status"] not in ("accepted", "changed"):
+            raise OrderError("not_accepted")
+        if step == "picked_up":
+            if record["picked_up_at"]:
+                raise OrderError("done")
+            record["picked_up_at"] = now_iso()
+        elif step == "handed_over":
+            if not record["picked_up_at"]:
+                raise OrderError("not_picked_up")
+            if record["handed_over_at"]:
+                raise OrderError("done")
+            record["handed_over_at"] = now_iso()
+        else:
+            raise OrderError("step")
+        _step(record, step, "runner")
+        return record
+
+    return private_store.update(_order_name(code), tap)
 
 
 def for_runner(runner: str) -> list[dict]:
@@ -387,13 +489,17 @@ def purge(now: datetime | None = None) -> int:
             private_store.delete(name)
             deleted += 1
     for name in private_store.names("drafts"):
-        record = private_store.get(name) or {}
+        record, version = private_store.read(name)
+        record = record or {}
         try:
             made = datetime.fromisoformat(record.get("stored_at", ""))
         except ValueError:
             made = now - timedelta(days=KEEP_DRAFT_DAYS)
         if made + timedelta(days=KEEP_DRAFT_DAYS) <= now:
-            private_store.delete(name)
+            try:
+                private_store.delete(name, version)
+            except cloud.Conflict:
+                continue  # she has just made a new draft
             deleted += 1
     return deleted
 

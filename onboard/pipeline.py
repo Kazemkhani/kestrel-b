@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import mimetypes
 import os
 import re
 import shutil
@@ -430,7 +431,15 @@ def load_draft(work_dir: Path) -> dict:
     return json.loads((Path(work_dir) / "draft.json").read_text(encoding="utf-8"))
 
 
-def publish(draft: dict, *, approve: bool, sha: str, private_dir: Path, work_dir: Path, when: str | None = None) -> dict:
+def _keep_photos(entry: dict, live: dict | None) -> None:
+    """A phone call brings no photograph. A product she sells under the same Arabic name keeps the one it has online."""
+    have = {(p.get("names") or {}).get("ar"): p["photo"] for p in (live or {}).get("products") or [] if p.get("photo")}
+    for p in entry["products"]:
+        p["photo"] = p["photo"] or have.get(p["names"]["ar"])
+
+
+def publish(draft: dict, *, approve: bool, sha: str, private_dir: Path, work_dir: Path, when: str | None = None,
+            keep_photos: bool = False) -> dict:
     """Write the approved entry to the live catalogue (docs/CONTRACT.md section 3):
     private/catalogue/<code>.json and private/media/<code>/ on a laptop, or the
     private bucket when SILAH_PRIVATE_BUCKET is set and OFFLINE is not 1."""
@@ -441,22 +450,36 @@ def publish(draft: dict, *, approve: bool, sha: str, private_dir: Path, work_dir
     code = entry["seller_code"]
     media = Path(work_dir) / "media"
     files = published_files(draft)
-    body = json.dumps(dict(entry, fixture=False), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+    def body() -> str:
+        return json.dumps(dict(entry, fixture=False), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
     bucket = os.environ.get("SILAH_PRIVATE_BUCKET")
     if bucket and os.environ.get("OFFLINE") != "1":
-        from google.cloud import storage  # the cloud path; files first, the entry last
+        from server import cloud  # the cloud path; files first, the entry last
 
-        b = storage.Client().bucket(bucket)
         for name in files:
-            b.blob(f"media/{code}/{name}").upload_from_filename(str(media / name))
-        b.blob(f"catalogue/{code}.json").upload_from_string(body, content_type="application/json")
-        return entry
+            kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
+            cloud.write(bucket, f"media/{code}/{name}", (media / name).read_bytes(), content_type=kind)
+        for _ in range(5):  # written only over the page it was built on: another process may be publishing too
+            live, generation = cloud.read(bucket, f"catalogue/{code}.json")
+            if keep_photos:
+                _keep_photos(entry, json.loads(live) if live else None)
+            try:
+                cloud.write(bucket, f"catalogue/{code}.json", body(), if_generation=generation)
+                return entry
+            except cloud.Conflict:
+                continue
+        raise OnboardError("her page kept changing while it was being published: try again")
     private_dir = Path(private_dir)
     (private_dir / "media" / code).mkdir(parents=True, exist_ok=True)
     for name in files:
         shutil.copyfile(media / name, private_dir / "media" / code / name)
     (private_dir / "catalogue").mkdir(parents=True, exist_ok=True)
-    (private_dir / "catalogue" / f"{code}.json").write_text(body, encoding="utf-8")
+    path = private_dir / "catalogue" / f"{code}.json"
+    if keep_photos and path.is_file():
+        _keep_photos(entry, json.loads(path.read_text(encoding="utf-8")))
+    path.write_text(body(), encoding="utf-8")
     return entry
 
 
