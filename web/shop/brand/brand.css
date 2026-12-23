@@ -87,3 +87,11 @@
   --r-picture: 20px;
   --r-device: 34px;
 }
+
+/* Urdu, on every page and wherever it sits inside another language: Rubik has no ٹ ڈ ڑ ے ہ ھ, so WebKit and Firefox
+   changed face in the middle of a word and its letters came apart. One face that has them all. */
+[lang="ur"] {
+  --font-display: "Noto Sans Arabic", system-ui, sans-serif;
+  --font-body: "Noto Sans Arabic", system-ui, sans-serif;
+  font-family: "Noto Sans Arabic", system-ui, sans-serif;
+}
