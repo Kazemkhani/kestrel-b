@@ -14,6 +14,8 @@
 /s/000?lang=ru
 /s/000?lang=zh
 /o/000?p=luqaimat&lang=ar
+# Several products in one order (23 Dec)
+/o/000?i=khalas-dates:2,date-syrup:1,luqaimat:1&lang=en
 /shop/standin/S-00/voice.mp3
 # The story pages (wp/immersive, 10 Dec): the home page in Arabic, the sellers page, the story script and its library
 /?lang=ar

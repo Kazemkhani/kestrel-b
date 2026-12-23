@@ -22,7 +22,7 @@ OFFLINE=1 uv run uvicorn server.app:app --port 8080  # then open http://localhos
 bash scripts/gates.sh                                # every check; last line ALL GATES PASS
 ```
 
-Number `000` is never printed on a sticker. It opens the sample shop, "Umm Hamad's Dates, Liwa": an invented seller, whose page says "Sample shop" at its foot. Its order button shows the Arabic message instead of opening WhatsApp.
+Number `000` is never printed on a sticker. It opens the sample shop, "Umm Hamad's Dates, Liwa": an invented seller, whose page says "Sample shop" at its foot. Its order page shows the Arabic message, and its WhatsApp button holds no number: you choose who receives it, for example yourself.
 
 ## Where things are
 

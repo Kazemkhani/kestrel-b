@@ -94,8 +94,7 @@ On a phone, once the first screen has gone, "See the demo shop" stays in reach a
 
 ## Pages
 
-- **Shop** (`/s/<n>`): header with the mark and "About"; seven language chips; the stall name in Rubik; "Listen"; her words as a quote; the products with "Where this price comes from" under each; the sticky order button; delivery; her voice; one film still; the About panel (machine translation, stand-in, Silah connects).
-- **Order** (`/o/<n>`): the message as it would arrive, in a drawn chat with no send button and no delivery ticks, because the sample sends nothing; the English gloss; the order code; back; the box still; the About panel.
+- **Shop** (`/s/<n>`), **order** (`/o/<n>`), **phone order form and order page** (`/o/<n>`, `/o/<code>`): replaced on 23 December 2026, see the last section of this file.
 - **Shipping test prices** (`/ship-quote`, switched off on the site): the form and one row per carrier, each with "test price" and its source line; the About panel.
 - **Sellers** (`/sellers`): one picture, "Your stall, on every box.", three steps, the terms, the demo shop.
 - **Notices**: the mark, the message in English and Arabic, a way home.
@@ -147,3 +146,14 @@ Amir found the sample shop fake ("STAND-IN DATA", "Stall S-00, Experimental Mark
 - **The shop page** opens on her film still, her name large, her words, and "Hear this shop in your language" (a warm introduction in each language). No band, no notes, no provenance folds. One footer line.
 - **The order page** shows WhatsApp opening with her Arabic message, ready to send.
 - **The digital twin** (`server/twin.py`, `web/shop/twin.js`, `/twin` and on the home page under the hero): her basic phone (a call screen, with what is said as Arabic and English bubbles) and her customer's smartphone (sticker scan, her shop in Malayalam, Hindi or Urdu, the short order form's answer, accepted), in eight steps with autoplay and a step control. Steps 4 and 5 are marked "Works today"; every step that needs a call or a stored order is marked "In testing" (JUDGES.md section 1). Side by side on a laptop; stacked on a phone, the resting phone shrinks, the caption stays at the top and the controls at the bottom. Reduced motion: nothing plays by itself.
+
+## The shop and the order pages (23 December 2026)
+
+Two rules hold on them. The thread is her voice. Night means we are waiting for her; day means she said yes. They use `base.css` with `shop-v2.css` (the shop alone) or `order.css` (the order pages), and `thread.js`; nothing on them reads `shop.css`.
+
+- **Type.** Rubik for reading text as well as headlines, in Latin and Arabic, on these pages. Urdu is set in Noto Sans Arabic on every page (`brand.css`), because Rubik lacks ٹ ڈ ڑ ے ہ ھ: WebKit and Firefox changed face inside a word and its letters came apart. `tests/web/test_urdu_engines.py` measures the drawn words in both.
+- **Shop.** On the first screen of a 360 x 640 phone, in seven languages: her face, name and voice, and all four products with price and plus. The order bar appears only when something is chosen. While she speaks, her words in the reader's language take the place of the name and the product she names is underlined; nothing below moves. The wave is the recording's own loudness and the phrase times were measured from it (`web/shop/standin/S-00/voice.json`). A recording nobody has measured gets a straight thread and no moving words.
+- **A shop made on the phone** has no photographs: her own words for the price fill the picture's place. Its order is one product with a quantity.
+- **Order by WhatsApp** (the sample): the list, the total, Open WhatsApp, then the Arabic message on her parcel tag. After WhatsApp opens the page turns to night: Silah does not see the chat. A real sticker still goes straight to her WhatsApp.
+- **Order by phone:** each mistake is said under its own field, in the page's language. The order page is night until her yes, then the day colour opens once from her face and نعم is the largest thing on it. "Silah calls her" gets a time only if the call log holds a call after the order.
+- **Her picture** is `umm-hamad-shop-{640,1200}` and `umm-hamad-face-{232,520}`, with her hair covered. Only the sample shop shows it; any other seller has the first letter of her shop's name.

@@ -18,7 +18,7 @@ Everything else in this file follows from that paragraph. The sample shop and it
 | What | Where | What you will see |
 | --- | --- | --- |
 | A seller's shop (the sample) | https://silah.amirkazemkhani.com/s/000 | The sample shop "Umm Hamad's Dates, Liwa" in seven languages (Arabic, English, Hindi, Urdu, Malayalam, Russian, Chinese), with prices and the order button |
-| An order | https://silah.amirkazemkhani.com/o/000?p=khalas-dates | The Arabic order message with its order code. The sample shop shows the message instead of opening WhatsApp, so nothing is sent |
+| An order | https://silah.amirkazemkhani.com/o/000?i=khalas-dates:2,date-syrup:1 | Two products in one order: the list, the total, and the Arabic message with its order code. "Open WhatsApp" opens WhatsApp with the message and no number, so you can send it to yourself. Nothing goes to a seller, because the sample seller is invented |
 | Both phones, step by step | https://silah.amirkazemkhani.com/twin | The basic-phone route. Each step says whether it works today or is in testing |
 | The film | [92 seconds, release `film-2026-12-19`](https://github.com/Kazemkhani/kestrel-b/releases/tag/film-2026-12-19) | Umm Hamad's day in the Al Dhannah souq. Made with AI video and real site screens; it shows how Silah is meant to work, not a recording of it working. In one scene an order goes to her WhatsApp and Silah also calls her: the product keeps those two routes apart |
 | The seller line (phone) | [`docs/proof/PHONE-LIVE-TESTS.md`](docs/proof/PHONE-LIVE-TESTS.md) | What we tested with simulated callers, and the 12 faults we found in our own agent |

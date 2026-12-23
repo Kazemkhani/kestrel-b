@@ -102,7 +102,7 @@ The seller's morning line, live, is written to `gs://<project>-silah-private/mor
 
 ## 4. Sticker `000`, rehearsal codes and the evidence period
 
-Sticker `000` is never printed: the server resolves it to the stand-in seller `S-00` read from `fixtures/bundle/sellers/S-00.json`, and its button shows the Arabic order text instead of opening WhatsApp. It is the Check-in 2 link (`<silah url>/s/000`) and the safe rehearsal route. Seller codes `S-90` to `S-99` (stickers `090` to `099`) are reserved for rehearsals and the hall demo; their WhatsApp number in the registry is a teammate's, with consent. Their events appear on `/api/live` under `demo` and on the arcs map labelled "demo in the hall", and are excluded from every evidence count. The evidence period is 12 to 19 December 2026; events after it are reported separately, never added. Inside the stand-in bundle `S-00` may also be bound to stickers `001` to `003` for tests; on the live service the private registry alone decides every binding.
+Sticker `000` is never printed: the server resolves it to the stand-in seller `S-00` read from `fixtures/bundle/sellers/S-00.json`, and its button shows the Arabic order text, with a WhatsApp link that holds no number (changed on 23 December 2026). It is the Check-in 2 link (`<silah url>/s/000`) and the safe rehearsal route. Seller codes `S-90` to `S-99` (stickers `090` to `099`) are reserved for rehearsals and the hall demo; their WhatsApp number in the registry is a teammate's, with consent. Their events appear on `/api/live` under `demo` and on the arcs map labelled "demo in the hall", and are excluded from every evidence count. The evidence period is 12 to 19 December 2026; events after it are reported separately, never added. Inside the stand-in bundle `S-00` may also be bound to stickers `001` to `003` for tests; on the live service the private registry alone decides every binding.
 
 ## 5. Events (never in the repository)
 
@@ -125,6 +125,8 @@ One JSON object per event, written by the server to `gs://<project>-silah-events
   "fixture": false
 }
 ```
+
+**Several products in one order (23 December 2026).** `/o/<n>?i=khalas-dates:2,date-syrup:1` is one tap with one order code. Its event keeps this shape: `product_id` is the first product of the list, so a tap still counts orders, not products. A tap whose address already holds the seller's own order code (`c=`) is the same order shown again and writes no event.
 
 **Order code.** The seller code without its hyphen, a hyphen, and six characters from the alphabet `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (no 0, O, 1 or I), for example `S02-7K3QMA`. Made at the tap. About 1.07 billion codes per seller, so a repeat is negligible at festival scale; the server also refuses a repeat among its most recent codes, held in a bounded store.
 

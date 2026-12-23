@@ -171,6 +171,7 @@ pages = [
     ("/s/000?lang=ar", 200, '<html lang="ar" dir="rtl"'),
     ("/s/000?lang=en", 200, '<html lang="en" dir="ltr"'),
     ("/o/000?p=khalas-dates", 200, 'data-test="demo-order"'),
+    ("/o/000?i=khalas-dates:2,date-syrup:1", 200, 'data-test="order-total"'),
     ("/s/999", 404, 'data-test="notice"'),
     ("/s/abc", 404, 'data-test="notice"'),
     ("/o/999?p=x", 404, ""),
