@@ -1,16 +1,16 @@
-"""The story pages (/ and /sellers) and the shared brand: what each screen must say and link to, in English
-and Arabic; one footer line and the sources drawer; numbers with their sources; the AI named where it is;
-and the delivery rules (gzip for text, a day's cache for fonts and pictures)."""
+"""The home page (/), the sellers page (/sellers) and the shared brand: what each screen must say and link to, in
+English and Arabic; what may be said about Silah's call before and after the first real one; one footer line; numbers
+with their sources; the AI named where it is; and the delivery rules (gzip for text, a day's cache for pictures)."""
 
-import gzip
 import json
 import re
+from html import unescape
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from server import home, registry
+from server import catalogue, home, registry, shop
 from server.app import app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,34 +27,92 @@ def client(monkeypatch):
     registry.clear_cache()
 
 
+def seen(html: str) -> str:
+    """The words a visitor reads: no head, scripts, styles or tags."""
+    body = re.sub(r"<(script|style|svg|noscript)\b.*?</\1>", " ", html[html.index("<body"):], flags=re.S)
+    return re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", body)))
+
+
+def section(html: str, name: str) -> str:
+    return re.search(rf'<section [^>]*data-test="{name}".*?</section>', html, re.S).group(0)
+
+
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_story_has_its_six_chapters_in_order(client, lang):
+def test_the_story_has_its_seven_parts_in_order(client, lang):
+    """The phone, the visits, one price and the AI, the sticker, the scan, whose words, free."""
     r = client.get(f"/?lang={lang}")
     assert r.status_code == 200
-    order = [r.text.index(f'data-test="ch-{name}"') for name in ("hero", "pain", "how", "ai", "why", "end")]
-    assert order == sorted(order)
+    parts = re.findall(r'<section [^>]*data-test="([a-z-]+)"', r.text)
+    assert parts == ["ch-hero", "ch-pain", "ch-ai", "ch-sticker", "ch-scan", "leader", "ch-end"]
     assert f'<html lang="{lang}" dir="{"rtl" if lang == "ar" else "ltr"}">' in r.text
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
-def test_one_call_to_action_her_shop_and_sellers_second(client, lang):
+def test_one_main_button_then_her_shop_and_sellers_last(client, lang):
     text = re.sub(r"\s+", " ", client.get(f"/?lang={lang}").text)
-    assert f'href="/s/000?lang={lang}" data-test="home-shop"' in text
-    assert f'href="/s/000?lang={lang}" data-test="home-shop-end"' in text
-    assert f'href="/sellers?lang={lang}" data-test="home-sellers"' in text
+    hero, end = section(text, "ch-hero"), section(text, "ch-end")
+    assert hero.count('class="btn') == 1 and 'data-test="home-hear"' in hero  # one action on the first screen
+    assert end.count('class="btn') == 1 and text.count('class="btn') == 2
+    assert f'href="/s/000?lang={lang}" data-test="home-shop"' in hero
+    assert f'href="/s/000?lang={lang}" data-test="home-shop-end"' in end
+    assert f'href="/sellers?lang={lang}" data-test="home-sellers"' in end
     words = home.words()[lang]
     assert words["cta"] in text and words["cta_sellers"] in text
 
 
+HEADLINE = {
+    "coming": {"en": "A phone call that becomes her shop.", "ar": "مكالمة واحدة تصير متجرها."},
+    "today": {"en": "If her phone rings, she has a shop.", "ar": "إذا رنّ هاتفها، صار عندها متجر."},
+}
+LABEL = {"coming": {"en": "In rehearsal", "ar": "قيد التجربة"}, "today": {"en": "Works today", "ar": "تعمل اليوم"}}
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("state", ["coming", "today"])
+def test_the_headline_the_note_and_the_label_always_agree(client, monkeypatch, state, lang):
+    """One setting changes them together, on both pages, so neither can claim more than the other."""
+    monkeypatch.setattr(home, "CALL_STATE", state)
+    other = "today" if state == "coming" else "coming"
+    page = client.get(f"/?lang={lang}").text
+    w = home.words()[lang]
+    assert f"<h1>{HEADLINE[state][lang]}</h1>" in page
+    assert re.search(rf'<p class="flag {state}" data-test="call-flag">{LABEL[state][lang]}</p>', page)
+    assert w["home_note"][state] in section(page, "ch-hero")
+    assert HEADLINE[other][lang] not in page and LABEL[other][lang] not in section(page, "ch-ai")
+    assert "ehears" in w["home_note"][state] or "تجربة" in w["home_note"][state]  # the demonstration is always one
+    sellers = seen(client.get(f"/sellers?lang={lang}").text)
+    assert w["sellers_record"][state] in sellers and w["sellers_record"][other] not in sellers
+
+
+def test_the_call_works_today_only_once_a_real_call_is_on_record():
+    """CALL_STATE and the proof change in one commit: docs/proof/PHONE-LIVE-TESTS.md, "## First real call"."""
+    proof = (ROOT / "docs" / "proof" / "PHONE-LIVE-TESTS.md").read_text(encoding="utf-8")
+    recorded = re.search(r"^## First real call\b", proof, re.M) is not None
+    assert home.CALL_STATE == ("today" if recorded else "coming")
+
+
+def test_a_setting_nobody_wrote_words_for_is_an_error(monkeypatch):
+    monkeypatch.setattr(home, "CALL_STATE", "soon")
+    with pytest.raises(ValueError):
+        home.render_home(True, "en")
+
+
+def test_reading_her_an_order_by_phone_is_not_said_to_work(client):
+    """No seller has been read an order by phone (JUDGES.md section 1), whatever CALL_STATE says about shops."""
+    assert "Reading it to her by phone is in rehearsal." in section(client.get("/").text, "ch-scan")
+    assert "قراءته لها بالهاتف فقيد التجربة" in section(client.get("/?lang=ar").text, "ch-scan")
+
+
 def test_the_home_page_says_where_the_ai_is_and_that_silah_only_connects(client):
     r = client.get("/")
-    assert "AI turns her voice note into a shop in seven languages." in r.text
-    assert "Every price is checked against her own words." in r.text
+    ai = section(r.text, "ch-ai")
+    assert "The AI listens, writes and translates." in ai
+    assert "A price she did not say stays empty. Her yes puts it online." in ai
     # On a call the agent itself writes her words down, so "the AI never makes up a price" is not ours to say.
-    assert "never makes up a price" not in r.text and "she hears every price and says yes first" in r.text
+    assert "never makes up a price" not in r.text
     assert "Silah connects buyer and seller. It never takes payment." in r.text
     assert "Nowhere else" not in r.text  # the calls, the machine voices and the pictures are AI too
-    assert "speaks on Silah&#x27;s calls" in r.text or "speaks on Silah's calls" in r.text
+    assert "AI also reads the shop aloud, speaks on Silah's calls, and drew the clay pictures." in seen(r.text)
 
 
 @pytest.mark.parametrize("path", ["/", "/sellers", "/twin"])
@@ -78,9 +136,11 @@ def test_the_old_film_is_gone(client, path):
     assert not list((ROOT / "web").rglob("*.mp4")), "a film on the site must be checked frame by frame first"
 
 
-def test_the_sellers_page_says_how_a_voice_note_reaches_us_and_that_we_can_call(client):
+def test_the_sellers_page_says_how_a_voice_note_reaches_us_and_that_we_can_call(client, monkeypatch):
+    monkeypatch.setattr(home, "CALL_STATE", "coming")
     en, ar = client.get("/sellers").text, client.get("/sellers?lang=ar").text
-    assert "A member of our team records it with you." in en and "Send one voice note" not in en
+    assert "Today a member of our team records it with you" in en and "Send one voice note" not in en
+    assert "Silah calling you for it is in rehearsal." in en and "قيد التجربة" in ar
     assert "No WhatsApp? Silah calls you with each order instead (in testing)." in en
     assert "ليس لديك واتساب؟" in ar and "قيد الاختبار" in ar
 
@@ -92,38 +152,93 @@ def test_maans_words_are_really_on_the_linked_page():
                  "branding and digital marketing, artificial intelligence (AI) tools and market readiness")
     maan = home.words()["goals"][0]
     assert any(maan["stamp"] in p for p in published)
+    for g in home.words()["goals"]:  # no page shows them since 23 Dec 2026; the words stay verbatim for the pitch
+        assert g["stamp"] in g["goal"]
     for quoted in re.findall("“([^”]+)”", maan["goal"]):
         assert any(quoted in p for p in published), quoted
 
 
-def test_the_visitor_number_carries_its_source_beside_it_and_in_the_panel(client):
-    r = client.get("/")
-    sources = home.words()["sources"]
-    assert "700,000+" in r.text and "in 23 days" in r.text
-    assert r.text.count(f'href="{sources["visitors"]}"') == 2  # beside the number, and in the Sources drawer
-    for key in ("liwa", "dhafra", "dates", "dalma", "yasat"):
-        assert f'href="{sources[key]}"' in r.text
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_the_number_the_words_and_the_portrait_each_carry_their_source(client, lang):
+    """Beside what it supports, and again in the one Sources drawer, under the same number."""
+    page = client.get(f"/?lang={lang}").text
+    sources, shown = home.words()["sources"], home.sources_shown(lang)
+    assert shown == ("visitors", "leader_ar" if lang == "ar" else "leader", "photo")
+    drawer = re.search(r'<details class="src" data-test="sources">.*?</details>', page, re.S).group(0)
+    assert re.findall(r'<li><a href="([^"]+)"', drawer) == [sources[k] for k in shown]
+    marks = re.findall(r'<a class="fn" href="([^"]+)"[^>]*><i>(\d)</i>', page)
+    assert marks == [(sources[k], str(n)) for n, k in enumerate(shown, 1)]
+    pain = section(page, "ch-pain")
+    assert "700,000+" in pain and "23" in pain and sources["visitors"] in pain
+    assert sources[shown[1]] in section(page, "leader") and sources["photo"] in section(page, "leader")
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_no_number_on_the_page_is_an_orphan(client, lang):
+    """Every number is sourced (the visits), hers (one box and its price) or the date of the words and pictures."""
+    page = seen(client.get(f"/?lang={lang}").text)
+    page = page[:page.index(home.words()[lang]["sources_drawer"] + " ")]
+    numbers = re.findall(r"\d[\d,]*", page)
+    assert set(numbers) <= {"700,000", "23", "35", "1", "27", "2026", "2", "3"}, numbers
+    assert not re.search(r"\d", re.sub(r"<li>|\s", "", seen(client.get(f"/sellers?lang={lang}").text)))  # none to source
 
 
 @pytest.mark.parametrize("path", ["/", "/?lang=ar", "/sellers", "/sellers?lang=ar"])
 def test_no_band_no_notes_one_footer_line_and_the_sources_drawer(client, path):
-    """16 Dec 2026, owner's decision: no band, no notes panel; one small footer line. Sources stay, in a drawer."""
+    """16 Dec 2026, owner's decision: no band, no notes panel; one small footer line. The home page keeps its
+    sources in one drawer; the sellers page shows no number, so it has none (the test above holds it to that)."""
     r = client.get(path)
     assert BAND not in r.text
     assert "About this prototype" not in r.text and "عن هذا النموذج التجريبي" not in r.text
     assert r.text.count('data-test="foot"') == 1
-    assert r.text.count('data-test="sources"') == 1
-    seen = re.sub(r"<[^>]+>", " ", r.text)
+    assert r.text.count('data-test="sources"') == (0 if path.startswith("/sellers") else 1)
     for gone in ("stand-in", "Stand-in", "demo", "S-00", "تجريبي"):
-        assert gone not in seen, gone
+        assert gone not in seen(r.text), gone
 
 
-def test_the_story_shows_the_products_real_output(client):
-    """The order message and the seven-language shop come from the product's own code."""
-    r = client.get("/")
-    assert "السلام عليكم" in r.text and home.EXAMPLE_CODE in r.text
-    assert r.text.count('class="mini-shop') == 7 and r.text.count("data-lang-chip") == 7
-    assert "35 AED" in r.text and "35 درهم" in r.text
+def play_data(html: str) -> dict:
+    return json.loads(re.search(r"window\.DATA = (\{.*?\});\s*</script>", html, re.S).group(1))
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_the_page_shows_the_products_real_output(client, lang):
+    """The sentence, the price and the shop that builds itself come from the sample seller's own record."""
+    html = client.get(f"/?lang={lang}").text
+    seller = catalogue.standin_seller()
+    first = seller["products"][0]
+    ai = section(html, "ch-ai")
+    said = re.search(r'<p class="says"[^>]*>(.*?)</p>', ai, re.S).group(1)
+    assert f'<b>{first["quotes"]["price"]}</b>' in said
+    assert re.sub(r"<[^>]+>", "", said) in seller["transcript_ar"]  # her sentence, uncut and unaltered
+    assert f'<bdi>{shop.number_text(first["price"]["value"])}</bdi>' in ai
+    data = play_data(html)
+    assert [(p["id"], p["price"]["value"], p["price_quote"]) for p in data["prods"]] == [
+        (p["product_id"], p["price"]["value"], p["quotes"]["price"]) for p in seller["products"]]
+    assert len(data["langs"]) == 7
+    for code in shop.LANGS:
+        assert f'href="/s/000?lang={code}" lang="{code}"' in section(html, "ch-scan")
+
+
+def test_the_demonstration_says_what_it_is_for_as_long_as_it_plays(client):
+    note = play_data(client.get("/").text)["note"]
+    assert note == ["Rehearsal. Sample seller, machine voice.", "تجربة. بائعة نموذجية، صوت آلي."]
+
+
+def test_every_word_she_is_shown_saying_is_in_her_voice_note():
+    plain = lambda t: re.sub(r"[\s،.؟]+", " ", t).replace("أبو ظبي", "أبوظبي").strip()  # noqa: E731
+    v, transcript = home.voice(), plain(catalogue.standin_seller()["transcript_ar"])
+    assert plain(" ".join(v["said"]["ar"])) == transcript
+    assert len(v["phrases"]) == len(v["said"]["ar"])
+    assert all(a < b for a, b, _ in v["phrases"])
+    assert {p for _, _, p in v["phrases"] if p} == {p["product_id"] for p in catalogue.standin_seller()["products"]}
+
+
+def test_the_page_works_without_a_script(client):
+    """The button needs one, so it is hidden without it and her voice note plays from the browser's own player."""
+    html = client.get("/").text
+    without = " ".join(re.findall(r"<noscript\b.*?</noscript\s*>", html, re.S))
+    assert "[data-hear]" in without and "display: none" in without
+    assert "<audio" in without and "controls" in without and "/shop/standin/S-00/voice.mp3" in without
 
 
 def test_the_voice_quote_is_the_voice_notes_own_words():
@@ -155,8 +270,25 @@ def test_the_sellers_page_has_three_steps_the_terms_and_the_demo_shop(client, la
 def test_every_page_wears_the_same_header_and_brand(client, path):
     r = client.get(path)
     assert r.text.count('data-test="bar"') == 1 and r.text.count('data-test="mark"') == 1
-    assert '/shop/brand/brand.css' in r.text and ('/shop/shop.css' in r.text or '/shop/base.css' in r.text)
-    assert "prefers-reduced-motion" in r.text or "/shop/base.css" in r.text  # the motion switch respects reduced motion
+    assert "/shop/brand/brand.css" in r.text
+    # reduced motion is respected: by the page's motion switch, or by the shared base style it links
+    linked = [(ROOT / "web" / css.lstrip("/")).read_text(encoding="utf-8")
+              for css in re.findall(r'<link rel="stylesheet" href="([^"]+)"', r.text)]
+    assert any("prefers-reduced-motion" in text for text in [r.text, *linked])
+
+
+def test_the_home_page_loads_no_animation_library(client):
+    """23 Dec 2026: GSAP and Rough Notation leave the home page (only /sellers may still use them)."""
+    text = client.get("/").text
+    assert "/vendor/" not in text and "story.js" not in text and "art.js" not in text and "shop.css" not in text
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+def test_the_new_picture_of_umm_hamad_is_the_only_one(client, lang):
+    """The older stills show hair under her shayla. The two pages use the corrected picture and no other."""
+    for path in ("/", "/sellers"):
+        text = client.get(f"{path}?lang={lang}").text
+        assert not re.search(r"umm-hamad-(home|stall)", text), path
 
 
 @pytest.mark.parametrize("path", ["/", "/sellers", "/s/000"])
@@ -181,7 +313,8 @@ def test_text_is_gzipped_and_media_is_not(client):
     r = client.get("/", headers={"accept-encoding": "gzip"})
     assert r.headers["content-encoding"] == "gzip"
     files = web_files()
-    for path in ("/shop/vendor/gsap-3.15.1.js", "/shop/vendor/rough-notation-0.5.1.js", "/shop/shop.css", "/shop/story.js", "/shop/art.js"):
+    for path in ("/shop/vendor/gsap-3.15.1.js", "/shop/vendor/rough-notation-0.5.1.js", "/shop/shop.css", "/shop/story.js", "/shop/art.js",
+                 "/shop/home.css", "/shop/home.js", "/shop/call.js", "/shop/standin/S-00/voice.json"):
         assert files.get(path, headers={"accept-encoding": "gzip"}).headers.get("content-encoding") == "gzip", path
     for path in ("/shop/fonts/rubik-latin.woff2", "/shop/art/car-leaving-8.webp", "/shop/photo/hbz-portrait-360.avif", "/shop/standin/S-00/voice.mp3"):
         r = files.get(path, headers={"accept-encoding": "gzip"})
@@ -220,8 +353,9 @@ def test_the_brand_can_be_swapped_in_one_folder():
         assert part in svg
     tokens = (brand / "brand.css").read_text(encoding="utf-8")
     assert "--accent:" in tokens and "--font-display:" in tokens and "--frame:" in tokens
-    shop_css = (ROOT / "web" / "shop" / "shop.css").read_text(encoding="utf-8")
-    assert not re.search(r"#486e4e|#3d5f43", shop_css, re.I), "the accent is named only in brand.css"
+    for name in ("shop.css", "base.css", "call.css", "home.css"):
+        css = (ROOT / "web" / "shop" / name).read_text(encoding="utf-8")
+        assert not re.search(r"#486e4e|#3d5f43", css, re.I), f"the accent is named only in brand.css, not in {name}"
 
 
 BRIEF_QUOTE = (
@@ -236,59 +370,54 @@ OFFICIAL_AR = (
 )
 
 
-def leader_section(text: str) -> str:
-    return re.search(r'<section class="field teal leader"[^>]*data-test="leader"[^>]*>(.*?)</section>', text, re.S).group(1)
-
-
 @pytest.mark.parametrize("lang", ["en", "ar"])
 def test_the_leaders_words_are_verbatim_credited_and_sourced(client, lang):
-    """The words are cut only at the start (an ellipsis), never altered: English from WAM, Arabic the official
-    Arabic release. The key phrase is the one the hand-drawn mark underlines."""
-    from html import unescape
-
-    section = leader_section(client.get(f"/?lang={lang}").text)
-    quote = unescape(re.sub(r"<[^>]+>", "", re.search(r"<blockquote.*?</blockquote>", section, re.S).group(0)))
-    words = quote.strip().removeprefix("“…").removesuffix("”")
-    assert words in (OFFICIAL_AR if lang == "ar" else BRIEF_QUOTE)
-    assert len(words) > 120  # the meaning is kept, not a fragment
+    """The words are cut only at the start (an ellipsis) and run to the end of the published sentence, never altered:
+    English from WAM, Arabic the official Arabic release. The key phrase is underlined. The real occasion stands
+    with them, so nobody can read them as being about Silah."""
+    lead = section(client.get(f"/?lang={lang}").text, "leader")
+    quote = unescape(re.sub(r"<[^>]+>", "", re.search(r"<blockquote.*?</blockquote>", lead, re.S).group(0)))
+    opens, closes = ("«…", "»") if lang == "ar" else ("“…", "”")
+    assert quote.startswith(opens) and quote.endswith(closes)
+    assert (OFFICIAL_AR if lang == "ar" else BRIEF_QUOTE).endswith(quote[len(opens):-len(closes)])
     emph = "ودعم المشاريع المحلية" if lang == "ar" else "strengthen local businesses"
-    assert f'<em class="key-phrase" data-mark>{emph}</em>' in section
+    assert f"<em>{emph}</em>" in lead
     source = home.words()["sources"]["leader_ar" if lang == "ar" else "leader"]
-    assert f'href="{source}"' in section and f'cite="{source}"' in section
-    assert "27" in section and "2026" in section
+    assert f'href="{source}"' in lead and f'cite="{source}"' in lead
+    assert ("افتتاح محطتي قطارات الاتحاد في ليوا ومدينة زايد، 27 نوفمبر 2026" if lang == "ar" else
+            "Opening Etihad Rail's Liwa and Madinat Zayed stations, 27 November 2026") in seen("<body" + lead)
 
 
 @pytest.mark.parametrize("lang", ["en", "ar"])
 def test_the_leaders_photo_is_the_official_portrait_whole_credited_never_beside_the_product(client, lang):
     """Amir authorised WAM's official portrait on 10 Dec 2026. It is shown whole (resized only), credited, its
     source in the drawer, with no words, mark or product over it or beside it as if he endorsed Silah."""
-    section = leader_section(client.get(f"/?lang={lang}").text)
-    assert section.count("<img") == 1 and "/shop/photo/hbz-portrait-" in section
-    assert 'width="720" height="1129"' in section  # the whole frame's own proportions: nothing cropped
-    assert ("الصورة: وام" if lang == "ar" else "Photo: WAM") in section
-    assert f'href="{home.words()["sources"]["photo"]}"' in section
+    from PIL import Image
+
+    lead = section(client.get(f"/?lang={lang}").text, "leader")
+    assert lead.count("<img") == 1 and "/shop/photo/hbz-portrait-" in lead
+    with Image.open(ROOT / "web/shop/photo/hbz-portrait-360.webp") as whole:
+        assert f'width="{whole.width}" height="{whole.height}"' in lead  # its own proportions: nothing cropped
+        assert abs(whole.width / whole.height - 720 / 1129) < 0.002  # and the file is the whole frame
+    css = (ROOT / "web/shop/home.css").read_text(encoding="utf-8")
+    assert re.search(r"\.lead img\{width:104px;height:auto\}", css) and "object-fit" not in " ".join(re.findall(r"\.lead[^{]*\{[^}]*\}", css))
+    assert ("الصورة: وام" if lang == "ar" else "Photo: WAM") in lead
+    assert f'href="{home.words()["sources"]["photo"]}"' in lead
     for never in ("mark-svg", "m-date", "/s/000", "button", "sticker"):
-        assert never not in section, never
-    assert ("لا تتبناه أي جهة حكومية" if lang == "ar" else "no government body endorses it") in section
+        assert never not in lead, never
+    assert ("لا تتبناه أي جهة حكومية" if lang == "ar" else "no government body endorses it") in lead
     for size in ("360", "720"):
         for ext in ("webp", "avif"):
             assert (ROOT / "web" / "shop" / "photo" / f"hbz-portrait-{size}.{ext}").stat().st_size < 80_000
 
 
-@pytest.mark.parametrize("lang", ["en", "ar"])
-def test_the_three_programmes_are_stamps_served_never_joined(client, lang):
-    r = client.get(f"/?lang={lang}")
-    block = re.search(r'data-test="goals"[^>]*>(.*?)</section>', r.text, re.S).group(1)
-    assert block.count('<li class="stamp') == 3
-    sources = home.words()["sources"]
-    for key in ("maan", "families", "tourism"):
-        assert sources[key] in block
-    for g in home.words()["goals"]:
-        assert g["stamp"] in g["goal"]  # the words on a stamp are the programme's own, verbatim
-        assert f"“{g['stamp']}”" in block.replace("&#x27;", "'")
-    assert "“1,000 entrepreneurs from Emirati families”" in block
-    for never in ("part of the", "endorsed", "delivering", "in partnership"):
-        assert never not in block.lower().replace("not part of these programmes", "")
+@pytest.mark.parametrize("path", ["/", "/?lang=ar", "/sellers", "/sellers?lang=ar"])
+def test_no_page_claims_a_programme_a_partner_or_a_carrier(client, path):
+    """The three programmes' stamps left the home page on 23 Dec 2026. Silah serves a goal; it never joins one."""
+    text = seen(client.get(path).text)
+    for never in ("in partnership", "part of the programme", "My Family Innovates", "Strategy 2030",
+                  "Entrepreneurs from Emirati", "endorsed by", "Aramex", "DHL", "FedEx", "UPS"):
+        assert never.lower() not in text.lower(), never
 
 
 @pytest.mark.parametrize("path", ["/", "/?lang=ar"])
@@ -300,13 +429,7 @@ def test_no_banned_generic_pattern_comes_back(client, path):
     for never in ('class="kicker', "quote-card", "q-kicker", "g-label", "why-goals", "source-link", ">Source<", ">المصدر<"):
         assert never not in text, never
     assert text.count('data-test="sources"') == 1
-    css = (ROOT / "web" / "shop" / "shop.css").read_text(encoding="utf-8")
-    assert "quote-card" not in css and "border-inline-start: 4px" not in css
-
-
-def test_the_pain_lines_carry_their_sources(client):
-    r = client.get("/")
-    sources = home.words()["sources"]
-    assert "Al Dhafra&#x27;s hotels hosted 147,900 guests in all of 2025." in r.text or "Al Dhafra's hotels hosted 147,900 guests in all of 2025." in r.text
-    assert "Winning a new customer costs five to 25 times more than keeping one." in r.text
-    assert f'href="{sources["hotels"]}"' in r.text and f'href="{sources["keep"]}"' in r.text
+    for name in ("shop.css", "home.css", "base.css"):
+        css = (ROOT / "web" / "shop" / name).read_text(encoding="utf-8")
+        assert "quote-card" not in css and not re.search(r"border-inline-start: ?\d+px solid", css), name
+    assert "text-transform" not in css

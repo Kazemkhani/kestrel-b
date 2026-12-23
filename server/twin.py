@@ -1,4 +1,4 @@
-"""The digital twin: one order, seen from both phones, step by step (home page, under the hero, and /twin).
+"""The digital twin: one order, seen from both phones, step by step (/twin; it left the home page on 23 Dec 2026).
 
 Left (or above, on a phone): Umm Hamad's basic phone, styled as a call screen, with what is said shown as
 bubbles in Arabic with English. Right (or below): her customer's smartphone: the sticker scan, her shop in

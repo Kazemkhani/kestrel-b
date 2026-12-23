@@ -132,8 +132,8 @@ def ready() -> JSONResponse:
 
 @app.get("/", response_class=HTMLResponse)
 def home_page(lang: str | None = None) -> HTMLResponse:
-    """The story (web/shop/home.html): the tie, the pain, the product shown, where the AI is, why it matters, and
-    one call to action. English or Arabic (?lang=ar), with the stand-in band while the bundle is a fixture."""
+    """The home page (web/shop/home.html): a phone call that becomes her shop, played by the sample seller; why it
+    matters; where the AI is; and one way in, her shop. English or Arabic (?lang=ar)."""
     return HTMLResponse(home.render_home(bundle_is_fixture(), lang))
 
 

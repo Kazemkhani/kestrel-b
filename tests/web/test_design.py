@@ -47,7 +47,7 @@ PAGES = {
 # text and height change by design: its layout rules are checked, its picture is not compared.
 VARIES = {"order-en", "order-ar"}
 # Controls a thumb has to hit. Links inside running text are exempt, as in any document.
-CONTROLS = "button, summary, .langs a, .lang a, .back, .button, .btn, .link, .bar-link, .quiet-link"
+CONTROLS = "button, summary, .langs a, .lang a, .back, .button, .btn, .link, .bar-link, .quiet-link, .tongues a, .fn"
 
 
 def free_port() -> int:
@@ -154,32 +154,99 @@ def test_page_meets_the_design_rules(base, browser, name, size):
     assert problem is None, problem
 
 
-def test_the_story_plays_with_motion_and_keeps_her_shop_in_reach(base, browser):
-    """With motion on, a phone: the mark ties itself, the pain beats change as you scroll, the car moves frame
-    by frame, the thumb's button appears after the first screen and the page never scrolls sideways."""
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="en-GB")
+PLAYS = {"phone": (390, 844), "small": (360, 640), "desk": (1440, 900)}
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("size", PLAYS)
+def test_her_shop_builds_itself_while_she_speaks_and_ends_at_her_shop(base, browser, size, lang):
+    """One press: her words appear, prices drop onto their tags, she says yes, and the shop that opened has a button
+    to the real sample shop, on a phone and on a laptop. "Rehearsal" stays on the picture from first to last."""
+    width, height = PLAYS[size]
+    ctx = browser.new_context(viewport={"width": width, "height": height}, is_mobile=size != "desk", has_touch=size != "desk",
+                              locale="en-GB")
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base + "/", wait_until="load")
-    page.wait_for_timeout(1500)
-    assert page.evaluate("document.documentElement.classList.contains('motion')")
-    page.wait_for_timeout(2600)
-    assert page.locator("[data-dock]").get_attribute("class") == "dock"
-    top = page.evaluate("document.querySelector('.pain').getBoundingClientRect().top + scrollY")
-    run = page.evaluate("document.querySelector('.pain').offsetHeight - innerHeight")
-    seen = []
-    for f in (0.1, 0.5, 0.9):
-        page.evaluate(f"window.scrollTo(0, {top + f * run})")
-        page.wait_for_timeout(500)
-        seen.append(page.evaluate("[...document.querySelectorAll('.pain .panel')].findIndex(p => p.classList.contains('on'))"))
-    assert seen == [0, 1, 2]
-    page.evaluate(f"window.scrollTo(0, {top + 0.5 * run})")
-    page.wait_for_timeout(300)
-    assert page.evaluate("getComputedStyle(document.querySelector('.car-frames')).getPropertyValue('--car')") != ""
-    assert "show" in page.locator("[data-dock]").get_attribute("class")
+    page.goto(base + f"/?lang={lang}", wait_until="networkidle")
+    live = page.locator("[data-live]")
+    assert live.is_hidden()
+    page.locator("[data-hear]").click()
+    page.wait_for_function("document.querySelector('[data-voice]').currentTime > 5")
+    assert page.locator("[data-live] .phrase .on").count() > 0  # her words, as she says them
+    assert "35" not in page.locator("[data-live] .tag").first.inner_text()  # no price before she has said it
+    assert live.get_by_text("Rehearsal. Sample seller, machine voice.").is_visible()
+    page.wait_for_function("document.querySelector('[data-voice]').currentTime > 9.5")
+    assert "35" in page.locator("[data-live] .tag").first.inner_text()
+    page.evaluate("document.querySelector('[data-voice]').currentTime = 22")
+    page.locator("[data-live].is-open").wait_for(timeout=30_000)
+    page.wait_for_timeout(700)
+    assert live.get_by_text("Rehearsal. Sample seller, machine voice.").is_visible()
+    go = page.locator("[data-live] .go")
+    assert go.is_visible() and go.inner_text().strip() == {"en": "See her shop", "ar": "شاهد متجرها"}[lang]
+    box = go.bounding_box()
+    assert box["height"] >= 44 and box["y"] + box["height"] <= height
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+    go.click()
+    page.wait_for_url(f"**/s/000?lang={lang}")
     assert errors == []
+    ctx.close()
+
+
+def test_a_voice_note_that_cannot_load_gives_the_button_back(base, browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-GB")
+    page = ctx.new_page()
+    page.route("**/voice.mp3", lambda r: r.abort())
+    page.goto(base + "/", wait_until="load")
+    page.locator("[data-hear]").click()
+    page.wait_for_timeout(1500)
+    assert page.locator("[data-live]").is_hidden() and page.locator("[data-hear]").is_visible()
+    ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("size", [(360, 640), (390, 844), (1440, 900)])
+def test_the_one_button_is_on_the_first_screen(base, browser, size, lang):
+    ctx = browser.new_context(viewport={"width": size[0], "height": size[1]}, reduced_motion="reduce", locale="en-GB")
+    page = ctx.new_page()
+    page.goto(base + f"/?lang={lang}", wait_until="networkidle")
+    for name in ("home-hear", "home-note"):  # and what it is, beside it
+        box = page.locator(f"[data-test={name}]").bounding_box()
+        assert box["y"] + box["height"] <= size[1], name
+    ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["en", "ar"])
+@pytest.mark.parametrize("width", [195, 320, 390, 1024, 1440, 1920])
+def test_the_home_page_fits_every_width_and_the_cord_never_crosses_her_words(base, browser, width, lang):
+    ctx = browser.new_context(viewport={"width": width, "height": 900}, reduced_motion="reduce", locale="en-GB")
+    page = ctx.new_page()
+    page.goto(base + f"/?lang={lang}", wait_until="networkidle")
+    page.evaluate("document.fonts.ready")
+    page.wait_for_timeout(200)
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "sideways scroll"
+    crossed = page.evaluate("""() => {
+        const tie = document.querySelector('[data-tie]'), t = tie.getBoundingClientRect(), path = tie.querySelector('.cord path');
+        const boxes = [...tie.querySelectorAll('.says, .says b, h2, .flag, .price-line bdi')].flatMap(e => {
+            const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]});
+        const n = path.getTotalLength(), hits = [];
+        for (let i = 12; i <= n - 2; i += 3) { const p = path.getPointAtLength(i), x = p.x + t.left, y = p.y + t.top;
+            if (boxes.some(b => x > b.left + 2 && x < b.right - 2 && y > b.top + b.height * .25 && y < b.bottom - b.height * .25)) hits.push([x | 0, y | 0]); }
+        return hits }""")
+    assert crossed == [], crossed[:5]
+    ctx.close()
+
+
+def test_the_home_page_still_works_without_a_script(base, browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, java_script_enabled=False, locale="en-GB")
+    page = ctx.new_page()
+    page.goto(base + "/", wait_until="load")
+    assert page.locator("[data-hear]").is_hidden() and page.locator("noscript audio, .h-w audio[controls]").first.is_visible()
+    page.locator(".lang summary").click()
+    page.locator(".lang a[lang=ar]").click()
+    assert page.url.endswith("/?lang=ar")
+    page.locator(".tongues a[lang=ml]").click()
+    assert page.url.endswith("/s/000?lang=ml")
     ctx.close()
 
 

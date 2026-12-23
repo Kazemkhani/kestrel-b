@@ -1,9 +1,9 @@
-"""The story pages: the home page at / and the sellers page at /sellers, in English and Arabic.
+"""The home page at / and the sellers page at /sellers, in English and Arabic.
 
-Words live in web/shop/i18n/home.json (Arabic machine translated, labelled on the page). Everything the
-story shows of the product is the product's own output, made here at render time: the stand-in seller's
-shop in all seven languages (data/sellers/S-00.json through server/catalogue.py), the Arabic order message
-(server/order.py, with an example code). So the story can never drift from what the product does.
+Words live in web/shop/i18n/home.json (the Arabic is a draft no native speaker has read). Everything the home
+page shows of the product is the product's own output, read here at render time: the sample seller's products,
+prices and the words that made them (data/sellers/S-00.json through server/catalogue.py) and her voice note's own
+loudness and phrase times (web/shop/standin/S-00/voice.json). So the page can never drift from what the product does.
 """
 
 from __future__ import annotations
@@ -12,23 +12,19 @@ import json
 from functools import lru_cache
 from html import escape
 
-from server import brand, catalogue, order, shop, twin
+from server import brand, catalogue, shop
 
 HOME_LANGS = ("en", "ar")
-EXAMPLE_CODE = "S00-7KQ4PM"  # an example in the real code shape; never stored
 
-# The brand's date, drawn as on the mark (flat clay: fill, shade, highlight).
-DATE_SVG = (
-    '<svg class="date-dot" viewBox="-2.4 -3.3 4.8 6.6" aria-hidden="true" focusable="false">'
-    '<ellipse rx="1.85" ry="2.85" fill="#CA824B"/>'
-    '<path d="M-1.85 0.2A1.85 2.85 0 0 0 1.85 0.2A1.85 1.4 0 0 1-1.85 0.2Z" fill="#9C5E2E" opacity=".28"/>'
-    '<ellipse cx="-.6" cy="-1.2" rx=".5" ry=".95" fill="#E2AD7C"/></svg>'
-)
-# A voice note's waveform: 24 bars, a fixed pattern (drawn, not measured).
-_BARS = (5, 9, 14, 8, 18, 22, 12, 16, 24, 19, 10, 15, 21, 26, 17, 11, 20, 14, 8, 13, 18, 9, 6, 4)
-WAVE = "".join(
-    f'<rect x="{i * 5}" y="{14 - h / 2:g}" width="3" height="{h}" rx="1.5"/>' for i, h in enumerate(_BARS)
-)
+# What the pages may say about Silah's call, everywhere at once: the headline, the line under the button, the label
+# beside "Silah calls her" and the sellers page's first step.
+#   "coming"  no real seller has been called: "In rehearsal"
+#   "today"   a real call has made a shop: "Works today"
+# Change it only in the commit that records the first real call in docs/proof/PHONE-LIVE-TESTS.md, under the heading
+# "## First real call" (tests/server/test_home_story.py holds the two together).
+CALL_STATE = "coming"
+CALL_STATES = ("coming", "today")
+
 SELLER_ICONS = (
     # one voice note
     '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><rect x="2" y="6" width="40" height="30" rx="12" '
@@ -41,16 +37,35 @@ SELLER_ICONS = (
     'fill="#F7F3EC"/><path d="M16 17.4h12v11.8H16z" fill="none" stroke="#E2AD7C" stroke-width="1" stroke-linejoin="round"/>'
     '<ellipse cx="20" cy="13.6" rx="1.5" ry="2.2" fill="#CA824B" transform="rotate(20 20 13.6)"/><ellipse cx="24" '
     'cy="13.6" rx="1.5" ry="2.2" fill="#CA824B" transform="rotate(-20 24 13.6)"/></svg>',
-    # the morning line
-    '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><path d="M8 30a14 14 0 0 1 28 0z" fill="#E2AD7C"/>'
-    '<path d="M4 31h36" stroke="#193F38" stroke-width="2" stroke-linecap="round"/><g stroke="#CA824B" '
-    'stroke-width="2" stroke-linecap="round"><path d="M22 8v5M9 14l3.5 3.5M35 14l-3.5 3.5"/></g></svg>',
+    # her customer's message, with its order code
+    '<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false"><rect x="2" y="6" width="40" height="30" rx="12" '
+    'fill="#F0E3D2"/><path d="M34 36l2 6-8-6z" fill="#F0E3D2"/><g stroke="#486E4E" stroke-width="3" '
+    'stroke-linecap="round"><path d="M12 15h20M12 21.5h14"/></g><path d="M12 28.5h9" stroke="#CA824B" stroke-width="4" '
+    'stroke-linecap="round"/></svg>',
 )
+
+
+PLAY = (
+    '<svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M6.4 3.6v12.8L16.4 10z" fill="currentColor"/>'
+    '<path class="i-pause" d="M5 4h3.4v12H5zM11.6 4H15v12h-3.4z" fill="currentColor"/></svg>'
+)
+CHEVRON = (
+    '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+)
+# What the demonstration on the home page says about itself, on screen for as long as it plays.
+REHEARSAL_NOTE = ("Rehearsal. Sample seller, machine voice.", "تجربة. بائعة نموذجية، صوت آلي.")
 
 
 @lru_cache(maxsize=None)
 def words() -> dict:
     return json.loads((shop.SHOP / "i18n" / "home.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=None)
+def voice() -> dict:
+    """The sample voice note, measured: its loudness, and when each phrase is said."""
+    return json.loads((shop.SHOP / "standin" / "S-00" / "voice.json").read_text(encoding="utf-8"))
 
 
 def pick_home_lang(lang: str | None) -> str:
@@ -65,7 +80,15 @@ def attr(text: str) -> str:
     return escape(text, quote=True)
 
 
+def by_call_state(texts: dict) -> str:
+    """The version of a line that is true today. A setting nobody wrote words for is an error, never a guess."""
+    if CALL_STATE not in CALL_STATES:
+        raise ValueError(f"CALL_STATE is {CALL_STATE!r}, not one of {CALL_STATES}")
+    return texts[CALL_STATE]
+
+
 def header(lang: str, w: dict) -> str:
+    """The sellers page's bar: the shared one, with the other language and her shop at its end."""
     other = w["other_lang"]
     switch = (
         f'<a class="bar-link" href="?lang={other}" lang="{other}" hreflang="{other}" '
@@ -75,206 +98,158 @@ def header(lang: str, w: dict) -> str:
     return brand.header(f"/?lang={lang}", switch + cta)
 
 
-def mini_shops(seller: dict) -> tuple[str, str, str]:
-    """The stand-in shop as it reads in each of its seven languages, plus the chips that switch between them."""
-    blocks, chips, ai_chips = [], [], []
-    for i, lang in enumerate(shop.LANGS):
-        s = shop.strings(lang)
-        rows = []
-        for product in seller.get("products", []):
-            price = product["price"]
-            none = price.get("value") is None
-            rows.append(
-                f'<div class="mini-row">{DATE_SVG.replace("date-dot", "mini-date")}'
-                f'<span class="n">{esc(shop.product_name(product, lang))}</span>'
-                f'<span class="p{" none" if none else ""}"><bdi>{esc(shop.price_text(price, lang))}</bdi></span></div>'
-            )
-        on = " on" if i == 0 else ""
-        blocks.append(
-            f'<div class="mini-shop{on}" lang="{lang}" dir="{s["dir"]}" aria-hidden="{"false" if i == 0 else "true"}">'
-            f'<span class="mini-lang">{esc(s["lang_name"])}</span>'
-            f'<p class="mini-name">{esc(shop.pick(seller.get("stall_name"), lang))}</p>'
-            + "".join(rows)
-            + f'<div class="mini-order">{esc(s["order_button"])}</div></div>'
-        )
-        pressed = "true" if i == 0 else "false"
-        chips.append(
-            f'<button type="button" class="lang-chip{on}" data-lang-chip lang="{lang}" aria-pressed="{pressed}">'
-            f"{esc(s['lang_name'])}</button>"
-        )
-        ai_chips.append(f'<span class="chip" lang="{lang}">{esc(s["lang_name"])}</span>')
-    return "".join(blocks), "".join(chips), "".join(ai_chips)
+def home_header(lang: str, w: dict) -> str:
+    """The home page's bar: the mark, and one language control that works without a script."""
+    items = "".join(
+        f'<li><a href="/?lang={code}" lang="{code}" hreflang="{code}"{" aria-current=page" if code == lang else ""}>'
+        f'{esc(shop.strings(code)["lang_name"])}</a></li>'
+        for code in ("ar", "en")
+    )
+    return (
+        f'<header class="top" data-test="bar">{brand.mark(f"/?lang={lang}")}<details class="lang" data-test="lang-switch">'
+        f'<summary><span class="sr">{esc(w["language"])}: </span>{esc(shop.strings(lang)["lang_name"])}{CHEVRON}</summary>'
+        f"<ul>{items}</ul></details></header>"
+    )
 
 
-# The tie: one thread, drawn across the top of each chapter and knotted in the middle, so the chapters read as one
-# piece tied together (art.js draws it as the chapter arrives; without it, it is simply there). It is wider than
-# any phone: the middle, with the knot, is what a phone shows.
-TIE = (
-    '<svg class="tie" viewBox="0 0 1440 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
-    '<path class="tie-line" d="M-20 38C120 18 250 54 390 34S600 14 672 34C690 39 704 44 714 38C726 31 724 16 '
-    '712 15C700 14 694 28 704 37C716 47 740 44 760 36C850 16 980 52 1110 32S1330 18 1460 36"/>'
-    '<circle class="tie-knot" cx="711" cy="28" r="5.5"/></svg>'
-)
-
-# The three programmes as stamps: a drawn picture each, in the palette (flat clay, no gradients).
-STAMP_ICONS = {
-    # a home with a date on the doorstep: productive families
-    "maan": '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M10 30 32 12l22 18v22a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="currentColor" opacity=".22"/><path d="M10 30 32 12l22 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 55V40h12v15" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><g transform="translate(46 47) rotate(18)"><ellipse rx="4.4" ry="6.6" fill="#CA824B"/><ellipse cx="-1.4" cy="-2.6" rx="1.2" ry="2.2" fill="#E2AD7C"/></g></svg>',
-    # a palm, for the farm and food entrepreneurs
-    "families": '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M31 58c1-14 2-24 1-34" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M32 22C26 12 16 12 9 17"/><path d="M32 22c-2-8-8-13-16-14"/><path d="M32 22c6-10 16-10 23-5"/><path d="M32 22c2-8 8-13 16-14"/><path d="M32 22c-8-2-15 2-19 9"/><path d="M32 22c8-2 15 2 19 9"/></g><g fill="#CA824B"><ellipse cx="28" cy="27" rx="2.6" ry="3.6"/><ellipse cx="34" cy="28" rx="2.6" ry="3.6"/><ellipse cx="31" cy="31" rx="2.6" ry="3.6"/></g></svg>',
-    # the sun over the dunes, for the visitors
-    "tourism": '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="38" cy="26" r="9" fill="#E2AD7C"/><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M38 8v5M53 13l-3.5 3.5M58 27h-5M23 13l3.5 3.5"/></g><path d="M4 48c10-10 22-12 32-4 8-7 17-8 24-2v14H4z" fill="currentColor" opacity=".22"/><path d="M4 48c10-10 22-12 32-4 8-7 17-8 24-2" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
-}
+def sources_shown(lang: str) -> tuple[str, ...]:
+    """The home page's sources, in the order their numbers appear on it."""
+    return ("visitors", "leader_ar" if lang == "ar" else "leader", "photo")
 
 
-def footnotes(w: dict) -> dict[str, int]:
-    """Each source's number in the Sources drawer, so a number on the page points to its line there."""
-    return {key: i + 1 for i, (key, _) in enumerate(w["sources_lines"])}
-
-
-def fn(key: str, w: dict, sources: dict, label: str = "") -> str:
+def fn(key: str, lang: str) -> str:
     """A number's source, beside it: a small numbered mark that opens the source itself (never an underlined
     "Source" link). The same source is line n of the Sources drawer at the foot of the page."""
-    n = footnotes(w)[key]
-    text = label or dict(w["sources_lines"])[key]
+    all_words = words()
+    w, n = all_words[lang], sources_shown(lang).index(key) + 1
+    label = f'{w["fn_label"]} {n}: {dict(w["sources_lines"])[key]}'
     return (
-        f'<a class="fn" href="{attr(sources[key])}" rel="noopener" target="_blank" '
-        f'aria-label="{attr(w["fn_label"] + " " + str(n) + ": " + text)}"><span aria-hidden="true">{n}</span></a>'
+        f'<a class="fn" href="{attr(all_words["sources"][key])}" rel="noopener" target="_blank" '
+        f'aria-label="{attr(label)}"><i>{n}</i></a>'
     )
 
 
-def events(w: dict, sources: dict) -> str:
-    out = []
-    for when, what, key in w["events"]:
-        out.append(
-            f'<li>{DATE_SVG}<span class="when">{esc(when)}</span><span class="what">{esc(what)}'
-            f"{fn(key, w, sources)}</span></li>"
-        )
-    return "".join(out)
-
-
-def leader(lang: str, all_words: dict) -> str:
-    """Al Dhafra's leader, in his own words, as a typographic moment: WAM's official portrait (whole, never
-    altered, generated or animated beyond a fade, and never with words or the product over it), his name and
-    office as WAM gives them, then the words, the key phrase marked by hand (art.js). English: verbatim from the
-    WAM release. Arabic: the official Arabic text, verbatim from the Abu Dhabi Media Office release. Both are cut
-    only at the start (an ellipsis), never altered."""
-    L, w, sources = all_words["leader"], all_words[lang], all_words["sources"]
-    lead, key, emph = L["lead_" + lang], L["key_" + lang], L["emph_" + lang]
-    assert emph in key
-    before, after = key.split(emph, 1)
-    source_key = "leader_ar" if lang == "ar" else "leader"
-    quote = (
-        f'<blockquote class="leader-q" cite="{attr(sources[source_key])}" data-split>'
-        f'<p><span class="lead-in">“…{esc(lead)}</span> <span class="key">{esc(before)}'
-        f'<em class="key-phrase" data-mark>{esc(emph)}</em>{esc(after)}”</span></p></blockquote>'
-    )
-    photo = (
-        '<figure class="portrait rv rv-still"><picture>'
-        '<source type="image/avif" srcset="/shop/photo/hbz-portrait-360.avif 360w, /shop/photo/hbz-portrait-720.avif 720w" '
-        'sizes="(min-width: 900px) 340px, 42vw">'
-        '<img src="/shop/photo/hbz-portrait-360.webp" srcset="/shop/photo/hbz-portrait-360.webp 360w, '
-        '/shop/photo/hbz-portrait-720.webp 720w" sizes="(min-width: 900px) 340px, 42vw" width="720" height="1129" '
-        f'alt="{attr(L["alt_" + lang])}" loading="lazy" decoding="async"></picture>'
-        f'<figcaption class="credit">{esc(L["credit_" + lang])}{fn("photo", w, sources)}</figcaption></figure>'
-    )
-    who = (
-        f'<p class="leader-who"><span class="name">{esc(L["name_" + lang])}</span>'
-        f'<span class="role">{esc(L["role_" + lang])}</span><span class="when">{esc(L["occasion_" + lang])}</span></p>'
-    )
-    return (
-        f'<section class="field teal leader" id="words" data-test="leader" aria-label="{attr(L["name_" + lang])}">{TIE}'
-        f'<div class="leader-in"><div class="leader-id">{photo}{who}</div>{quote}'
-        f'<p class="leader-note">{esc(L["note_" + lang])}{fn(source_key, w, sources)}</p></div></section>'
-    )
-
-
-def stamps(lang: str, all_words: dict) -> str:
-    """The three programmes Silah serves, as three stamps: a drawn picture, the programme's own words (verbatim,
-    a few of them), its name, and one short line on how Silah helps. Sources go to the drawer. The guardrail from
-    the story brief stays: Silah serves a goal; it is never part of a programme and no programme endorses it."""
-    w, sources = all_words[lang], all_words["sources"]
-    items = []
-    for i, g in enumerate(all_words["goals"]):
-        items.append(
-            f'<li class="stamp s{i + 1}"><div class="stamp-in">{STAMP_ICONS[g["key"]]}'
-            f'<p class="stamp-words" lang="en" dir="ltr">“{esc(g["stamp"])}”</p>'
-            f'<p class="stamp-name" lang="en" dir="ltr">{esc(g["stamp_name"])}{fn(g["key"], w, sources)}</p>'
-            f'<p class="stamp-line">{esc(g["line_" + lang])}</p></div></li>'
-        )
-    return (
-        f'<section class="field paper goals" data-test="goals" aria-labelledby="goals-h">{TIE}<div class="goals-in">'
-        f'<h2 class="display goals-h" id="goals-h">{esc(w["goals_h"])}</h2>'
-        f'<ul class="stamps rv rv-still">{"".join(items)}</ul><p class="goals-rule">{esc(w["goals_rule"])}</p></div></section>'
-    )
-
-
-def about(w: dict, sources: dict, lang: str) -> str:
-    """Every source of the page together in one small drawer at the foot, numbered as the small marks beside the
-    numbers. No notes panel: the one honesty line is the footer (owner's decision, 16 Dec 2026)."""
+def sources(lang: str) -> str:
+    """Every source of the page in one drawer, numbered as the small marks are, and under them the one sentence that
+    names every other place AI is used (docs/RULES.md section 5)."""
+    all_words = words()
+    w = all_words[lang]
+    names = dict(w["sources_lines"])
     links = "".join(
-        f'<li><a href="{attr(sources[key])}" rel="noopener" target="_blank">{esc(text)}</a></li>'
-        for key, text in w["sources_lines"]
-    )
-    drawer = (
-        f'<details class="sources" id="sources" data-test="sources"><summary>{esc(w["sources_drawer"])}'
-        f' <span class="count">{len(w["sources_lines"])}</span></summary><ol>{links}</ol></details>'
+        f'<li><a href="{attr(all_words["sources"][key])}" rel="noopener" target="_blank">{esc(names[key])}</a></li>'
+        for key in sources_shown(lang)
     )
     return (
-        f'<section class="about sources-only" id="about" data-test="about" lang="{lang}" '
-        f'dir="{"rtl" if lang == "ar" else "ltr"}"><div class="about-in">{drawer}</div></section>'
+        f'<details class="src" data-test="sources"><summary>{esc(w["sources_drawer"])}</summary><ol>{links}</ol>'
+        f'<p>{esc(w["ai_everywhere"])}</p></details>'
+    )
+
+
+def leader(lang: str) -> str:
+    """Al Dhafra's leader, in his own words: WAM's official portrait (whole, never altered, generated or animated,
+    and never with words or the product over it), his name, his office and the real occasion, so nobody can read the
+    words as being about Silah; then the words, their key phrase underlined. English: verbatim from the WAM release.
+    Arabic: the official Arabic text, verbatim from the Abu Dhabi Media Office release. Both are cut only at the
+    start (an ellipsis), never altered."""
+    all_words = words()
+    L = all_words["leader"]
+    source_key = sources_shown(lang)[1]
+    key, emph = L["key_" + lang], L["emph_" + lang]
+    before, after = key.split(emph, 1)
+    opens, closes = ("«", "»") if lang == "ar" else ("“", "”")
+    name = esc(L["name_" + lang]).replace("آل نهيان", "آل&nbsp;نهيان").replace("Al Nahyan", "Al&nbsp;Nahyan")
+    return (
+        f'<section class="lead" data-test="leader" aria-label="{attr(L["name_" + lang])}">'
+        '<figure><picture><source type="image/avif" srcset="/shop/photo/hbz-portrait-360.avif">'
+        '<img src="/shop/photo/hbz-portrait-360.webp" width="360" height="564" '
+        f'alt="{attr(L["alt_" + lang])}" loading="lazy" decoding="async"></picture></figure>'
+        f'<p class="lead-n"><b>{name}</b>{esc(L["role_" + lang])}. {esc(L["occasion_" + lang])}{fn(source_key, lang)}</p>'
+        f'<blockquote cite="{attr(all_words["sources"][source_key])}"><p>{opens}…{esc(before)}<em>{esc(emph)}</em>'
+        f"{esc(after)}{closes}</p></blockquote>"
+        f'<p class="lead-s">{esc(L["note_" + lang])} {esc(L["credit_" + lang])}{fn("photo", lang)}</p></section>'
+    )
+
+
+def price_line(product: dict, lang: str) -> str:
+    value = shop.number_text(product["price"]["value"])
+    return (
+        f'<p class="price-line"><span>{esc(shop.product_name(product, lang))}<small>{esc(shop.product_unit(product, lang))}'
+        f'</small></span><b><bdi>{value}</bdi> <small>{esc(shop.strings(lang)["currency"])}</small></b></p>'
+    )
+
+
+def says(product: dict, transcript: str) -> str:
+    """Her own sentence for one product, cut from the voice note's transcript, the words for the price marked."""
+    price = product["quotes"]["price"]
+    end = transcript.index(price, transcript.index(product["quotes"]["name"]))
+    start = max(transcript.rfind(mark, 0, transcript.index(product["quotes"]["name"])) for mark in ".؟") + 1
+    return f"{esc(transcript[start:end].strip())} <b>{esc(price)}</b>"
+
+
+def play_data(seller: dict, lang: str) -> str:
+    """What home.js needs to play the sample voice note while the shop builds itself: the product's own output."""
+    v = voice()
+    strings = {code: shop.strings(code) for code in shop.LANGS}
+    data = {
+        "lang": lang,
+        "note": REHEARSAL_NOTE,
+        "peaks": v["loudness"],
+        "segs": [[a, b, v["said"]["ar"][i], product] for i, (a, b, product) in enumerate(v["phrases"])],
+        "prods": [
+            {
+                "id": p["product_id"],
+                "names": p["names"],
+                "unit_label": p.get("unit_label") or {},
+                "price": {"value": p["price"]["value"]},
+                "name_quote": p["quotes"]["name"],
+                "price_quote": p["quotes"]["price"],
+            }
+            for p in seller["products"]
+        ],
+        "langs": [[code, s["lang_name"]] for code, s in strings.items()],
+        "curs": {code: s["currency"] for code, s in strings.items()},
+        "asks": {code: s["price_not_stated"] for code, s in strings.items()},
+    }
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def preload(lang: str) -> str:
+    faces = ("rubik-arabic", "rubik-latin") if lang == "ar" else ("rubik-latin",)
+    return "".join(
+        f'<link rel="preload" href="/shop/fonts/{face}.woff2" as="font" type="font/woff2" crossorigin>' for face in faces
     )
 
 
 def render_home(fixture: bool, lang: str | None = None) -> str:
-    """The story: the tie, the pain, the product shown, where the AI is, why it matters, and one call to action."""
+    """The phone that becomes her shop; the visits; one price tied to the words that made it; the sticker; the scan;
+    the leader's words; free."""
     lang = pick_home_lang(lang)
-    all_words = words()
-    w, sources = all_words[lang], all_words["sources"]
+    w = words()[lang]
     seller = catalogue.standin_seller()
     product = seller["products"][0]
-    message = order.message_ar(
-        market=seller["market"]["name_ar"],
-        product=shop.product_name(product, "ar"),
-        unit=(product.get("unit_label") or {}).get("ar", ""),
-        code=EXAMPLE_CODE,
-    )
-    gloss = order.gloss_en(
-        market=seller["market"]["name_en"],
-        product=shop.product_name(product, "en"),
-        unit=(product.get("unit_label") or {}).get("en", ""),
-        code=EXAMPLE_CODE,
-    )
-    shops, chips, ai_chips = mini_shops(seller)
-    gloss_heard = w.get("ai_heard_gloss") or ""
     values = {
         "lang": lang,
         "dir": "rtl" if lang == "ar" else "ltr",
-        "title": esc(w["title"]),
         "description": attr(w["description"]),
-        "styles": brand.styles("rtl" if lang == "ar" else "ltr"),
-        "band": shop.band(fixture),
-        "header": header(lang, w),
-        "hero_mark": brand.hero_mark(),
-        "voice_quote": esc(all_words["voice_quote_ar"]),
-        "wave": WAVE,
-        "mini_shops": shops,
-        "lang_ticker": chips,
-        "lang_chips": ai_chips,
-        "order_ar": esc(message).replace(EXAMPLE_CODE, f'<bdi class="nowrap">{EXAMPLE_CODE}</bdi>', 1),
-        "order_en": esc(gloss),
-        "ai_heard_gloss": f'<span class="heard-gloss" lang="en" dir="ltr">{esc(gloss_heard)}</span>' if gloss_heard else "",
-        "events": events(w, sources),
-        "leader": leader(lang, all_words),
-        "goals": stamps(lang, all_words),
-        "tie": TIE,
-        "fn_visitors": fn("visitors", w, sources),
-        "fn_hotels": fn("hotels", w, sources),
-        "fn_keep": fn("keep", w, sources),
-        "fn_dalma": fn("dalma", w, sources),
-        "about": about(w, sources, lang),
-        "twin": twin.render_twin(lang),
-        "footer": shop.footer(lang),
+        "preload": preload(lang),
+        "header": home_header(lang, w),
+        "play": PLAY,
+        "voice_label": attr(shop.strings(lang)["voice_heading_sample"]),
+        "call_state": CALL_STATE,
+        "home_h1": esc(by_call_state(w["home_h1"])),
+        "home_note": esc(by_call_state(w["home_note"])),
+        "call_flag": esc(by_call_state(w["call_flag"])),
+        "fn_visitors": fn("visitors", lang),
+        "says": says(product, seller["transcript_ar"]),
+        "price_line": price_line(product, lang),
+        "tongues": "".join(
+            f'<li><a href="/s/000?lang={code}" lang="{code}" hreflang="{code}">{esc(shop.strings(code)["lang_name"])}</a></li>'
+            for code in shop.LANGS
+        ),
+        "leader": leader(lang),
+        "sources": sources(lang),
+        "footer": shop.footer(lang).replace('class="foot"', 'class="foot night"', 1),
+        "data": play_data(seller, lang),
     }
     for key, text in w.items():
         if isinstance(text, str) and key not in values:
@@ -283,13 +258,14 @@ def render_home(fixture: bool, lang: str | None = None) -> str:
 
 
 def render_sellers(fixture: bool, lang: str | None = None) -> str:
-    """For sellers: what she does (three steps), what it costs (nothing), and the demo shop."""
+    """For sellers: what she does (three steps), what it costs (nothing), and her shop."""
     lang = pick_home_lang(lang)
-    all_words = words()
-    w, sources = all_words[lang], all_words["sources"]
+    w = words()[lang]
+    bodies = [body for _, body in w["sellers_steps"]]
+    bodies[0] += " " + by_call_state(w["sellers_record"])
     steps = "".join(
         f"<li>{icon}<h2>{esc(head)}</h2><p>{esc(body)}</p></li>"
-        for icon, (head, body) in zip(SELLER_ICONS, w["sellers_steps"])
+        for icon, (head, _), body in zip(SELLER_ICONS, w["sellers_steps"], bodies)
     )
     terms = "".join(f"<li>{esc(t)}</li>" for t in w["sellers_terms"])
     values = {
@@ -300,7 +276,6 @@ def render_sellers(fixture: bool, lang: str | None = None) -> str:
         "header": header(lang, w),
         "steps": steps,
         "terms": terms,
-        "about": about(w, sources, lang),
         "footer": shop.footer(lang),
     }
     for key in ("sellers_title", "sellers_h1", "sellers_sub", "sellers_back", "cta"):

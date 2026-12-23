@@ -6,6 +6,7 @@ committed audio and pictures, with no network, must give the committed
 catalogue byte for byte: the pipeline is deterministic once the models are fixed.
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -79,6 +80,13 @@ def test_the_stand_in_is_labelled_and_passes_the_checker():
 def test_the_stand_in_media_are_the_files_the_entry_names():
     entry = json.loads((D / "catalogue.json").read_text(encoding="utf-8"))
     named = {entry["voice_note"]} | {p["photo"] for p in entry["products"] if p["photo"]}
-    on_disk = {f"shop/standin/S-00/{f.name}" for f in (ROOT / "web" / "shop" / "standin" / "S-00").iterdir() if not f.name.startswith("listen") and f.name != "voice.json"}  # voice.json: measured from voice.mp3
-    assert on_disk == named
+    on_disk = {f"shop/standin/S-00/{f.name}" for f in (ROOT / "web" / "shop" / "standin" / "S-00").iterdir() if not f.name.startswith("listen")}
+    assert on_disk - {"shop/standin/S-00/voice.json"} == named
+
+
+def test_the_measured_voice_note_is_the_one_that_plays():
+    """voice.json (loudness, phrase times) was measured from voice.mp3: a new recording must be measured again."""
+    folder = ROOT / "web" / "shop" / "standin" / "S-00"
+    measured = json.loads((folder / "voice.json").read_text(encoding="utf-8"))
+    assert measured["audio_sha256"] == hashlib.sha256((folder / measured["audio"]).read_bytes()).hexdigest()
     assert (ROOT / "web" / "shop" / "standin" / "S-00" / "voice.mp3").read_bytes() == (D / "voice-note.mp3").read_bytes()
