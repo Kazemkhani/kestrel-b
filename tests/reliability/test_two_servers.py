@@ -300,12 +300,13 @@ def test_two_real_servers_never_both_record_a_different_answer(two_servers):
     world.latency = 0.04
     token = tok("S-91", "orders")
 
-    said = {"accepted": talk(("agent", "للتأكيد: ٣ من khalas. صح؟"), ("user", "إي، صح.")),
-            "declined": talk(("agent", "٣ من khalas. نأكد الطلب؟"), ("user", "لا، ما أقدر."))}
+    def said(code, status):
+        first = {"saved": False, "order_code": code, "answer": status, "quantity": 3}
+        return talk(("tool", first), ("agent", "للتأكيد: ٣ من khalas. صح؟"), ("user", "إي، صح."))
 
     def say(url, code, status):
         r = httpx.post(url + "/api/agent/tools/set_order_status", headers=HEADERS, timeout=30, json={
-            "call_token": token, "speaking_with_seller": True, "she_said_yes": True, "order_code": code, "status": status, "conversation": said[status]})
+            "call_token": token, "speaking_with_seller": True, "she_said_yes": True, "order_code": code, "status": status, "conversation": said(code, status)})
         return status, r
 
     with ThreadPoolExecutor(2) as pool:

@@ -1,9 +1,10 @@
 """What was really said on the call, checked by code before an order is saved.
 
 The voice service sends the conversation so far with each `set_order_status` (its own `system__conversation_history`
-variable: the agent cannot write it). An order is saved only if the last thing the agent said held the item, the amount
-and the price, and the last thing the seller said is a clear yes and nothing else. A maybe, a "yes, but", a new number
-or silence is not a yes: the server answers with the exact words to read to her, and saves nothing.
+variable: the agent cannot write it). Every answer, a yes or a no, takes two calls of the tool. The first saves nothing
+and gives the exact words to read to her. The second saves only if, since that very read-back, the agent has said the item,
+the amount and the price, and all she has said is a clear yes. A maybe, a "yes, but", a new number or silence is not a yes.
+One yes belongs to one read-back, so it can never save a second order, another amount or another answer.
 
 This reads words, not meaning. It cannot tell who is speaking, and it relies on what the voice service heard.
 The conversation is used for this one check: it is never stored and never logged."""
@@ -27,7 +28,6 @@ NOT_YES = {
     *"no nope not don't dont can't cant cannot isn't wrong wait stop only just change instead maybe but what why who how hold".split(),
     *"नहीं ना मत गलत रुको सिर्फ बस शायद क्या".split(), *"نہیں مت غلط رکو صرف بس شاید کیا".split(), *"അല്ല വേണ്ട ഇല്ല തെറ്റ് എന്ത്".split(),
 }  # fmt: skip
-NO = {*"لا لاا كلا مب مو مش ما ماقدر مااقدر".split(), *"no nope not can't cant cannot don't dont".split(), *"नहीं ना मत".split(), *"نہیں مت".split(), *"അല്ല വേണ്ട ഇല്ല".split()}
 SPLIT = re.compile(r"[\s،؛؟۔,;:!?.\"«»()\[\]{}/।–-]+")
 JOINED = re.compile(r"^(?:و|ف)(?=\w{2})")
 EN = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -70,10 +70,6 @@ def clear_yes(said: str, known: set[float] = frozenset()) -> bool:
         and not any(x in NOT_YES for x in w) and numbers_said(said) <= known | {1.0 for x in w if x in ("واحد", "one")} & known
 
 
-def clear_no(said: str) -> bool:
-    return any(x in NO for x in words(said)) and not any(x in YES - {"اقدر", "نقدر"} for x in words(said))
-
-
 def entries(conversation) -> list[dict]:
     try:
         data = json.loads(conversation) if isinstance(conversation, str) else conversation
@@ -83,48 +79,45 @@ def entries(conversation) -> list[dict]:
     return [e for e in got if isinstance(e, dict)] if isinstance(got, list) else []
 
 
-def last_exchange(rows: list[dict]) -> tuple[str, str]:
-    """(what the agent said just before her last words, her last words)."""
-    hers = [i for i, e in enumerate(rows) if e.get("role") == "user" and str(e.get("message") or "").strip()]
-    if not hers:
-        return "", ""
-    end, start = hers[-1], hers[-2] if len(hers) > 1 else -1
-    said = " ".join(str(e.get("message") or "") for e in rows[start + 1:end] if e.get("role") == "agent")
-    return said, str(rows[end]["message"])
-
-
-def asked_before(rows: list[dict], code: str) -> list[int]:
-    """The amounts this server already asked her to confirm for this request, oldest first."""
+def _asks(rows: list[dict]) -> list[tuple[int, dict]]:
+    """(row, answer) for every earlier answer of set_order_status in this call, oldest first."""
     out = []
-    for e in rows:
-        for r in e.get("tool_results") or []:
-            try:
-                v = json.loads(r.get("result_value") or "") if r.get("tool_name") == "set_order_status" else {}
-            except (ValueError, TypeError, AttributeError):
+    for i, e in enumerate(rows):
+        for r in e.get("tool_results") if isinstance(e.get("tool_results"), list) else []:
+            if not isinstance(r, dict) or r.get("tool_name") != "set_order_status":
                 continue
-            if isinstance(v, dict) and v.get("saved") is False and v.get("order_code") == code:
-                out.append(v.get("quantity"))
+            try:
+                v = json.loads(r.get("result_value") or "")
+            except (ValueError, TypeError):
+                v = {}
+            out.append((i, v if isinstance(v, dict) else {}))
     return out
 
 
-def agreed(conversation, order: dict, amount: int) -> bool:
-    """True if the item, this amount and the price were read to her last, and she then gave a clear yes."""
+def times_asked(conversation, code: str) -> int:
+    return sum(v.get("saved") is False and v.get("order_code") == code for _, v in _asks(entries(conversation)))
+
+
+def agreed(conversation, order: dict, answer: str, amount: int) -> bool:
+    """True if this answer for this request was the last thing read back, in full, and all she has said since is a clear yes."""
     rows = entries(conversation)
-    read, hers = last_exchange(rows)
+    asks = _asks(rows)
+    if not asks:
+        return False
+    at, last = asks[-1]
+    if (last.get("saved"), last.get("order_code"), last.get("answer"), last.get("quantity")) != (False, order["order_code"], answer, amount):
+        return False
+    after = [(e.get("role"), str(e.get("message") or "")) for e in rows[at + 1:]]
+    first_word = next((i for i, (who, words_) in enumerate(after) if who == "user" and words_.strip()), None)
+    if first_word is None:
+        return False
+    read = " ".join(w for who, w in after[:first_word] if who == "agent")
     price = order.get("price_value")
-    must = {float(amount)} | ({float(price)} if price is not None else set())
-    if not clear_yes(hers, must):
+    must = [float(amount)] + ([float(price)] if price is not None else [])
+    if not clear_yes(" ".join(w for who, w in after if who == "user"), set(must)):
         return False
     names = [_plain(n) for n in (order.get("product_names") or {}).values() if n] + [str(order["product_id"]).split("-")[0]]
-    said = _plain(read)
-    if any(n and n in said for n in names) and must <= numbers_said(read):
+    if any(n and n in _plain(read) for n in names) and set(must) <= numbers_said(read):
         return True
-    # In Hindi, Urdu or Malayalam the number words cannot be read here: her yes counts only straight after our own read-back.
-    asked = asked_before(rows, order["order_code"])
-    return bool(asked) and asked[-1] == amount and len(read) > 20 and bool(OTHER_SCRIPT.search(read))
-
-
-def refused(conversation) -> bool:
-    """True if one of her last two answers is a clear no."""
-    hers = [str(e.get("message") or "") for e in entries(conversation) if e.get("role") == "user"]
-    return any(clear_no(x) for x in hers[-2:])
+    # Number words in Hindi, Urdu or Malayalam cannot be read here. The read-back was handed over and something was said.
+    return len(read) > 20 and bool(OTHER_SCRIPT.search(read))

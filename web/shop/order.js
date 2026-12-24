@@ -44,10 +44,10 @@
       var a=o.getBoundingClientRect(),h=p.getBoundingClientRect();o.style.setProperty("--hx",h.left+h.width/2-a.left+"px");o.style.setProperty("--hy",h.top+h.height/2-a.top+"px")};
     span();addEventListener("resize",span);
     try{sessionStorage.removeItem(SENT)}catch(e){}
-    // Ask every 30 seconds whether her answer has come, and open the page again only then: nothing moves under a reader for no reason
+    // Ask whether her answer has come, every 3 seconds for ten minutes and then every 30, and open the page again only then: nothing moves under a reader for no reason
     if("live" in o.dataset){var look=function(){if(document.hidden)return;
         fetch(location.href,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=/ data-v="([0-9a-f]+)"/.exec(t);if(m&&m[1]!==o.dataset.v)location.reload()}).catch(function(){})};
-      setInterval(look,30000);document.addEventListener("visibilitychange",look)}
+      var asked=0;setInterval(function(){if(++asked<=200||asked%10===0)look()},3000);document.addEventListener("visibilitychange",look)}
     if(yes&&was!=="yes"&&!window.Silah.still){o.classList.add("before");void o.offsetWidth;requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add("opening");o.classList.remove("before")})})}
     put(key,yes?"yes":"no");
     requestAnimationFrame(function tick(ts){if(ts-last>=(window.Silah.still?500:40)){var dt=Math.min(.1,(ts-last)/1000);last=ts;

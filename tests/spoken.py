@@ -9,11 +9,10 @@ from server import orders
 SET = "/api/agent/tools/set_order_status"
 
 
-def talk(*turns: tuple[str, str], results: list[dict] = ()) -> str:
-    """turns: ("agent" or "user", words). results: earlier answers of set_order_status, put before the last agent turn."""
-    rows = [{"role": who, "message": words} for who, words in turns]
-    for r in results:
-        rows.insert(max(0, len(rows) - 2), {"role": "tool", "tool_results": [{"tool_name": "set_order_status", "result_value": json.dumps(r, ensure_ascii=False)}]})
+def talk(*turns: tuple[str, object]) -> str:
+    """turns: ("agent", words), ("user", words) or ("tool", an answer of set_order_status), in order."""
+    rows = [{"role": who, "message": x} if who != "tool" else
+            {"role": who, "tool_results": [{"tool_name": "set_order_status", "result_value": json.dumps(x, ensure_ascii=False)}]} for who, x in turns]
     return json.dumps({"x-elevenlabs-history": True, "entries": rows}, ensure_ascii=False)
 
 
@@ -23,15 +22,15 @@ def read_back(o: dict, amount: int) -> str:
 
 
 def fits(body: dict) -> str:
-    """The call that belongs to this answer: the read-back and a clear yes, or the request and a clear no."""
-    o = orders.get(str(body.get("order_code") or "")) if orders.ORDER_CODE.match(str(body.get("order_code") or "")) else None
+    """The call that belongs to this answer: the server's read-back of it, and a clear yes."""
+    code, status = str(body.get("order_code") or ""), body.get("status")
+    o = orders.get(code) if orders.ORDER_CODE.match(code) else None
     if not o:
         return talk(("agent", "السلام عليكم"), ("user", "نعم"))
-    if body.get("status") == "declined":
-        return talk(("agent", read_back(o, o["quantity"])), ("user", "لا، ما أقدر عليه."))
-    return talk(("agent", read_back(o, body.get("quantity") or o["quantity"])), ("user", "إي، صح."))
+    amount = int(body["quantity"]) if status == "changed" else o["quantity"]
+    return talk(("tool", {"saved": False, "order_code": code, "answer": status, "quantity": amount}), ("agent", read_back(o, amount)), ("user", "إي، صح."))
 
 
 def agreed_to(first: dict) -> str:
     """Her yes to the read-back the server just asked for (the second half of every saved answer)."""
-    return talk(("agent", first["say_this_ar"]), ("user", "إي، صح."))
+    return talk(("tool", first), ("agent", first["say_this_ar"]), ("user", "إي، صح."))

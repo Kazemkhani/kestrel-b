@@ -352,7 +352,7 @@ def get_seller_orders(token: str | None, lang: str | None) -> dict:
         head = (f"You have {n} new request{'' if n == 1 else 's'} waiting for your answer." if n
                 else "You have no new requests today.")
     return {"tool": "get_seller_orders", "ok": True, "seller": seller, "count": len(items), "say_first": head,
-            "orders": items,
+            "orders": items, "runner": registry.runner_for_seller(seller) is not None,
             "rule": "Read each request, then ask her. Only her own yes may be passed as accepted."}
 
 
@@ -377,21 +377,20 @@ def _not_heard(seller: str, code: str, status: str, quantity: int | None, conver
     o = orders.get(code) if orders.ORDER_CODE.match(code) else None
     if not o or o["seller_code"] != seller or not orders.is_waiting(o):
         return None
-    amount = o["quantity"] if status == "accepted" else quantity
+    amount = quantity if status == "changed" else o["quantity"]
     if status == "changed" and not (amount and 1 <= amount < o["quantity"]):
         return None
-    if heard.refused(conversation) if status == "declined" else heard.agreed(conversation, o, amount):
+    if heard.agreed(conversation, o, status, amount):
         return None
-    asks = len(heard.asked_before(heard.entries(conversation), code))
-    if asks >= heard.MAX_ASKS:
-        return {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code, "quantity": amount,
+    if heard.times_asked(conversation, code) >= heard.MAX_ASKS:
+        return {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code, "answer": status, "quantity": amount,
                 "say_this_ar": "ما سمعت الجواب زين. ما سجلت شي، والطلب باقي ينتظر. فريق صلة يتواصل بخصوصه.",
                 "say_this_en": "I could not hear the answer well. Nothing is saved and the request is still waiting. The Silah team will follow up.",
                 "next": "Say say_this_ar (or say_this_en) as it is, then go on to the next request or say goodbye. Do not call this tool for this request again."}
     item_ar, item_en = (_item(o, amount, lang) for lang in ("ar", "en"))
-    ar, en = (("للتأكيد، ما نقبل هذا الطلب: " + item_ar, "To confirm, you cannot do this request: " + item_en) if status == "declined"
+    ar, en = (("للتأكيد، نرفض هذا الطلب: " + item_ar, "To confirm, you cannot do this request: " + item_en) if status == "declined"
               else ("للتأكيد: " + item_ar, "To confirm: " + item_en))
-    return {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code, "quantity": amount,
+    return {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code, "answer": status, "quantity": amount,
             "say_this_ar": ar + ". صح؟", "say_this_en": en + ". Is that right?",
             "next": "NOTHING IS SAVED YET. Say say_this_ar (or say_this_en) to her word for word, then stop and wait for her answer. "
                     "Only after her clear yes, call set_order_status again with the same answer. If she changes anything, call it with her new answer."}
