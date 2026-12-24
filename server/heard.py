@@ -2,9 +2,9 @@
 
 The voice service sends the conversation so far with each `set_order_status` (its own `system__conversation_history`
 variable: the agent cannot write it). Every answer, a yes or a no, takes two calls of the tool. The first saves nothing
-and gives the exact words to read to her. The second saves only if, since that very read-back, the agent has said the item,
-the amount and the price, and all she has said is a clear yes. A maybe, a "yes, but", a new number or silence is not a yes.
-One yes belongs to one read-back, so it can never save a second order, another amount or another answer.
+and gives one exact sentence with the item, the amount and the price. The second saves only if the last thing the agent said
+to her ended with that very sentence, whole, and all she said back is a clear yes. A maybe, a "yes, but", a new number, a cut
+sentence or silence is not a yes. One yes belongs to one sentence for one order, so it can never save anything else.
 
 This reads words, not meaning. It cannot tell who is speaking, and it relies on what the voice service heard.
 The conversation is used for this one check: it is never stored and never logged."""
@@ -34,8 +34,6 @@ EN = {w: i for i, w in enumerate("zero one two three four five six seven eight n
                                  "seventeen eighteen nineteen".split())}
 EN_TENS = {w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)}
 PAIR = re.compile(r"\b(?:صندوقين|كيلوين|علبتين|حبتين|قطعتين|كرتونين|كيسين|قوطيين|درزنين)\b")
-# The words in our own read-back of a no (server/agent_tools.py). A yes to "we refuse it" can never save a yes, or the reverse.
-REFUSAL = re.compile(r"نرفض|cannot do|मना|انکار|നിരസി")
 
 
 def _plain(text: str) -> str:
@@ -99,39 +97,30 @@ def times_asked(conversation, code: str) -> int:
     return sum(v.get("saved") is False and v.get("order_code") == code for _, v in _asks(entries(conversation)))
 
 
-def _exchanges(rows: list[dict]) -> list[tuple[str, str]]:
-    """[(what the agent said, what she then said), ...]"""
-    out, agent, hers = [], "", ""
-    for e in rows:
-        words_ = str(e.get("message") or "").strip()
-        if e.get("role") == "agent" and words_:
-            if hers:
-                out, agent, hers = [*out, (agent, hers)], "", ""
-            agent += " " + words_
-        elif e.get("role") == "user" and words_:
-            hers += " " + words_
-    return [*out, (agent, hers)] if hers else out
+def last_exchange(rows: list[dict]) -> tuple[str, str]:
+    """(what the agent said just before her last words, her last words)."""
+    turns = [(e["role"], str(e["message"]).strip()) for e in rows if e.get("role") in ("agent", "user") and str(e.get("message") or "").strip()]
+    marks = [len(turns)]
+    for who in ("agent", "user", "agent"):  # back over what came after her words, her words, and what came before them
+        i = marks[-1]
+        while i and turns[i - 1][0] == who:
+            i -= 1
+        marks.append(i)
+    _, end, hers, said = marks
+    return " ".join(w for _, w in turns[said:hers]), " ".join(w for _, w in turns[hers:end])
 
 
-def agreed(conversation, order: dict, answer: str, amount: int) -> bool:
-    """True if this answer for this request was the last thing read back, in full, she gave a clear yes to it, and nothing
-    either of them said after that takes it back or brings in another number."""
+def _flat(text: str) -> str:
+    """Letters and numbers alone, numerals of any script as 0 to 9."""
+    return " ".join(w for w in SPLIT.split("".join(str(unicodedata.digit(c)) if unicodedata.digit(c, None) is not None else c for c in _plain(text))) if w)
+
+
+def agreed(conversation, code: str, sentences: list[str], known: set[float]) -> bool:
+    """True if one of these sentences (the server's own read-back of this answer, in each language) was handed over last for
+    this order, was the last thing said to her, and she answered it with a clear yes."""
     rows = entries(conversation)
     asks = _asks(rows)
-    if not asks:
+    if not asks or asks[-1][1].get("saved") is not False or asks[-1][1].get("order_code") != code or asks[-1][1].get("gave_up"):
         return False
-    at, last = asks[-1]
-    if (last.get("saved"), last.get("order_code"), last.get("answer"), last.get("quantity")) != (False, order["order_code"], answer, amount):
-        return False
-    price = order.get("price_value")
-    must = {float(amount)} | ({float(price)} if price is not None else set())
-    names = [_plain(n) for n in (order.get("product_names") or {}).values() if n] + [str(order["product_id"]).split("-")[0]]
-
-    def in_full(said: str) -> bool:
-        return any(n and n in _plain(said) for n in names) and must <= numbers_said(said) and bool(REFUSAL.search(said)) == (answer == "declined")
-
-    talk = _exchanges(rows[at + 1:])
-    for i, (said, hers) in enumerate(talk):
-        if in_full(said) and clear_yes(hers, must):
-            return all(clear_yes(h, must) and numbers_said(a) <= must for a, h in talk[i + 1:])
-    return False
+    said, hers = last_exchange(rows[asks[-1][0] + 1:])
+    return clear_yes(hers, known) and any(_flat(said).endswith(_flat(x)) for x in sentences)

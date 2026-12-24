@@ -380,7 +380,9 @@ def _not_heard(seller: str, code: str, status: str, quantity: int | None, conver
     amount = quantity if status == "changed" else o["quantity"]
     if status == "changed" and not (amount and 1 <= amount < o["quantity"]):
         return None
-    if heard.agreed(conversation, o, status, amount):
+    sentences = {f"say_this_{lang}": _read_back(o, amount, lang, status == "declined") for lang in READ_BACK}
+    price = o.get("price_value")
+    if heard.agreed(conversation, code, list(sentences.values()), {float(amount)} | ({float(price)} if price is not None else set())):
         return None
     unsaved = {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code}
     if heard.times_asked(conversation, code) >= heard.MAX_ASKS:  # no "answer" here: no yes can belong to these words
@@ -388,15 +390,16 @@ def _not_heard(seller: str, code: str, status: str, quantity: int | None, conver
                 "say_this_ar": "ما سمعت الجواب زين. ما سجلت شي، والطلب باقي ينتظر. فريق صلة يتواصل بخصوصه.",
                 "say_this_en": "I could not hear the answer well. Nothing is saved and the request is still waiting. The Silah team will follow up.",
                 "next": "Say say_this_ar (or say_this_en) in her language, then go on to the next request or say goodbye. Do not call this tool for this request again."}
-    return {**unsaved, "answer": status, "quantity": amount, **{f"say_this_{lang}": _read_back(o, amount, lang, status == "declined") for lang in READ_BACK},
-            "next": "NOTHING IS SAVED YET. Say the say_this of her language word for word, with its numerals, then stop and wait for her answer. "
+    return {**unsaved, "answer": status, "quantity": amount, **sentences,
+            "next": "NOTHING IS SAVED YET. Say the say_this of her language exactly as it is, with its numerals: change no word and add none after it, "
+                    "or it cannot be saved. Then stop and wait for her answer. "
                     "Only after her clear yes, call set_order_status again with the same answer. If she changes anything, call it with her new answer."}
 
 
 # (a yes, a no, the price, the question), for the read-back before anything is saved. Machine translated apart from English.
 READ_BACK = {
     "ar": ("للتأكيد: {n} من {name}", "للتأكيد، نرفض هذا الطلب: {n} من {name}", "، السعر {p} درهم للواحد", ". صح؟"),
-    "en": ("To confirm: {n} of {name}", "To confirm, you cannot do this request: {n} of {name}", ", {p} dirhams each", ". Is that right?"),
+    "en": ("To confirm: {name}. Amount: {n}", "To confirm, you cannot do this request: {name}. Amount: {n}", ". Price: {p} dirhams each", ". Is that right?"),
     "ur": ("تصدیق کے لیے: {n} {name}", "تصدیق کے لیے، اس آرڈر سے انکار: {n} {name}", "، قیمت {p} درہم فی عدد", "۔ ٹھیک ہے؟"),
     "hi": ("पक्का करने के लिए: {n} {name}", "पक्का करने के लिए, यह ऑर्डर मना: {n} {name}", ", कीमत {p} दिरहम हर एक की", "। सही है?"),
     "ml": ("ഉറപ്പിക്കാൻ: {n} {name}", "ഉറപ്പിക്കാൻ, ഈ ഓർഡർ നിരസിക്കുന്നു: {n} {name}", ", വില ഓരോന്നിനും {p} ദിർഹം", ". ശരിയാണോ?"),

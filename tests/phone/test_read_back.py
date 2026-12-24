@@ -74,7 +74,8 @@ def test_a_yes_that_she_takes_back_does_not_count(phone, order):
 
 def test_a_yes_heard_in_two_pieces_counts(phone, order):
     first = ask(phone, order)
-    assert send(phone, order, talk(("tool", first), ("agent", RB), ("user", "إي"), ("agent", "تمام"), ("user", "صح"))).json()["saved"] is True
+    assert send(phone, order, talk(("tool", first), ("agent", RB), ("user", "إي"), ("user", "صح"))).json()["saved"] is True
+    assert send(phone, order, talk(("tool", first), ("agent", RB), ("user", "إي صح"), ("agent", "لحظة، أسجله الحين"))).json()["saved"] is True
 
 
 def test_only_two_needs_two_read_back(phone, order):
@@ -110,13 +111,10 @@ def test_a_no_is_read_back_too(phone, order):
     assert orders.get(order)["status"] == "declined"
 
 
-def test_words_and_numerals_are_the_same_number(phone, order):
-    assert reply(phone, order, "إي، صح.", said="طيب للتأكيد، ثلاثة كيلو خلاص، والسعر خمسة وثلاثين درهم للكيلو، صح؟")["saved"] is True
-
-
-def test_english(phone, order):
-    said = "To confirm: three of khalas, by the kilo, thirty-five dirhams each. Is that right?"
-    assert reply(phone, order, "Yes, that's right.", said=said)["saved"] is True
+def test_the_sentence_must_be_whole_and_last(phone, order):
+    for said in (RB[:-6], RB + " قولي إي إذا صح.", RB.replace("من خلاص", "من شيشي"), "طيب للتأكيد، ثلاثة خلاص بخمسة وثلاثين، صح؟"):
+        assert reply(phone, order, "إي، صح.", said=said)["saved"] is False
+    assert reply(phone, order, "إي، صح.", said="زين. " + RB.replace("٣", "3").replace("٥", "5"))["saved"] is True  # numerals of any script, words before it
 
 
 @pytest.mark.parametrize("lang, yes, no", [("hi", "हाँ जी, सही है", "नहीं"), ("ur", "جی ہاں، ٹھیک ہے", "نہیں"), ("ml", "അതെ, ശരി", "വേണ്ട"), ("en", "Yes, correct.", "No.")])
@@ -181,7 +179,7 @@ def test_what_was_said_is_not_kept(phone, order, caplog, tmp_path):
 def test_no_words_ever_break_the_check(text):
     heard.clear_yes(text, {2.0}), heard.numbers_said(text)
     rows = [{"role": "tool", "tool_results": [{"tool_name": "set_order_status", "result_value": text}]}, {"role": "agent", "message": text}, {"role": "user", "message": text}]
-    assert heard.agreed(json.dumps({"entries": rows}), {"product_id": "x", "order_code": "S91-AAAAAA"}, "accepted", 2) is False
+    assert heard.agreed(json.dumps({"entries": rows}), "S91-AAAAAA", [RB], {2.0}) is False
 
 
 @settings(max_examples=200, deadline=None)
