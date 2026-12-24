@@ -49,8 +49,21 @@
   var P={type:"call_placed",name:"Umm Hamad",name_ar:"أم حمد"},A={type:"call_answered"},H={type:"heard",products:Q},
       R={type:"draft",products:D.prods},Y={type:"published",shop_pages:["/s/000"]};
   var speed=+q.get("speed")||1,T={ring:0,answer:5,voice:7.5,heard:32,draft:35,yes:53};
+  /* Ring ring: two small gongs struck in turn, drawn by code, in time with the phone's two jumps (call.css, every 2.6 s). The rehearsal
+     only: in a live call her own phone rings. Made inside the key press or tap, so the browser lets it sound. */
+  var ac=null,bell=null;
+  function chime(c,out,t){
+    [[.06,7],[.56,8]].forEach(function(b){for(var i=0;i<b[1];i++)[[1,1],[2.01,.34],[2.76,.16]].forEach(function(h){
+      var o=c.createOscillator(),g=c.createGain(),w=t+(b[0]+i*.045)/speed;o.frequency.value=(i%2?1318:1046)*h[0];
+      g.gain.setValueAtTime(0,w);g.gain.linearRampToValueAtTime(h[1],w+.003);g.gain.exponentialRampToValueAtTime(.001,w+.1/h[0]+.03);
+      o.connect(g);g.connect(out);o.start(w);o.stop(w+.16)})})}
+  function ring(){
+    var X=window.AudioContext||window.webkitAudioContext;if(!X)return;
+    try{ac=ac||new X();if(ac.state==="suspended")ac.resume();bell=ac.createGain();bell.gain.value=.18;bell.connect(ac.destination);
+      for(var k=0;k*2.6+1<T.answer;k++)chime(ac,bell,ac.currentTime+k*2.6/speed)}catch(x){bell=null}}
+  function quiet(){if(!bell)return;var b=bell;bell=null;b.gain.setTargetAtTime(0,ac.currentTime,.02);setTimeout(function(){b.disconnect()},150)}
   function at(s,f){if(s>=0)tms.push(setTimeout(f,s*1000/speed))}
-  function stop(){tms.forEach(clearTimeout);tms=[];audio.pause();voiceAt=null;tell("")}
+  function stop(){tms.forEach(clearTimeout);tms=[];quiet();audio.pause();voiceAt=null;tell("")}
   /* Safari plays a sound late only if it was first started inside a key press or a tap: start it there, silent, and stop it. */
   var open_=false;
   function unlock(){if(open_||live||!audio.paused)return;open_=true;audio.muted=true;var p=audio.play();if(p)p.catch(function(x){if(x&&x.name==="NotAllowedError")open_=false});audio.pause();audio.currentTime=0;audio.muted=false}
@@ -58,8 +71,8 @@
   function sound(){if(!live&&voiceAt!=null&&audio.paused)speak(Math.max(0,performance.now()/1000-voiceAt)*speed)}
   function start(from){            // from: seconds into the script, so a scene can be entered in the middle
     if(live)return;stop();from=from||0;call.net(false);
-    if(!from)call.apply(P);
-    at(T.answer-from,function(){call.apply(A);voiceAt=performance.now()/1000+T.voice-T.answer});
+    if(!from){call.apply(P);ring()}
+    at(T.answer-from,function(){quiet();call.apply(A);voiceAt=performance.now()/1000+T.voice-T.answer});
     at(T.voice-from,function(){voiceAt=performance.now()/1000;speak(0)});
     at(T.heard-from,function(){voiceAt=null;call.apply(H)});       // she has finished: her words arrive, all at once
     at(T.draft-from,function(){call.apply(R)});                    // a few seconds later: prices checked, seven languages
@@ -143,5 +156,5 @@
     else if(k===" "||k==="r"&&!e.shiftKey){e.preventDefault();start()}else if(k==="s")sound();else if(/^[1-7]$/.test(k))scene(+k)});
   if(q.get("quiet"))document.body.classList.add("quiet");
   if(!live){if(q.get("state"))go(q.get("state"));if(q.get("play"))start()}
-  window.HALL.go=go;window.HALL.start=start;window.HALL.scene=scene;
+  window.HALL.chime=chime;window.HALL.go=go;window.HALL.start=start;window.HALL.scene=scene;
 })();

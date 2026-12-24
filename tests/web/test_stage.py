@@ -604,6 +604,42 @@ def test_the_rehearsal_plays_on_from_any_scene(base, browser):  # noqa: F811
     page.close()
 
 
+LISTEN = """(() => { const link = AudioNode.prototype.connect; window.loud = () => 0;
+    AudioNode.prototype.connect = function (to, ...rest) { if (to === this.context.destination) { const ear = this.context.createAnalyser();
+            link.call(this, ear); const heard = new Float32Array(ear.fftSize); window.loud = () => { ear.getFloatTimeDomainData(heard); return Math.max(...heard.map(Math.abs)) } }
+        return link.call(this, to, ...rest) } })()"""
+
+
+def test_the_phone_rings_aloud_in_the_rehearsal_until_she_answers(base, browser):  # noqa: F811
+    page = browser.new_page(viewport={"width": 1920, "height": 1080})
+    page.add_init_script(LISTEN)
+    page.goto(base + "/stage", wait_until="networkidle")
+    page.keyboard.press("Space")
+    page.wait_for_function("window.loud() > .02", timeout=4000)
+    assert page.evaluate(PHASE) == "ring"
+    page.keyboard.press("a")  # she answers in the middle of a ring
+    page.wait_for_timeout(400)
+    assert page.evaluate(PHASE) == "talk" and page.evaluate("window.loud()") < .001
+    page.keyboard.press("Space")  # from the top again: it rings again
+    page.wait_for_function("window.loud() > .02", timeout=4000)
+    page.keyboard.press("7")
+    page.wait_for_timeout(400)
+    assert page.evaluate("window.loud()") < .001
+    page.close()
+
+
+def test_no_ring_is_played_over_a_live_call(live):
+    """Her own phone rings in the room."""
+    open_page, feed = live
+    page = open_page()
+    page.evaluate("() => { window.made = 0; const P = BaseAudioContext.prototype, real = P.createOscillator; P.createOscillator = function () { window.made++; return real.call(this) } }")
+    page.keyboard.press("Space")
+    feed.say(PLACED)
+    until(page, "ring")
+    page.wait_for_timeout(500)
+    assert page.evaluate("window.made") == 0
+
+
 def test_a_voice_the_browser_holds_back_is_not_silent_about_it(base, browser):  # noqa: F811
     """Safari refuses a sound that starts seconds after the key. If that ever happens the presenter is told, and S plays it."""
     page = browser.new_page(viewport={"width": 1920, "height": 1080})
