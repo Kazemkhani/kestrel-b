@@ -86,7 +86,8 @@ def test_o_000_shows_the_arabic_order_text_and_is_not_a_redirect(client):
     assert "رأيت منتجاتكم في ليوا" in r.text
     assert "السلام عليكم" in r.text
     assert re.search(r"S00-[2-9A-HJ-NP-Z]{6}(?![2-9A-Z])", r.text)
-    assert not LONG_DIGITS.search(re.sub(r"%[0-9A-F]{2}", "", r.text))
+    unsigned = re.sub(r'((?:[?&;]s=|data-sig="))[0-9a-f]{32}', r"\1", r.text)  # the order code's signature: random hex, by chance 9 digits
+    assert not LONG_DIGITS.search(re.sub(r"%[0-9A-F]{2}", "", unsigned))
 
 
 def test_several_boxes_become_one_list_one_total_and_one_message(client, monkeypatch):

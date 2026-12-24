@@ -93,11 +93,15 @@ Checks: JUDGE is ElevenLabs' evaluator on each persona's success conditions. Our
 | Her orders call reads it with the code spelled out and no buyer detail; her "only 2, a runner after Asr" sets the status                         | `05-order-seller-answered.png` ("The seller can make 2 of your 3.") |
 | Runner R-00 sees the pickup, taps Picked up, then Handed over; the buyer's page shows each step                                                  | `06` to `11`                                                        |
 
-## Where this stands now (23 December 2026)
+## Results on 24 December (the instructions of 23 December, agent updated and locked)
 
-- The deployed service has had the phone tools and their two keys since 19 December. When we checked on 23 December it could read its private records but not save new ones, so no shop or order could be kept there. `JUDGES.md` section 1 holds the current position.
+All nine personas passed every check, one call each (17 December had two each). Tool answers came from the server code on a laptop. Cost: 3,518 credits, about USD 0.22. The first try that morning stopped after P1, because our own checking script still used unsigned order codes, which the server now refuses; the script was corrected (`tests/phone/test_personas_run.py`) and all nine were run again.
+
+## Where this stands now (24 December 2026)
+
+- The deployed service has had the phone tools and their two keys since 19 December. Since 24 December it can also save. `JUDGES.md` section 1 holds the current position.
 - The three scenarios have not been run again on the deployed service since 17 December.
-- We found on 23 December that a failed translation would have left her shop in Arabic alone with nothing said to her. That is fixed in the server and in the agent's prompt here (`tests/phone/test_languages_told.py`); the agent in ElevenLabs still has the instructions of 17 December, so it needs the new ones, and all nine personas need running again, before a rehearsal.
+- We found on 23 December that a failed translation would have left her shop in Arabic alone with nothing said to her. That is fixed in the server and in the agent's prompt here (`tests/phone/test_languages_told.py`); the agent in ElevenLabs has had them since 24 December.
 - No real call has been placed. The first needs a teammate who agrees to it.
 - The runner's page shows her pickup note in her own Arabic words on the English view.
 - Every first message except the English one is machine translated and not checked by a native speaker.

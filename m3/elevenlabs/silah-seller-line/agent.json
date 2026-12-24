@@ -1,5 +1,5 @@
 {
-  "_about": "Silah seller line: the ElevenLabs agent as code. The agent has existed in the team's ElevenLabs account since 17 December 2026, with no phone number; it still runs the instructions of that day, not the changes of 23 December. m3/tools/agentctl.py shows the requests it would send and sends them only with --yes, which needs Amir's yes. Keys starting with _ are notes and are not sent. Modelled on kestrel-a phone/spec/agent.json (the working Saqi phone line, team code from this hackathon, credited in LIBRARIES.md). docs/PHONE-ROUTE.md P1 and P3.",
+  "_about": "Silah seller line: the ElevenLabs agent as code. The agent has existed in the team's ElevenLabs account since 17 December 2026, with no phone number; on 24 December 2026 it was updated to these files. m3/tools/agentctl.py shows the requests it would send and sends them only with --yes, which needs Amir's yes. Keys starting with _ are notes and are not sent. Modelled on kestrel-a phone/spec/agent.json (the working Saqi phone line, team code from this hackathon, credited in LIBRARIES.md). docs/PHONE-ROUTE.md P1 and P3.",
   "_voices": {
     "ar": {
       "voice_id": "w0uhBAmNIG5kUDeaFEsA",

@@ -110,8 +110,8 @@ def test_the_open_steps_of_the_phone_route_are_all_named():
     """A judge must not think a save permission is the last step. Take one out here only when it is done."""
     text = (ROOT / "JUDGES.md").read_text(encoding="utf-8")
     status = text.split("PHONE STATUS")[1].split("\n\n")[0]
-    for step in ("could not yet save records", "no phone number yet", "start each call by hand",
-                 "translation is not switched on", "instructions of 17 December"):
+    # Done on 24 December 2026: saving records, translation, and the agent's new instructions (docs/DEPLOY.md).
+    for step in ("no phone number yet", "start each call by hand", "no phone rang"):
         assert step in status, step
     assert "No printed sticker opens a shop yet" in text
 
@@ -119,6 +119,6 @@ def test_the_open_steps_of_the_phone_route_are_all_named():
 def test_the_true_position_of_the_phone_service_stands_in_one_place():
     """JUDGES.md section 1 is the one paragraph to change after a rehearsal passes on the live service."""
     text = (ROOT / "JUDGES.md").read_text(encoding="utf-8")
-    assert text.count("PHONE STATUS") == 1 and text.count("could not yet save records") == 1
+    assert text.count("PHONE STATUS") == 1 and text.count("no phone number yet") == 1
     after = text.split("PHONE STATUS")[1].split("\n\n")[0]
-    assert "simulated callers" in after and "No real seller has been called yet" in after
+    assert "rehearsed" in after and "our own test seller" in after and "No real seller has been called yet" in after

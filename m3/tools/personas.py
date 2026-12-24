@@ -139,18 +139,20 @@ class Local:
 
         from fastapi.testclient import TestClient
 
-        from server import order
+        from server import order, visitor
         from server.app import app
 
-        buyer = TestClient(app)  # one stand-in buyer per request
+        buyer = TestClient(app, base_url="https://testserver")  # one stand-in buyer per request
         buyer.get(f"/s/{sticker}")
         buyer.get(f"/o/{sticker}?p={product}")
         digest = hashlib.sha256(seed.encode()).digest()
         code = "S" + sticker[1:] + "-" + "".join(order.ALPHABET[b % len(order.ALPHABET)] for b in digest[:6])
-        r = buyer.post("/api/orders", data={"order_code": code, "sticker": sticker, "p": product, "quantity": str(quantity),
+        seller = SELLER if sticker == STICKER else OTHER
+        sig = visitor.sign_order(code, buyer.cookies.get(visitor.COOKIE).split(".")[0], seller)  # as the buyer's own page does
+        r = buyer.post("/api/orders", data={"order_code": code, "order_sig": sig, "sticker": sticker, "p": product, "quantity": str(quantity),
                                             "deliver_to": "liwa", "consent": "yes", "lang": "en", **FAKE_BUYER},
                        follow_redirects=False)
-        assert r.status_code == 303, r.text
+        assert r.status_code == 303 and code in r.headers["location"], r.text or r.headers
         return code
 
     def snapshot(self):

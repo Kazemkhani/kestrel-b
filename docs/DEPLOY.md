@@ -76,10 +76,10 @@ All storage goes through `server/cloud.py`: one client, at most a few seconds fo
 
 ## Open
 
-- On 23 December 2026 `silah-run` could read the private bucket but not write to it, and could write events but not list them. So a phone shop, an order or an answer could not be saved, and `/api/live` lost its counts on a restart. Until its roles are changed and a full rehearsal passes, `JUDGES.md` section 1 stays as it is.
-- Buyers' details are deleted when somebody opens a shop or order page after their day (`server/orders.py`). A storage lifecycle rule on `buyers/` and `drafts/` (age 22 days) would delete them with no visit at all. It is a cloud change and is not made yet. The role that lets `silah-run` write must also let it delete (`storage.objects.delete`), or nothing is deleted. Do not open the order form to real buyers before both are checked.
-- The agent in ElevenLabs is not updated by a deploy. `python3 m3/tools/agentctl.py create --yes` sends it the instructions and tools in `m3/`, with Amir's yes, and the nine personas must then be run again.
-- The translation behind a phone shop also needs Vertex AI enabled in this project and a role for `silah-run`. Without them her shop goes ahead in Arabic only, and the agent tells her so.
+- Done on 24 December 2026, with Amir's yes: `silah-run` has Storage Object User on the private bucket (read, write, delete), Storage Object Viewer as well as Creator on the events bucket, and Vertex AI User on the project, where Vertex AI is now enabled. A whole order was then rehearsed on the live site with seller S-90, and its records were deleted.
+- Buyers' details are deleted when somebody opens a shop or order page after their day (`server/orders.py`). Since 24 December a storage lifecycle rule on `buyers/` and `drafts/` (age 22 days) also deletes them with no visit at all; the bucket keeps a deleted file for 7 more days. The rule is set but no file is old enough yet to have seen it work.
+- The agent in ElevenLabs is not updated by a deploy. `python3 m3/tools/agentctl.py create --yes` sends it the instructions and tools in `m3/`, with Amir's yes, and the nine personas must then be run again. Last done on 24 December 2026: 9 of 9 passed.
+- If Vertex AI cannot be reached, a phone shop goes ahead in Arabic only, and the agent tells her so.
 
 ## Deploys (first two; later ones are in the service's own revision list)
 
