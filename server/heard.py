@@ -34,7 +34,8 @@ EN = {w: i for i, w in enumerate("zero one two three four five six seven eight n
                                  "seventeen eighteen nineteen".split())}
 EN_TENS = {w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)}
 PAIR = re.compile(r"\b(?:صندوقين|كيلوين|علبتين|حبتين|قطعتين|كرتونين|كيسين|قوطيين|درزنين)\b")
-OTHER_SCRIPT = re.compile(r"[ऀ-ॿഀ-ൿٹڈڑںےہک]")  # Hindi, Malayalam, Urdu: number words we cannot read
+# The words in our own read-back of a no (server/agent_tools.py). A yes to "we refuse it" can never save a yes, or the reverse.
+REFUSAL = re.compile(r"نرفض|cannot do|मना|انکار|നിരസി")
 
 
 def _plain(text: str) -> str:
@@ -98,8 +99,23 @@ def times_asked(conversation, code: str) -> int:
     return sum(v.get("saved") is False and v.get("order_code") == code for _, v in _asks(entries(conversation)))
 
 
+def _exchanges(rows: list[dict]) -> list[tuple[str, str]]:
+    """[(what the agent said, what she then said), ...]"""
+    out, agent, hers = [], "", ""
+    for e in rows:
+        words_ = str(e.get("message") or "").strip()
+        if e.get("role") == "agent" and words_:
+            if hers:
+                out, agent, hers = [*out, (agent, hers)], "", ""
+            agent += " " + words_
+        elif e.get("role") == "user" and words_:
+            hers += " " + words_
+    return [*out, (agent, hers)] if hers else out
+
+
 def agreed(conversation, order: dict, answer: str, amount: int) -> bool:
-    """True if this answer for this request was the last thing read back, in full, and all she has said since is a clear yes."""
+    """True if this answer for this request was the last thing read back, in full, she gave a clear yes to it, and nothing
+    either of them said after that takes it back or brings in another number."""
     rows = entries(conversation)
     asks = _asks(rows)
     if not asks:
@@ -107,17 +123,15 @@ def agreed(conversation, order: dict, answer: str, amount: int) -> bool:
     at, last = asks[-1]
     if (last.get("saved"), last.get("order_code"), last.get("answer"), last.get("quantity")) != (False, order["order_code"], answer, amount):
         return False
-    after = [(e.get("role"), str(e.get("message") or "")) for e in rows[at + 1:]]
-    first_word = next((i for i, (who, words_) in enumerate(after) if who == "user" and words_.strip()), None)
-    if first_word is None:
-        return False
-    read = " ".join(w for who, w in after[:first_word] if who == "agent")
     price = order.get("price_value")
-    must = [float(amount)] + ([float(price)] if price is not None else [])
-    if not clear_yes(" ".join(w for who, w in after if who == "user"), set(must)):
-        return False
+    must = {float(amount)} | ({float(price)} if price is not None else set())
     names = [_plain(n) for n in (order.get("product_names") or {}).values() if n] + [str(order["product_id"]).split("-")[0]]
-    if any(n and n in _plain(read) for n in names) and set(must) <= numbers_said(read):
-        return True
-    # Number words in Hindi, Urdu or Malayalam cannot be read here. The read-back was handed over and something was said.
-    return len(read) > 20 and bool(OTHER_SCRIPT.search(read))
+
+    def in_full(said: str) -> bool:
+        return any(n and n in _plain(said) for n in names) and must <= numbers_said(said) and bool(REFUSAL.search(said)) == (answer == "declined")
+
+    talk = _exchanges(rows[at + 1:])
+    for i, (said, hers) in enumerate(talk):
+        if in_full(said) and clear_yes(hers, must):
+            return all(clear_yes(h, must) and numbers_said(a) <= must for a, h in talk[i + 1:])
+    return False

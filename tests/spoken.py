@@ -16,9 +16,9 @@ def talk(*turns: tuple[str, object]) -> str:
     return json.dumps({"x-elevenlabs-history": True, "entries": rows}, ensure_ascii=False)
 
 
-def read_back(o: dict, amount: int) -> str:
+def read_back(o: dict, amount: int, refuse: bool = False) -> str:
     price = o.get("price_value")
-    return f"للتأكيد: {amount} من {(o.get('product_names') or {}).get('ar') or o['product_id']}" + (f"، السعر {price:g} درهم للواحد" if price is not None else "") + ". صح؟"
+    return ("للتأكيد، نرفض هذا الطلب: " if refuse else "للتأكيد: ") + f"{amount} من {(o.get('product_names') or {}).get('ar') or o['product_id']}" + (f"، السعر {price:g} درهم للواحد" if price is not None else "") + ". صح؟"
 
 
 def fits(body: dict) -> str:
@@ -28,7 +28,7 @@ def fits(body: dict) -> str:
     if not o:
         return talk(("agent", "السلام عليكم"), ("user", "نعم"))
     amount = int(body["quantity"]) if status == "changed" else o["quantity"]
-    return talk(("tool", {"saved": False, "order_code": code, "answer": status, "quantity": amount}), ("agent", read_back(o, amount)), ("user", "إي، صح."))
+    return talk(("tool", {"saved": False, "order_code": code, "answer": status, "quantity": amount}), ("agent", read_back(o, amount, status == "declined")), ("user", "إي، صح."))
 
 
 def agreed_to(first: dict) -> str:

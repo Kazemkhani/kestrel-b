@@ -302,7 +302,7 @@ def test_two_real_servers_never_both_record_a_different_answer(two_servers):
 
     def said(code, status):
         first = {"saved": False, "order_code": code, "answer": status, "quantity": 3}
-        return talk(("tool", first), ("agent", "للتأكيد: ٣ من khalas. صح؟"), ("user", "إي، صح."))
+        return talk(("tool", first), ("agent", ("للتأكيد، نرفض هذا الطلب" if status == "declined" else "للتأكيد") + ": ٣ من khalas. صح؟"), ("user", "إي، صح."))
 
     def say(url, code, status):
         r = httpx.post(url + "/api/agent/tools/set_order_status", headers=HEADERS, timeout=30, json={

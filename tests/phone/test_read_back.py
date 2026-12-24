@@ -119,17 +119,41 @@ def test_english(phone, order):
     assert reply(phone, order, "Yes, that's right.", said=said)["saved"] is True
 
 
-def test_in_hindi_the_words_after_our_read_back_are_trusted(phone, order):
-    hindi = "पक्का करने के लिए: खलास तीन किलो, पैंतीस दिरहम। सही है?"
-    assert send(phone, order, talk(("agent", hindi), ("user", "हाँ जी"))).json()["saved"] is False
-    assert reply(phone, order, "नहीं", said=hindi)["saved"] is False
-    assert reply(phone, order, "हाँ जी", said=hindi)["saved"] is True
+@pytest.mark.parametrize("lang, yes, no", [("hi", "हाँ जी, सही है", "नहीं"), ("ur", "جی ہاں، ٹھیک ہے", "نہیں"), ("ml", "അതെ, ശരി", "വേണ്ട"), ("en", "Yes, correct.", "No.")])
+def test_the_other_languages_are_checked_as_strictly(phone, order, lang, yes, no):
+    first = ask(phone, order)
+    assert reply(phone, order, no, said=first[f"say_this_{lang}"])["saved"] is False
+    assert reply(phone, order, yes, said="पक्का करने के लिए: खलास तीन किलो, पैंतीस दिरहम। सही है?")["saved"] is False  # number words we cannot read
+    assert reply(phone, order, yes, said=first[f"say_this_{lang}"])["saved"] is True
+
+
+def test_a_yes_to_we_refuse_it_cannot_save_a_yes(phone, order):
+    no = ask(phone, order, "declined")
+    for said, status in ((no["say_this_ar"], "accepted"), (RB, "declined")):
+        assert reply(phone, order, "إي صح", said=said, status=status)["saved"] is False
+    assert orders.get(order)["status"] == "waiting"
+
+
+def test_a_yes_to_another_question_does_not_count(phone, order):
+    first = ask(phone, order)
+    for later in (("agent", "متى يكون جاهز؟"), ("agent", "طيب، نخليها ٥؟")):
+        r = send(phone, order, talk(("tool", first), ("agent", RB), ("user", "امممم"), later, ("user", "إي نعم"))).json()
+        assert r["saved"] is False
+    r = send(phone, order, talk(("tool", first), ("agent", RB), ("user", "إي صح"), ("agent", "طيب، نخليها ٥؟"), ("user", "إي"))).json()
+    assert r["saved"] is False and orders.get(order)["status"] == "waiting"
+
+
+def test_reading_it_again_after_an_unclear_answer_works(phone, order):
+    first = ask(phone, order)
+    assert send(phone, order, talk(("tool", first), ("agent", RB), ("user", "شو؟"), ("agent", RB), ("user", "إي صح"))).json()["saved"] is True
 
 
 def test_after_three_tries_it_stops_asking_and_the_request_waits(phone, order):
     one = ask(phone, order)
     r = send(phone, order, talk(*[x for _ in range(3) for x in (("tool", one), ("agent", RB), ("user", "امممم"))])).json()
-    assert r["saved"] is False and "Do not call this tool for this request again" in r["next"] and orders.get(order)["status"] == "waiting"
+    assert r["saved"] is False and r["gave_up"] is True and "Do not call this tool for this request again" in r["next"]
+    late = send(phone, order, talk(*[x for _ in range(3) for x in (("tool", one), ("agent", RB), ("user", "امممم"))], ("tool", r), ("agent", RB), ("user", "إي صح"))).json()
+    assert late["saved"] is False and orders.get(order)["status"] == "waiting"  # it said nothing is saved: that stays true
 
 
 @pytest.mark.parametrize("bad", [None, "", "not json", "[]", "{}", '{"entries": 5}', '{"entries": [1, null, "x"]}', 7, ["x"], {"entries": [{"role": "user"}]},
