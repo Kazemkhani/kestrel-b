@@ -222,6 +222,7 @@ def page_data() -> dict:
     """What the page needs before anything happens. The rehearsal is the sample shop itself, so it cannot drift from it."""
     seller = catalogue.standin_seller()
     words = {lang: shop.strings(lang) for lang in shop.LANGS}
+    voice = json.loads((shop.SHOP / "standin" / "S-00" / "voice.json").read_text(encoding="utf-8"))
     return {
         "prods": [{"name_quote": p["quotes"]["name"], "price_quote": p["quotes"]["price"], "names": p["names"],
                    "said": wall.phrase(seller["transcript_ar"], {f"{k}_quote": v for k, v in p["quotes"].items()}),
@@ -230,7 +231,8 @@ def page_data() -> dict:
         "langs": [[lang, words[lang]["lang_name"]] for lang in shop.LANGS],
         "curs": {lang: words[lang]["currency"] for lang in shop.LANGS},
         "asks": {lang: words[lang]["price_not_stated"] for lang in shop.LANGS},
-        "peaks": json.loads((shop.SHOP / "standin" / "S-00" / "voice.json").read_text(encoding="utf-8"))["loudness"],  # her sample voice note, 24 a second
+        "peaks": voice["loudness"],  # her sample voice note, 24 a second
+        "caps": [[start, voice["said"]["en"][i]] for i, (start, _end, _product) in enumerate(voice["phrases"])],  # what the sample voice says, in English
         "note": ["Rehearsal. Sample seller, machine voice.", "تجربة. بائعة نموذجية، صوت آلي."],
         "livenote": ["Live call. She agreed to this screen.", "مكالمة مباشرة. وافقت على عرضها."],
         "waitnote": ["Connected. Waiting for her call.", "الاتصال جاهز. ننتظر مكالمتها."],  # the key works; no call yet

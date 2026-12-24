@@ -12,8 +12,16 @@
   var token=location.hash.slice(1),live=!!token,link="",call=null,face=null;          // link: "" not asked yet, "ok" the key works, "bad" it does not
   var pres=document.createElement("p");pres.className="pres";pres.setAttribute("role","status");document.body.appendChild(pres);
   function tell(t){if(pres.textContent!==t)pres.textContent=t}                          // one line for the presenter
+  /* The rehearsal only: what the sample voice is saying, in small English under the thread. A real seller's words are never captioned. */
+  function caption(c){
+    if(live||c.ph_!=="talk"||voiceAt==null||c.st)return;
+    var t=audio.paused?performance.now()/1000-voiceAt:audio.currentTime,i=-1;if(t<0)return;
+    D.caps.forEach(function(x,k){if(t>=x[0])i=k});if(i<0)return;
+    var p=c.el.sub.querySelector(".cap");if(!p){c.el.sub.innerHTML='<span class="cap" lang="en" dir="ltr"></span>';p=c.el.sub.firstChild}
+    if(p.textContent!==D.caps[i][1])p.textContent=D.caps[i][1]}
   function level(c){
     var n=performance.now();
+    caption(c);
     if(mic){mic.getByteTimeDomainData(buf);for(var i=0,m=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));return[Math.min(1,m/70),1]}
     if(live&&c.ph_==="talk")return[.3+.3*Math.abs(Math.sin(n/310)*Math.sin(n/1270)),1];       // no sound data in live mode: a calm breath, never a fake voice print
     if(c.ph_==="talk"&&voiceAt!=null){var t=!audio.paused?audio.currentTime:n/1000-voiceAt;

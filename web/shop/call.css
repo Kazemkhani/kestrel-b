@@ -51,6 +51,9 @@
 .cs .sub{position:absolute;display:flex;justify-content:space-between;gap:40px;font-family:var(--f);font-weight:500;color:var(--night-soft)}
 .cs .sub [lang=ar]{font-family:var(--f);text-align:right;line-height:1.5}
 .cs.is-day .sub{color:var(--palm)}
+/* the rehearsal's captions: small and quiet, so she stays the picture */
+.cs .sub .cap{flex:1;text-align:center;font-weight:500;color:var(--night-soft)}
+.cs.wide .sub .cap{flex:1;font-size:36px;margin-bottom:28px}
 .cs .note{position:absolute;font:500 28px/1.3 var(--f);color:var(--night-soft)}
 /* the note runs across the foot of the wall, over the start button: a press goes through it */
 .cs .note{pointer-events:none}

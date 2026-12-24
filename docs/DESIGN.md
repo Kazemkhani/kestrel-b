@@ -72,7 +72,8 @@ One phone call on a wall, at 1920 x 1080; the same files serve a laptop and a ph
 - **Of her words, only three things reach the wall** (`server/wall.py`): each product's name, its unit and its price, in one phrase of at most ten words. What stands between them is shown as "…". The rest of what she said never enters the feed or the screen's file. Anything like a telephone number, in digits or in words, is blanked by the server and again by the page.
 - **Keys, live:** A she answered (also from the resting picture, for a call started by hand), X it did not go through, or it ended, at any time before her yes. Shift+R twice opens the rehearsal in place, with no network.
 - **Sound.** Safari plays her voice only if the sound was started inside the key press or tap, so it is. If a browser still refuses, the corner says "No sound. Press S to hear her." Present in Chrome: Playwright's WebKit was tried on 23 December, Safari itself was not.
-- Her words are never shown as live captions: they reach the server once, when the agent asks for the draft shop. While she talks the wall says "Her words land here once she has finished." Her yes always waits until her words have been played.
+- **Captions, rehearsal only.** While the sample voice speaks, its English stands in one small quiet line at the foot, phrase by phrase, from `web/shop/standin/S-00/voice.json`.
+- A real seller's words are never shown as live captions: they reach the server once, when the agent asks for the draft shop. While she talks the wall says "Her words land here once she has finished." Her yes always waits until her words have been played.
 - The screen never costs her the call: it never waits for her words to be stored, and at most 0.3 seconds for each later event.
 
 ## Pictures

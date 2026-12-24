@@ -83,6 +83,26 @@ def test_the_start_button_can_be_pressed_all_over(base, browser, size):  # noqa:
     page.close()
 
 
+@pytest.mark.parametrize("size", SIZES)
+def test_the_rehearsal_says_in_small_english_what_her_voice_is_saying(base, browser, size):  # noqa: F811
+    width, height = SIZES[size]
+    page = browser.new_page(viewport={"width": width, "height": height})
+    page.goto(f"{base}/stage?quiet=1", wait_until="networkidle")
+    caps = page.evaluate("DATA.caps")
+    assert len(caps) == 12 and caps[3][1] == "the one-kilo box for thirty-five dirhams."
+    page.evaluate("HALL.scene(2)")
+    page.wait_for_function("() => { const c = document.querySelector('.sub .cap'); return c && c.textContent === DATA.caps[2][1] }", timeout=9000)
+    fits = page.evaluate("""() => { const c = document.querySelector('.sub .cap'), own = c.textContent, out = [];
+        for (const [, words] of DATA.caps) { c.textContent = words; const r = document.createRange(); r.selectNodeContents(c); const b = r.getBoundingClientRect();
+            const hit = [...document.querySelectorAll('.note, .clock, .her, .sil, .say')].filter(e => { const o = e.getBoundingClientRect(); return o.width && o.height && b.left < o.right && o.left < b.right && b.top < o.bottom - 1 && o.top < b.bottom - 1 });
+            if (b.left < 0 || b.right > innerWidth || b.bottom > innerHeight || hit.length) out.push([words, hit.map(e => e.className)]) }
+        c.textContent = own; return out }""")
+    assert fits == []
+    page.evaluate("HALL.go('back')")
+    assert page.locator(".sub .cap").count() == 0  # the caption goes when she has finished
+    page.close()
+
+
 @pytest.mark.parametrize("size", ["phone", "small"])
 def test_no_name_in_the_open_shop_breaks_inside_a_word(base, browser, size):  # noqa: F811
     width, height = SIZES[size]
