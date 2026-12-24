@@ -59,6 +59,8 @@
           "@tool:stop_calls"
         ],
         "built_in_tools": {
+          "_end_call": "null takes it off the live agent: leaving it out would keep it, and Silah would hang up without telling her the order is saved (25 December)",
+          "end_call": null,
           "language_detection": {
             "type": "system",
             "name": "language_detection",
@@ -96,7 +98,7 @@
       "background_voice_detection": true
     },
     "turn": {
-      "silence_end_call_timeout": 60
+      "silence_end_call_timeout": 120
     },
     "conversation": {
       "max_duration_seconds": 420

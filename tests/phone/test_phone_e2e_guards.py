@@ -12,9 +12,10 @@
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
 
 import pytest
-from pathlib import Path
 
 from onboard import numbers
 from server import orders
@@ -98,6 +99,16 @@ def test_gulf_teens_are_read_as_prices():
 def test_every_gulf_teen_is_read(value, words):
     """Found on 25 December: a seller who said 18 the way people say it (ثمنطعش) was asked for her price again and again."""
     assert [(w, numbers.price_value(p + w)[0]) for w in words.split() for p in ("", "ب") if numbers.price_value(p + w)[0] != value] == []
+
+
+def test_silah_cannot_hang_up_and_the_update_really_takes_it_away():
+    """An update leaves out nothing: a setting that is not named keeps its old value on the live agent."""
+    sys.path.insert(0, str(ROOT / "m3" / "tools"))
+    import agentctl
+
+    tools = agentctl.agent_body({})["conversation_config"]["agent"]["prompt"]["built_in_tools"]
+    assert "end_call" in tools and tools["end_call"] is None
+    assert "end_call" not in (SPEC / "prompt.md").read_text(encoding="utf-8")
 
 
 def test_the_prompt_holds_each_personas_rule():
