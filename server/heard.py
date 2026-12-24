@@ -20,7 +20,7 @@ from onboard import numbers
 MAX_ASKS = 3  # after this many read-backs without a clear yes, the request stays waiting and a person follows up
 YES = {
     *"نعم اي ايه اييه ايي هيه هيي ايوه ايوا اجل بلي صح صحيح مضبوط تمام اكيد موافق موافقه زين طيب اوكي اوك اوكيه ماشي اقدر نقدر طبعا بالتاكيد حاضر ابشر ابشري يس يب ايو".split(),
-    *"yes yeah yep yup yah correct right ok okay sure exactly confirm confirmed absolutely definitely course alright fine good perfect".split(),
+    *"yes yeah yep yup yah correct right ok okay sure exactly confirm confirmed absolutely".split(),
     *"हाँ हां हा जी ठीक सही बिल्कुल haan han ji theek sahi".split(), *"ہاں جی ٹھیک صحیح بالکل درست".split(), *"അതെ അതേ ശരി ശരിയാണ് ഉവ്വ് ഓക്കെ ഓക്കേ".split(),
 }  # fmt: skip
 NOT_YES = {
@@ -28,6 +28,10 @@ NOT_YES = {
     *"no nope not don't dont can't cant cannot isn't wrong wait stop only just change instead maybe but what why who how hold".split(),
     *"नहीं ना मत गलत रुको सिर्फ बस शायद क्या".split(), *"نہیں مت غلط رکو صرف بس شاید کیا".split(), *"അല്ല വേണ്ട ഇല്ല തെറ്റ് എന്ത്".split(),
 }  # fmt: skip
+# Whole answers that are a yes only as they stand: "of course" is, "good" inside "good bye" or "I'm good, thanks" is not.
+WHOLE = {"of course", "that's fine", "sounds good", "that's good", "perfect", "definitely", "alright", "all good"}
+WEAK = {*"زين طيب تمام اوكي اوك اوكيه ماشي ok okay sure".split()}  # with a goodbye these only end the call: she is asked again
+BYE = {*"السلامه باي بااي bye goodbye".split()}
 # "No" words that take nothing back. Alone they are still not a yes: she is asked again.
 HARMLESS = re.compile(r"(?:ما ?في|ما فيه|ما عندي|مو|مب|مافيه) (?:اي )?مشكل[هة]|\bno (?:problem|worries)\b")
 SPLIT = re.compile(r"[\s،؛؟۔,;:!?.\"«»()\[\]{}/।–-]+")
@@ -67,7 +71,13 @@ def numbers_said(text: str) -> set[float]:
 def clear_yes(said: str, known: set[float] = frozenset()) -> bool:
     """A yes and nothing that takes it back: no "no", "but", "wait" or question, and no number that was not read to her."""
     w = [JOINED.sub("", x) if x not in YES | NOT_YES else x for x in words(HARMLESS.sub(" ", _plain(said)))]
-    return bool(w) and len(w) <= 12 and "؟" not in said and "?" not in said and any(x in YES for x in w) \
+    if "؟" in said or "?" in said:
+        return False
+    if _flat(said) in WHOLE:
+        return True
+    if any(x in BYE for x in w) and not any(x in YES - WEAK for x in w):
+        return False
+    return bool(w) and len(w) <= 12 and any(x in YES for x in w) \
         and not any(x in NOT_YES for x in w) and numbers_said(said) <= known | {1.0 for x in w if x in ("واحد", "one")} & known
 
 

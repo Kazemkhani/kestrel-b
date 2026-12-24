@@ -42,14 +42,14 @@ def reply(phone, code, words, said=RB, **more):
 
 
 @pytest.mark.parametrize("yes", ["إي، صح.", "إي نعم", "هيه.", "نعم، صحيح.", "تمام", "أكيد، موافق", "صح", "زين", "إييي، أقدر عليه.", "إي، ما في مشكلة", "إي مو مشكلة",
-                                 "طبعاً", "بالتأكيد", "أبشر", "حاضر", "Yes, no problem.", "Of course.", "haan ji"])
+                                 "طبعاً", "بالتأكيد", "أبشر", "حاضر", "Yes, no problem.", "Of course.", "That's fine.", "haan ji", "إي صح، مع السلامة"])
 def test_a_clear_yes_after_the_read_back_saves(phone, order, yes):
     assert reply(phone, order, yes)["saved"] is True
     assert orders.get(order)["status"] == "accepted" and orders.get(order)["quantity_accepted"] == 3
 
 
 @pytest.mark.parametrize("words", ["إن شاء الله", "امممم", "لا", "لا لا، لحظة", "إي بس اثنين", "إي، خمسة", "كم السعر؟", "نعم؟", "ما أدري", "إي لا",
-                                   "خلهم يمرون بعد العصر", "Maybe", "yes but only two", "منو معاي", "ما في مشكلة", "ما عليه", "no problem", "آه", "mhm", "إي بس في مشكلة", "", "   ", "٣", "بخمسين"])
+                                   "خلهم يمرون بعد العصر", "Maybe", "yes but only two", "منو معاي", "ما في مشكلة", "ما عليه", "no problem", "آه", "mhm", "إي بس في مشكلة", "I'm good, thanks", "Good bye", "Good evening", "Fine, leave it", "OK, bye", "Of course?", "زين، مع السلامة", "", "   ", "٣", "بخمسين"])
 def test_anything_less_than_a_clear_yes_saves_nothing_and_asks_again(phone, order, words):
     r = reply(phone, order, words)
     assert r["saved"] is False and orders.get(order)["status"] == "waiting"
