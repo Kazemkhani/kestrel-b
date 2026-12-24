@@ -44,7 +44,8 @@ LESS = "الا"  # عشرين الا ربع: 19.75
 # "Twenty, and half a kilo for ten": a fraction with one of these after it is a size, never part of the price before.
 SIZES = {"كيلو", "كيلوغرام", "كيلوجرام", "كجم", "كغ", "لتر", "ليتر", "درزن", "دزينه", "علبه", "كرتون", "صندوق", "كيس"}
 TEEN_SUFFIXES = ("طعش", "تعش", "طاعش", "طاش", "عش")
-SPECIAL_TEENS = {"احدعش": 11, "حداش": 11, "حدعش": 11, "اثنعش": 12, "ثنعش": 12, "اطنعش": 12, "سطعش": 16, "ستعش": 16}
+SPECIAL_TEENS = {"احدعش": 11, "حداش": 11, "حدعش": 11, "حداعش": 11, "اثنعش": 12, "ثنعش": 12, "اطنعش": 12, "اثناعش": 12, "سطعش": 16, "ستعش": 16}
+TEEN_STEMS = {"ثلث": 3, "ثل": 3, "تل": 3, "ثمن": 8, "تمن": 8}  # short stems used only before "طعش": ثلثطعش is 13, though ثلث alone is a third
 PREFIXES = ("وب", "و", "ب", "ف")
 # Formal eleven and twelve (إحدى عشر, اثنا عشر). Read only before عشر or عشرة: alone, احد means "anyone".
 TEEN_UNITS = {"احد": 1, "احدي": 1, "اثنا": 2, "اثني": 2, "اثنتا": 2, "اثنتي": 2}
@@ -114,6 +115,8 @@ def _word_value(word: str) -> tuple[str, float] | None:
         return "fraction", FRACTIONS[word]
     for suffix in TEEN_SUFFIXES:  # Gulf teens written as one word: خمستعش, سبعطعش
         stem = word[: -len(suffix)] if word.endswith(suffix) else None
+        if stem in TEEN_STEMS:
+            return "tens", 10 + TEEN_STEMS[stem]
         if stem:
             for unit_word, unit in UNITS.items():
                 if stem in (unit_word, unit_word.rstrip("ه")):

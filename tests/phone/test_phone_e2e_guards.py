@@ -12,6 +12,8 @@
 from __future__ import annotations
 
 import json
+
+import pytest
 from pathlib import Path
 
 from onboard import numbers
@@ -88,6 +90,14 @@ def test_gulf_teens_are_read_as_prices():
     assert numbers.price_value("ثنعش")[0] == 12
     words = "الخلاص الكيلو بعشرين، لا لا خله بخمسطاش"
     assert numbers.price_in_transcript("بخمسطاش", words) == (15, None)
+
+
+@pytest.mark.parametrize("value, words", [
+    (11, "حدعش احدعش إحدعش حداعش"), (12, "اثنعش ثنعش اطنعش اثناعش"), (13, "ثلثطعش ثلاثطعش ثلطعش تلطعش"), (14, "اربعطعش أربعتعش اربعطاش"),
+    (15, "خمسطعش خمستعش خمسطاش"), (16, "ستطعش سطعش ستعش"), (17, "سبعطعش سبعتعش سبعطاش"), (18, "ثمنطعش ثمانطعش ثمنتعش ثمنطاش"), (19, "تسعطعش تسعتعش تسعطاش")])
+def test_every_gulf_teen_is_read(value, words):
+    """Found on 25 December: a seller who said 18 the way people say it (ثمنطعش) was asked for her price again and again."""
+    assert [(w, numbers.price_value(p + w)[0]) for w in words.split() for p in ("", "ب") if numbers.price_value(p + w)[0] != value] == []
 
 
 def test_the_prompt_holds_each_personas_rule():
