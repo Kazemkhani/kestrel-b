@@ -1,12 +1,12 @@
 html,body.hallp{height:100%;margin:0;background:var(--palm);overflow:hidden}
 .hall{height:100vh;height:100svh}
-/* the presenter's menu: out of the picture; off entirely with ?quiet=1 */
-.reh{position:fixed;left:50%;bottom:0;margin-left:-22px;z-index:50;font:500 15px/1.4 var(--f);color:var(--palm)}
+/* the presenter's menu: in the corner, never over the start button, and out of the picture; off entirely with ?quiet=1 */
+.reh{position:fixed;left:0;bottom:0;z-index:50;font:500 15px/1.4 var(--f);color:var(--palm)}
 .reh summary{list-style:none;width:44px;height:44px;display:grid;place-items:center;color:var(--sand-light);opacity:0;cursor:pointer}
 .reh summary::-webkit-details-marker{display:none}
 .reh summary:hover,.reh summary:focus-visible,.reh[open] summary{opacity:1}
 .reh summary svg{width:20px}
-.reh>div{position:absolute;left:-150px;bottom:48px;width:340px;background:var(--paper);padding:12px 14px;display:flex;flex-wrap:wrap;gap:2px 14px}
+.reh>div{position:absolute;left:12px;bottom:48px;width:340px;background:var(--paper);padding:12px 14px;display:flex;flex-wrap:wrap;gap:2px 14px}
 .reh p{width:100%;margin-top:6px}
 .reh button{background:none;border:0;padding:0;min-height:44px;font:inherit;text-decoration:underline}
 .quiet .reh{display:none}

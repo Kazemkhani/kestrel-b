@@ -69,6 +69,20 @@ def test_six_tags_on_a_phone_do_not_touch(base, browser, size):  # noqa: F811
     page.close()
 
 
+@pytest.mark.parametrize("size", SIZES)
+def test_the_start_button_can_be_pressed_all_over(base, browser, size):  # noqa: F811
+    width, height = SIZES[size]
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.goto(f"{base}/stage", wait_until="networkidle")
+    covered = page.evaluate("""() => { const b = document.querySelector('.cs .start'), r = b.getBoundingClientRect(), out = [];
+        for (let x = 1; x < 20; x++) for (let y = 1; y < 10; y++) { const e = document.elementFromPoint(r.x + r.width * x / 20, r.y + r.height * y / 10);
+            if (!b.contains(e)) out.push([x, y, e && e.className]) } return out }""")
+    assert covered == []
+    page.locator(".cs .start").click(timeout=3000)
+    page.wait_for_function("() => HALL.call.ph_ !== 'idle'", timeout=5000)
+    page.close()
+
+
 @pytest.mark.parametrize("size", ["phone", "small"])
 def test_no_name_in_the_open_shop_breaks_inside_a_word(base, browser, size):  # noqa: F811
     width, height = SIZES[size]

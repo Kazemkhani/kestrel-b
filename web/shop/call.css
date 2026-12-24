@@ -52,6 +52,8 @@
 .cs .sub [lang=ar]{font-family:var(--f);text-align:right;line-height:1.5}
 .cs.is-day .sub{color:var(--palm)}
 .cs .note{position:absolute;font:500 28px/1.3 var(--f);color:var(--night-soft)}
+/* the note runs across the foot of the wall, over the start button: a press goes through it */
+.cs .note{pointer-events:none}
 .cs .note bdi{font-family:var(--f)}
 .cs.is-day .note{color:var(--palm)}
 .cs .net{position:absolute;display:none;font:600 32px/1.3 var(--f);color:var(--sand-light);gap:22px;align-items:center}
