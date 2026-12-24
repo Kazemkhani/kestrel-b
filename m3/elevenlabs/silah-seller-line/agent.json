@@ -142,9 +142,12 @@
   },
   "platform_settings": {
     "auth": {
-      "enable_auth": false,
+      "enable_auth": true,
       "allowlist": [],
       "require_origin_header": false
+    },
+    "privacy": {
+      "retention_days": 30
     },
     "call_limits": {
       "agent_concurrency_limit": 2,
