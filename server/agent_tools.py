@@ -329,10 +329,11 @@ def _item(o: dict, amount: int, lang: str) -> str:
 
 
 def say_order(o: dict, lang: str, index: int) -> str:
-    """One request, in words that suit a man or a woman. The order code is not read out: the buyer has it."""
+    """One request, in words that suit a man or a woman. The order code is not read out: the buyer has it. index 0: her only
+    one, so it has no number ("request one, two boxes" is hard to follow by ear)."""
     if lang == "ar":
-        return f"الطلب {_num(index, 'ar')}: {_item(o, o['quantity'], 'ar')}. نأكد الطلب؟"
-    return f"Request {index}: {_item(o, o['quantity'], 'en')}. Can you do it?"
+        return (f"الطلب {_num(index, 'ar')}: " if index else "") + f"{_item(o, o['quantity'], 'ar')}. نأكد الطلب؟"
+    return (f"Request {index}: " if index else "") + f"{_item(o, o['quantity'], 'en')}. Can you do it?"
 
 
 def get_seller_orders(token: str | None, lang: str | None) -> dict:
@@ -343,7 +344,7 @@ def get_seller_orders(token: str | None, lang: str | None) -> dict:
     waiting = orders.waiting_for(seller, limit=orders.READ_MAX)
     items = [{"order_code": o["order_code"], "quantity": o["quantity"],
               "product": (o.get("product_names") or {}).get(lang) or o["product_id"],
-              "say_this": say_order(o, lang, i)} for i, o in enumerate(waiting, start=1)]
+              "say_this": say_order(o, lang, i if len(waiting) > 1 else 0)} for i, o in enumerate(waiting, start=1)]
     n = len(items)
     if lang == "ar":
         head = ("ما عندك طلبات جديدة اليوم." if not n else "عندك طلب جديد واحد ينتظر جوابك." if n == 1
