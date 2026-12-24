@@ -19,15 +19,17 @@ from onboard import numbers
 
 MAX_ASKS = 3  # after this many read-backs without a clear yes, the request stays waiting and a person follows up
 YES = {
-    *"نعم اي ايه اييه ايي هيه هيي ايوه ايوا اجل بلي صح صحيح مضبوط تمام اكيد موافق موافقه زين طيب اوكي اوك اوكيه ماشي اقدر نقدر".split(),
-    *"yes yeah yep yup yah correct right ok okay sure exactly confirm confirmed absolutely".split(),
-    *"हाँ हां हा जी ठीक सही बिल्कुल".split(), *"ہاں جی ٹھیک صحیح بالکل درست".split(), *"അതെ ശരി ഉവ്വ് ഓക്കെ ഓക്കേ".split(),
+    *"نعم اي ايه اييه ايي هيه هيي ايوه ايوا اجل بلي صح صحيح مضبوط تمام اكيد موافق موافقه زين طيب اوكي اوك اوكيه ماشي اقدر نقدر طبعا بالتاكيد حاضر ابشر ابشري يس يب ايو".split(),
+    *"yes yeah yep yup yah correct right ok okay sure exactly confirm confirmed absolutely definitely course alright fine good perfect".split(),
+    *"हाँ हां हा जी ठीक सही बिल्कुल haan han ji theek sahi".split(), *"ہاں جی ٹھیک صحیح بالکل درست".split(), *"അതെ അതേ ശരി ശരിയാണ് ഉവ്വ് ഓക്കെ ഓക്കേ".split(),
 }  # fmt: skip
 NOT_YES = {
     *"لا لاا كلا مب مو مش ما ماقدر مااقدر غلط خطا لحظه لحظة اصبر اصبري انتظر انتظري بس الا غير غيري بدل عدل عدلي يمكن مدري ليش كم شو شنو ايش منو".split(),
     *"no nope not don't dont can't cant cannot isn't wrong wait stop only just change instead maybe but what why who how hold".split(),
     *"नहीं ना मत गलत रुको सिर्फ बस शायद क्या".split(), *"نہیں مت غلط رکو صرف بس شاید کیا".split(), *"അല്ല വേണ്ട ഇല്ല തെറ്റ് എന്ത്".split(),
 }  # fmt: skip
+# "No" words that take nothing back. Alone they are still not a yes: she is asked again.
+HARMLESS = re.compile(r"(?:ما ?في|ما فيه|ما عندي|مو|مب|مافيه) (?:اي )?مشكل[هة]|\bno (?:problem|worries)\b")
 SPLIT = re.compile(r"[\s،؛؟۔,;:!?.\"«»()\[\]{}/।–-]+")
 JOINED = re.compile(r"^(?:و|ف)(?=\w{2})")
 EN = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -64,7 +66,7 @@ def numbers_said(text: str) -> set[float]:
 
 def clear_yes(said: str, known: set[float] = frozenset()) -> bool:
     """A yes and nothing that takes it back: no "no", "but", "wait" or question, and no number that was not read to her."""
-    w = [JOINED.sub("", x) if x not in YES | NOT_YES else x for x in words(said)]
+    w = [JOINED.sub("", x) if x not in YES | NOT_YES else x for x in words(HARMLESS.sub(" ", _plain(said)))]
     return bool(w) and len(w) <= 12 and "؟" not in said and "?" not in said and any(x in YES for x in w) \
         and not any(x in NOT_YES for x in w) and numbers_said(said) <= known | {1.0 for x in w if x in ("واحد", "one")} & known
 
