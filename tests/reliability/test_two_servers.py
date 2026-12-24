@@ -19,6 +19,7 @@ import httpx
 import pytest
 
 from server import calls, catalogue, cloud, order, orders, private_store, stage
+from tests.spoken import talk
 from tests.phone.conftest import CALL, HEADERS, place_request, publish_call_shop, shop_call, tok
 from tests.reliability.conftest import PRIVATE
 
@@ -299,9 +300,12 @@ def test_two_real_servers_never_both_record_a_different_answer(two_servers):
     world.latency = 0.04
     token = tok("S-91", "orders")
 
+    said = {"accepted": talk(("agent", "للتأكيد: ٣ من khalas. صح؟"), ("user", "إي، صح.")),
+            "declined": talk(("agent", "٣ من khalas. نأكد الطلب؟"), ("user", "لا، ما أقدر."))}
+
     def say(url, code, status):
         r = httpx.post(url + "/api/agent/tools/set_order_status", headers=HEADERS, timeout=30, json={
-            "call_token": token, "speaking_with_seller": True, "she_said_yes": True, "order_code": code, "status": status})
+            "call_token": token, "speaking_with_seller": True, "she_said_yes": True, "order_code": code, "status": status, "conversation": said[status]})
         return status, r
 
     with ThreadPoolExecutor(2) as pool:

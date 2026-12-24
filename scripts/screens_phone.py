@@ -32,6 +32,7 @@ from smoke import free_port, start_server  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from server import call_token, visitor  # noqa: E402
+from tests import spoken  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNNER_TOKEN = "R00" + "x" * 29
@@ -127,6 +128,8 @@ def main() -> int:
                 body = {"call_token": token, "order_code": code, "status": "accepted", "she_said_yes": True, "speaking_with_seller": True,
                         "runner_wanted": True, "pickup_note": "after Asr prayer"}
                 body.update(extra)
+                _, first = post(base, "/api/agent/tools/set_order_status", body, tool, as_json=True)
+                body["conversation"] = spoken.agreed_to(json.loads(first))
                 status, text = post(base, "/api/agent/tools/set_order_status", body, tool, as_json=True)
                 assert status == 200, text
             for code, steps in ((on_way, ["picked_up"]), (handed, ["picked_up", "handed_over"])):

@@ -11,6 +11,8 @@ from fastapi.testclient import TestClient
 from server import agent_tools, call_token, catalogue, order, orders, ratelimit, registry, visitor
 from server.app import app
 
+from tests import spoken
+
 KEY = "k" * 32
 RUNNER_TOKEN = "r" * 32
 SELLER_TOKEN = "s" * 32
@@ -30,6 +32,16 @@ CALL = {
         {"name_quote": "دبس التمر", "unit_quote": "العلبة", "price_quote": "بعشرين درهم", "slug_en": "date-syrup"},
     ],
 }
+
+
+class Phone(TestClient):
+    """The voice service. It sends what was said with every answer, so a test that is about something else gets the
+    call that fits its answer. The tests about the words themselves (test_read_back.py) send their own."""
+
+    def post(self, url, *, json=None, **rest):
+        if str(url).endswith(spoken.SET) and isinstance(json, dict) and "conversation" not in json:
+            json = {**json, "conversation": spoken.fits(json)}
+        return super().post(url, json=json, **rest)
 
 
 class StubModels:
@@ -67,7 +79,7 @@ def phone(tmp_path, monkeypatch):
     ratelimit.reset()
     order.clear_recent()
     orders._last_purge.clear()
-    yield TestClient(app)
+    yield Phone(app)
     registry.clear_cache()
     ratelimit.reset()
 

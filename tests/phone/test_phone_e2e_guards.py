@@ -92,7 +92,7 @@ def test_gulf_teens_are_read_as_prices():
 
 def test_the_prompt_holds_each_personas_rule():
     prompt = (SPEC / "prompt.md").read_text(encoding="utf-8")
-    for rule in ("Am I speaking with the seller herself?",
+    for rule in ("ask once whether this person is the seller",
                  "Only the seller herself may answer for her shop.",
                  "how Silah got her number",
                  "Silah will not call again",

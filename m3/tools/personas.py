@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "m3" / "tools"))
 
 import agentctl  # noqa: E402  (keys, requests, ids; standard library only)
+from tests import spoken  # noqa: E402
 
 SPEC = ROOT / "m3" / "elevenlabs" / "silah-seller-line"
 PERSONAS = json.loads((SPEC / "personas.json").read_text(encoding="utf-8"))
@@ -223,8 +224,8 @@ def mocks(loc: Local, pid: str, state: dict) -> dict[str, list[dict]]:
         for status, extra in (("accepted", {"runner_wanted": True}), ("changed", {"quantity": max(1, req["quantity"] - 1)}),
                               ("declined", {})):
             keep = loc.snapshot()
-            s, b = loc.tool("set_order_status", {"call_token": tok, "order_code": code, "status": status,
-                                                 "she_said_yes": True, "speaking_with_seller": True, **extra})
+            sent = {"call_token": tok, "order_code": code, "status": status, "she_said_yes": True, "speaking_with_seller": True, **extra}
+            s, b = loc.tool("set_order_status", dict(sent, conversation=spoken.fits(sent)))
             loc.restore(keep)
             sets.append(as_mock(s, b, [{"path": "order_code", "eval": {"type": "exact", "expected_value": code}},
                                        {"path": "status", "eval": {"type": "exact", "expected_value": status}}]))
@@ -376,6 +377,8 @@ def replay(pid: str, run: dict) -> dict:
             args = dict(args, call_token=tok)
             if name == "publish_shop" and sha:
                 args["read_back_sha256"] = sha  # the agent held the mocked draft's hash; use the replayed one
+            if name == "set_order_status":  # the simulator cannot answer twice for one request: the words are the bench's job
+                args["conversation"] = spoken.fits(args)
             status, body = loc.tool(name, args)
             if name == "create_draft_shop" and status == 200:
                 sha = body["read_back_sha256"]

@@ -317,20 +317,22 @@ def _num(value, lang: str) -> str:
     return text.translate(AR_DIGITS) if lang == "ar" else text
 
 
-def say_order(o: dict, lang: str, index: int) -> str:
+def _item(o: dict, amount: int, lang: str) -> str:
+    """The item, the amount and the price, as they are read to her."""
     name = (o.get("product_names") or {}).get(lang) or (o.get("product_names") or {}).get("ar") or o["product_id"]
     unit = (o.get("unit_label") or {}).get(lang) or ""
     price = o.get("price_value")
-    code = o["order_code"].split("-", 1)[1]
-    spelled = " ".join(code)
     if lang == "ar":
-        return (f"الطلب {_num(index, 'ar')}: {_num(o['quantity'], 'ar')} من {name}"
-                + (f"، {unit}" if unit else "")
-                + (f"، السعر {_num(price, 'ar')} درهم للواحد" if price is not None else "")
-                + f". رمز الطلب {spelled}. تقدرين عليه؟")
-    return (f"Request {index}: {o['quantity']} of {name}" + (f", {unit}" if unit else "")
-            + (f", {price:g} dirhams each" if price is not None else "")
-            + f". Order code {spelled}. Can you do it?")
+        return (f"{_num(amount, 'ar')} من {name}" + (f"، {unit}" if unit else "")
+                + (f"، السعر {_num(price, 'ar')} درهم للواحد" if price is not None else ""))
+    return f"{amount} of {name}" + (f", {unit}" if unit else "") + (f", {price:g} dirhams each" if price is not None else "")
+
+
+def say_order(o: dict, lang: str, index: int) -> str:
+    """One request, in words that suit a man or a woman. The order code is not read out: the buyer has it."""
+    if lang == "ar":
+        return f"الطلب {_num(index, 'ar')}: {_item(o, o['quantity'], 'ar')}. نأكد الطلب؟"
+    return f"Request {index}: {_item(o, o['quantity'], 'en')}. Can you do it?"
 
 
 def get_seller_orders(token: str | None, lang: str | None) -> dict:
@@ -358,13 +360,41 @@ def _first_answer(record: dict) -> dict:
     """What stands when she gives a second, different answer: the true sentence to tell her, and the facts."""
     n = record.get("quantity_accepted")
     if record["status"] == "declined":
-        ar, en = "هذا الطلب مسجل عندنا أنك اعتذرتي عنه.", "This request is already recorded as one you cannot do."
+        ar, en = "هذا الطلب مسجل عندنا أنه غير مقبول.", "This request is already recorded as one you cannot do."
     else:
-        ar = f"هذا الطلب مسجل عندنا أنك وافقتي على {_num(n, 'ar')}."
+        ar = f"هذا الطلب مسجل عندنا بالموافقة على {_num(n, 'ar')}."
         en = f"This request is already recorded: you said yes to {n}."
     return {"recorded_status": record["status"], "recorded_quantity": n,
             "say_this_ar": ar + " جوابك الجديد ما تسجل.", "say_this_en": en + " Your new answer was not recorded.",
             "next": "Say say_this_ar (or say_this_en) to her as it is. Never say her new answer was recorded."}
+
+
+def _not_heard(seller: str, code: str, status: str, quantity: int | None, conversation) -> dict | None:
+    """What to say to her instead of saving, when the conversation does not hold the read-back and her clear answer
+    (server/heard.py). None: go on. A request that is not hers, not waiting, or an amount that cannot be is refused later."""
+    from server import heard, orders
+
+    o = orders.get(code) if orders.ORDER_CODE.match(code) else None
+    if not o or o["seller_code"] != seller or not orders.is_waiting(o):
+        return None
+    amount = o["quantity"] if status == "accepted" else quantity
+    if status == "changed" and not (amount and 1 <= amount < o["quantity"]):
+        return None
+    if heard.refused(conversation) if status == "declined" else heard.agreed(conversation, o, amount):
+        return None
+    asks = len(heard.asked_before(heard.entries(conversation), code))
+    if asks >= heard.MAX_ASKS:
+        return {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code, "quantity": amount,
+                "say_this_ar": "ما سمعت الجواب زين. ما سجلت شي، والطلب باقي ينتظر. فريق صلة يتواصل بخصوصه.",
+                "say_this_en": "I could not hear the answer well. Nothing is saved and the request is still waiting. The Silah team will follow up.",
+                "next": "Say say_this_ar (or say_this_en) as it is, then go on to the next request or say goodbye. Do not call this tool for this request again."}
+    item_ar, item_en = (_item(o, amount, lang) for lang in ("ar", "en"))
+    ar, en = (("للتأكيد، ما نقبل هذا الطلب: " + item_ar, "To confirm, you cannot do this request: " + item_en) if status == "declined"
+              else ("للتأكيد: " + item_ar, "To confirm: " + item_en))
+    return {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code, "quantity": amount,
+            "say_this_ar": ar + ". صح؟", "say_this_en": en + ". Is that right?",
+            "next": "NOTHING IS SAVED YET. Say say_this_ar (or say_this_en) to her word for word, then stop and wait for her answer. "
+                    "Only after her clear yes, call set_order_status again with the same answer. If she changes anything, call it with her new answer."}
 
 
 def set_order_status(body: dict) -> dict:
@@ -383,6 +413,9 @@ def set_order_status(body: dict) -> dict:
         quantity = int(quantity)
     if not isinstance(quantity, int) or isinstance(quantity, bool):
         quantity = None
+    unheard = _not_heard(seller, str(body.get("order_code") or ""), status, quantity, body.get("conversation"))
+    if unheard:
+        return unheard
     note = body.get("pickup_note")
     runner_wanted = body.get("runner_wanted") is True
     runner = registry.runner_for_seller(seller) if runner_wanted else None
@@ -406,7 +439,7 @@ def set_order_status(body: dict) -> dict:
         say_ar, say_en = "تمام، سجلنا موافقتك، وواحد من شباب صلة يمر ياخذ الطلب.", "Noted. A Silah Runner will come to collect it."
     else:
         say_ar, say_en = "تمام، سجلنا موافقتك ونبلغ المشتري.", "Noted. We will tell the buyer."
-    return {"tool": "set_order_status", "ok": True, "order_code": record["order_code"], "status": record["status"],
+    return {"tool": "set_order_status", "ok": True, "saved": True, "order_code": record["order_code"], "status": record["status"],
             "quantity_accepted": record["quantity_accepted"], "runner_assigned": record.get("runner") is not None,
             "say_this_ar": say_ar, "say_this_en": say_en,
             "next": "Say say_this_ar (or say_this_en) to her now, in her language. Then read the next request, or thank "

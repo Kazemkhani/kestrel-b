@@ -39,6 +39,7 @@ from smoke import free_port, start_server  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "m3" / "tools"))
+from tests import spoken  # noqa: E402
 RUNS = ROOT / "var" / "silah-persona-runs"
 RUNNER_TOKEN = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32))
 BUYER = {"name": "Test Buyer", "phone": "+15550000009"}  # fictional
@@ -165,14 +166,17 @@ def main() -> int:
                         f"{base}/api/agent/tools/get_seller_orders?lang=ar&call_token={orders_tok}", headers=tool)) as r:
                     listing = json.loads(r.read())
                 said = listing["orders"][0]["say_this"] if listing.get("orders") else ""
-                step("orders call reads the request", listing.get("count") == 1 and " ".join(code.split("-")[1]) in said
+                step("orders call reads the request", listing.get("count") == 1 and "٣٥" in said
                      and "Test Buyer" not in json.dumps(listing) and "555" not in json.dumps(listing), said)
                 # 5. Her spoken answer (the agent's own arguments from the 'only 2' persona) sets the status.
                 answer, source = agent_args("p2a_only_two", "set_order_status")
                 answer = answer or {"status": "changed", "quantity": 2, "she_said_yes": True, "speaking_with_seller": True,
                                     "runner_wanted": True, "pickup_note": "بعد العصر"}
+                sent = dict(answer, order_code=code, call_token=orders_tok)
+                _, first = post(base, "/api/agent/tools/set_order_status", sent, tool, True)
+                step("nothing is saved before a read-back", json.loads(first).get("saved") is False, json.loads(first).get("say_this_ar", ""))
                 status, text = post(base, "/api/agent/tools/set_order_status",
-                                    dict(answer, order_code=code, call_token=orders_tok), tool, True)
+                                    dict(sent, conversation=spoken.agreed_to(json.loads(first))), tool, True)
                 res = json.loads(text)
                 step("her answer sets the status", status == 200 and res.get("status") == answer["status"],
                      f"from {source}: {answer['status']} {answer.get('quantity', '')}, runner={res.get('runner_assigned')}")
