@@ -194,6 +194,27 @@ def test_her_shop_builds_itself_while_she_speaks_and_ends_at_her_shop(base, brow
     ctx.close()
 
 
+@pytest.mark.parametrize("size", [(360, 640), (390, 844), (768, 1024), (1440, 900)])
+def test_her_words_on_the_home_page_have_a_small_english_caption(base, browser, size):
+    """The English page only: the Arabic page already shows the words she says."""
+    page = browser.new_page(viewport={"width": size[0], "height": size[1]}, locale="en-GB")
+    page.goto(base + "/?lang=en", wait_until="networkidle")
+    page.locator("[data-hear]").click()
+    page.wait_for_function("() => { const c = document.querySelector('[data-live] .cap'); return c && c.textContent === DATA.caps[3][1] }", timeout=15_000)
+    hidden = page.evaluate("""() => { const c = document.querySelector('[data-live] .cap'), own = c.textContent, out = [];
+        for (const [, words] of DATA.caps) { c.textContent = words; const r = document.createRange(); r.selectNodeContents(c);
+            for (const b of r.getClientRects()) for (const e of document.querySelectorAll('[data-live] .tag, [data-live] .note, [data-live] .clock, [data-live] .sil, [data-live] .phrase, .h-x')) {
+                const o = e.getBoundingClientRect(); if (o.width && b.left < o.right && o.left < b.right && b.top < o.bottom - 1 && o.top < b.bottom - 1) out.push([words, e.className]) } }
+        c.textContent = own; return out }""")
+    assert hidden == []
+    page.evaluate("document.querySelector('[data-voice]').currentTime = 23")
+    page.locator("[data-live].is-back").wait_for(timeout=10_000)
+    assert page.locator("[data-live] .cap").count() == 0  # it goes when she has finished
+    page.goto(base + "/?lang=ar", wait_until="networkidle")
+    assert page.evaluate("DATA.caps") == []
+    page.close()
+
+
 def test_a_voice_note_that_cannot_load_gives_the_button_back(base, browser):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="en-GB")
     page = ctx.new_page()

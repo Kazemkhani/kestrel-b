@@ -195,6 +195,8 @@ def play_data(seller: dict, lang: str) -> str:
         "note": REHEARSAL_NOTE,
         "peaks": v["loudness"],
         "segs": [[a, b, v["said"]["ar"][i], product] for i, (a, b, product) in enumerate(v["phrases"])],
+        # the English page says in small English what she is saying; the Arabic page needs no caption
+        "caps": [[a, v["said"]["en"][i]] for i, (a, _b, _product) in enumerate(v["phrases"])] if lang == "en" else [],
         "prods": [
             {
                 "id": p["product_id"],

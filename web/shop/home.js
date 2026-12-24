@@ -6,8 +6,12 @@
   document.addEventListener("click",function(e){var d=$(".lang[open]");if(d&&!d.contains(e.target))d.removeAttribute("open")});
   function level(c){if(c.ph_==="talk"||c.ph_==="heard"){return[audio.paused?0.05:D.peaks[Math.floor(audio.currentTime*24)]||0,1]}return[.06,1]}
   var LINES=D.segs.reduce(function(a,s){var l=a[a.length-1];if(l&&l.id===s[3]&&s[3])l.parts.push(s);else a.push({id:s[3],parts:[s]});return a},[]);
+  /* what she is saying, in one small quiet line under the picture: the same caption as the hall screen's */
+  function caption(t){var w="";D.caps.forEach(function(x){if(t>=x[0])w=x[1]});if(!w||call.ph_!=="heard")return;
+    var p=call.el.sub.querySelector(".cap");if(!p){call.el.sub.innerHTML='<span class="cap" lang="en" dir="ltr"></span>';p=call.el.sub.firstChild}
+    if(p.textContent!==w)p.textContent=w}
   function words(t){
-    var L=null,i;LINES.forEach(function(x){if(t>=x.parts[0][0]-.05)L=x});
+    caption(t);var L=null,i;LINES.forEach(function(x){if(t>=x.parts[0][0]-.05)L=x});
     if(!L)return;if(call.cur!==L){call.cur=L;var p=D.prods.filter(function(p,i){return D.prods[i].id===L.id})[0],html="";
       L.spans=[];L.parts.forEach(function(s){var w=s[2].split(" "),pq=p&&p.price_quote?p.price_quote.split(" "):[],k=pq.length?s[2].replace(/[،.]/g,"").indexOf(p.price_quote):-1,off=0,open=false;
         w.forEach(function(v,j){var inq=k>=0&&off>=k,st=s[0]+(s[1]-s[0])*(j/w.length);off+=v.length+1;if(inq&&!open){html+='<span class="pr">';open=true}html+="<span>"+v+"</span> ";L.spans.push(st)});

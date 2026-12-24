@@ -21,6 +21,10 @@ html[lang=ar] .h-w h1{font-size:2.375rem;line-height:1.25;letter-spacing:0}
 .h-w .h-note{font-size:.9375rem;color:var(--night-soft);margin-top:-4px}
 .h-live,.h-live.cs{position:absolute;height:auto;inset:0;z-index:2}
 .h-live .sub{display:none!important}
+/* the caption while she speaks: above the pause button, clear of the tags and the thread */
+.h-live .sub:has(.cap){display:flex!important}
+.h-live.tall .sub:has(.cap){left:20px;right:104px;bottom:120px}.h-live.tall .sub .cap{text-align:start}
+.h-live.wide .sub:has(.cap){bottom:66px}
 .h-x{position:absolute;z-index:3;left:14px;bottom:62px;width:48px;height:48px;border:0;border-radius:50%;background:var(--sand-light);color:var(--palm);display:grid;place-items:center}
 .h-x svg{width:22px;height:22px}
 .h-live.tall .clock{left:74px;bottom:74px}
