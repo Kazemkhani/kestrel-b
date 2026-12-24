@@ -215,7 +215,11 @@
   /* A long name shrinks first; then both names may take two lines, cut with an ellipsis (.long). The price keeps its own place on the tag. */
   C.fitName=function(n){var t=n.parentNode,en=t.querySelector("[data-en]"),w=t.querySelector(".q");n.style.fontSize=w.style.fontSize="";t.classList.remove("long");
       if(w.clientWidth)for(var z=parseFloat(getComputedStyle(w).fontSize),least=this.wide?26:10.5,r=document.createRange();r.selectNodeContents(w),z>least&&r.getBoundingClientRect().width>w.getBoundingClientRect().width-.5;){z-=.5;w.style.fontSize=z+"px"}   // her words for the price are shown whole
-      if(!this.wide)return;
+      if(!this.wide){if(!this.root.classList.contains("is-open"))return;                      // a phone's open shop: smaller until every word is whole
+        var f=parseFloat(getComputedStyle(n).fontSize),r=document.createRange(),big=function(){r.selectNodeContents(n);
+          return r.getBoundingClientRect().width>n.getBoundingClientRect().width+.1||n.scrollHeight>n.clientHeight+3};
+        n.style.overflowWrap="normal";while(f>13&&big()){f-=.5;n.style.fontSize=f+"px"}
+        if(big())n.style.overflowWrap="";return}                                               // one word wider than the tag even then: it may break
       var s=parseFloat(getComputedStyle(n).fontSize),m=Math.max(26,s*.6),over=function(){return n.scrollWidth>n.clientWidth+1||n.scrollHeight>n.clientHeight+3};
       while(s>m&&over()){s-=1;n.style.fontSize=s+"px"}
       if(over()||en.offsetHeight>46){t.classList.add("long");n.style.fontSize=""}};

@@ -69,6 +69,30 @@ def test_six_tags_on_a_phone_do_not_touch(base, browser, size):  # noqa: F811
     page.close()
 
 
+@pytest.mark.parametrize("size", ["phone", "small"])
+def test_no_name_in_the_open_shop_breaks_inside_a_word(base, browser, size):  # noqa: F811
+    width, height = SIZES[size]
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.goto(f"{base}/stage?quiet=1&state=open", wait_until="networkidle")
+    page.evaluate("document.fonts.ready")
+    langs = page.evaluate("[...document.querySelectorAll('.lgs button')].map(b => b.dataset.l)")
+    assert len(langs) == 7
+    for lang in langs:
+        page.evaluate("l => document.querySelector(`.lgs button[data-l=${l}]`).click()", lang)
+        page.wait_for_timeout(250)  # the language's own face may still be on its way
+        page.evaluate("document.fonts.ready")
+        names = page.evaluate("""() => [...document.querySelectorAll('.tag [data-nm]')].map(n => {
+            const t = n.firstChild, broken = [...t.textContent.matchAll(/\\S+/g)].filter(m => { const r = document.createRange();
+                r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size > 1 });
+            return {name: t.textContent, broken: broken.map(m => m[0]), cut: (() => { const r = document.createRange(), box = n.getBoundingClientRect(), tag = n.parentNode.getBoundingClientRect(); r.selectNodeContents(n);
+                        return n.scrollHeight > n.clientHeight + 3 || r.getBoundingClientRect().width > box.width + .2 || box.top < tag.top || box.bottom > tag.bottom })(),
+                    size: parseFloat(getComputedStyle(n).fontSize)} })""")
+        assert len(names) == 4
+        for n in names:
+            assert (lang == "zh" or n["broken"] == []) and not n["cut"] and n["size"] >= 13, (lang, n)
+    page.close()
+
+
 # ---------- the live screen, fed by a scripted server ----------
 
 UAE = timezone(timedelta(hours=4))

@@ -215,6 +215,9 @@
 /* a phone's tag has one height: a name that does not fit it ends in an ellipsis */
 .cs.tall .tag .nm,.cs.tall .tag .en,.cs.tall .tag .q{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cs.tall.is-open .tag .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+/* the open shop: the name stands beside its price, whole; Russian's long word for dirhams goes under the figure and leaves the name its room */
+.cs.tall.is-open .tag .nm{grid-row:1/4;align-self:center;line-height:1.25;text-overflow:clip}
+.cs.tall.is-open .tag .amt:has(small:lang(ru)){flex-direction:column;align-items:flex-end;gap:0;line-height:1}
 .cs.tall .tag .hole{position:absolute;right:12px;top:50%;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--palm)}
 .cs.tall.is-day .tag .hole{background:var(--sand-light)}
 .cs.tall .tag .nm{font-size:20px;grid-column:1;text-align:start;width:fit-content}
