@@ -24,7 +24,7 @@ Written 16 December 2026 as the build plan; shortened on 23 December 2026 to wha
 ## P4. Telling the buyer
 
 - The buyer's order page (`/o/<code>`) shows her answer. No message is sent to the buyer.
-- She never receives the buyer's number, so after her yes a Runner, or the Silah team, contacts the buyer about delivery (`python -m server.orders contact` lists the orders waiting for that).
+- She never receives the buyer's number, so after her yes a Runner, or the Silah team, contacts the buyer about delivery (`python -m server.orders contact` lists the orders waiting for that). After her no, the team tells the buyer too: the same list holds declined orders. `python -m server.orders contacted <code>` takes one off the list.
 
 ## P5. Silah Runners (a proposal)
 

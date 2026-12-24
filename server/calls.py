@@ -10,7 +10,8 @@ never more than MAX_CALLS_A_DAY calls a day, and never twice within MIN_GAP_MINU
   python -m server.calls place --seller S-01 --yes   # places ONE call (costs money: needs Amir's yes)
   python -m server.calls stop --seller S-01          # she asked us to stop: no call to her is due or possible again
 
-The agent cannot record "stop" itself: a team member reads the call and runs `stop`.
+The agent records "stop" itself with its stop_calls tool (server/agent_tools.py) during the call; a team member can
+also run `stop`, for example after reading a call where the tool failed.
 
 GET /api/agent/calls/due (with the agent key) answers the same list for a scheduler. Placing a call is only
 ever this command with --yes and SILAH_CALLS_LIVE=1: the outbound request goes to ElevenLabs
@@ -38,10 +39,12 @@ NEW_REQUEST_WINDOW = timedelta(hours=1)
 API = "https://api.elevenlabs.io/v1/convai/twilio/outbound-call"
 
 
-def stop(seller: str, now: datetime | None = None) -> None:
-    """She asked not to be called again: no call is due and none can be placed, whatever the registry says."""
+def stop(seller: str, now: datetime | None = None, by: str = "team") -> None:
+    """She asked not to be called again: no call is due and none can be placed, whatever the registry says.
+    `by`: "team" (the command below) or "call" (the agent's stop_calls tool, during the call she asked on)."""
     at = (now or datetime.now(UAE)).astimezone(UAE).replace(microsecond=0).isoformat()
-    _change(seller, lambda log: {**log, "stopped_at": log.get("stopped_at") or at})
+    _change(seller, lambda log: {**log, "stopped_at": log.get("stopped_at") or at,
+                                 "stopped_by": log.get("stopped_by") or by})
 
 
 def _name(seller: str) -> str:

@@ -56,6 +56,12 @@ RUNNER_CODE = re.compile(r"^R-\d\d\Z", re.ASCII)
 ANSWERS = ("accepted", "changed", "declined")
 TOWNS = ("liwa", "madinat_zayed", "ghayathi", "ruwais", "mirfa", "sila", "abu_dhabi", "elsewhere")
 PHONE = re.compile(r"^\+?[0-9]{8,15}\Z")
+# How many digits a number has, country code included, for the countries most buyers call from. A number from one of
+# them with more or fewer digits cannot ring, so it is refused (12345678 would otherwise be stored as +12345678).
+COUNTRY_DIGITS = {
+    "1": (11,), "7": (11,), "20": (12,), "44": (11, 12), "63": (12,), "86": (13,), "91": (12,), "92": (12,),
+    "94": (11,), "880": (13,), "966": (11, 12), "965": (11,), "968": (11,), "973": (11,), "974": (11,),
+}
 
 
 # Inside one process a check and the write that follows it must not interleave. One lock per seller, so slow
@@ -92,7 +98,8 @@ def _plain_digits(text: str) -> str:
 def clean_phone(raw: str | None) -> str | None:
     """A phone number as the buyer typed it, in any digits, to +<digits>. A UAE mobile number becomes +9715 and eight
     digits however it was typed (05..., 5..., 971 05...); one with a digit missing or too many is refused, because
-    this number is the only way to reach the buyer."""
+    this number is the only way to reach the buyer. Any other country's number must be typed with + or 00, and for
+    the countries in COUNTRY_DIGITS it must have their number of digits."""
     text = re.sub(r"[\s\-().]", "", _plain_digits(raw or ""))
     if text.startswith("00"):
         text = "+" + text[2:]
@@ -104,9 +111,15 @@ def clean_phone(raw: str | None) -> str | None:
         local = re.fullmatch(r"(5[0-9]*)", text)
     if local:
         return "+971" + local.group(1) if len(local.group(1)) == 9 else None
-    if re.fullmatch(r"0[234679][0-9]{7}", text):  # a UAE landline
-        return "+971" + text[1:]
-    return None if digits.startswith("0") else "+" + digits
+    landline = re.fullmatch(r"(?:0|971)([234679][0-9]{7})", digits)
+    if landline:  # a UAE landline, typed with 0 or with 971
+        return "+971" + landline.group(1)
+    if digits.startswith("971") or not text.startswith("+") or digits.startswith("0"):
+        return None  # a UAE number of the wrong shape, or bare digits with no country: it cannot be dialled
+    for code in sorted(COUNTRY_DIGITS, key=len, reverse=True):
+        if digits.startswith(code):
+            return "+" + digits if len(digits) in COUNTRY_DIGITS[code] else None
+    return "+" + digits
 
 
 def clean_name(raw: str | None) -> str | None:
@@ -396,6 +409,8 @@ def _answer(*, seller_code: str, code: str, status: str, quantity: int | None = 
             raise OrderError("status")
         if record["status"] != "waiting":
             return _again(record)
+        if not is_waiting(record):  # the buyer's page already says she will not be asked again
+            raise OrderError("expired", record)
         if status == "changed":
             if not isinstance(quantity, int) or isinstance(quantity, bool) or not 1 <= quantity < record["quantity"]:
                 raise OrderError("quantity")
@@ -467,7 +482,10 @@ def for_runner(runner: str) -> list[dict]:
 
 
 def stage(record: dict) -> str:
-    """The buyer-facing stage: waiting, accepted, changed, declined, picked_up or handed_over."""
+    """The buyer-facing stage: waiting, expired (waiting past WAITING_DAYS: she is never read it again), accepted,
+    changed, declined, picked_up or handed_over."""
+    if record["status"] == "waiting" and not is_waiting(record):
+        return "expired"
     if record.get("handed_over_at"):
         return "handed_over"
     if record.get("picked_up_at"):
@@ -538,21 +556,70 @@ def purge_if_due() -> None:
     thread.join(PURGE_WAIT_SECONDS)
 
 
+def _needs_contact(o: dict) -> bool:
+    """The Silah team must reach this buyer: she said no (the agent tells her "we will tell the buyer"), or she said
+    yes with no runner to carry it (she never sees the buyer's number). Until a team member marks it done."""
+    if o.get("contacted_at"):
+        return False
+    return o["status"] == "declined" or (o["status"] in ("accepted", "changed") and not o.get("runner"))
+
+
 def to_contact() -> list[str]:
-    """Order codes she said yes to with no runner: she never sees the buyer's number, so the Silah team must reach
-    the buyer, as the buyer's page promises. Codes only."""
-    return [o["order_code"] for o in all_orders()
-            if o["status"] in ("accepted", "changed") and not o.get("runner")]
+    """Order codes whose buyer the Silah team has still to reach (_needs_contact), oldest first. Codes only."""
+    return [o["order_code"] for o in all_orders() if _needs_contact(o)]
 
 
-if __name__ == "__main__":  # python -m server.orders purge | contact   (prints a count or codes, never a value)
+def what_to_say(o: dict) -> str:
+    """One line for the team member who calls the buyer: what the seller answered. Never a name or a number."""
+    if o["status"] == "declined":
+        return "declined: the seller cannot make this order"
+    if o["status"] == "changed":
+        return f"changed: the seller can make {o['quantity_accepted']} of {o['quantity']}; agree delivery"
+    return f"accepted: the seller will make all {o['quantity']}; agree delivery"
+
+
+def mark_contacted(code: str) -> dict:
+    """A team member reached this buyer: the order leaves the contact list. Only an order on that list."""
+    if not ORDER_CODE.match(code or ""):
+        raise OrderError("not_found")
+
+    def done(record: dict | None) -> dict:
+        if record is None:
+            raise OrderError("not_found")
+        if not _needs_contact(record):
+            raise OrderError("not_to_contact")
+        record["contacted_at"] = now_iso()
+        _step(record, "buyer_contacted", "team")
+        return record
+
+    with _seller_lock(code):
+        return private_store.update(_order_name(code), done)
+
+
+if __name__ == "__main__":  # python -m server.orders purge | contact [--details] | contacted <code>
     import sys
 
-    if sys.argv[1:] == ["purge"]:
+    args = sys.argv[1:]
+    if args == ["purge"]:
         print(f"PURGE OK deleted={purge()}")
-    elif sys.argv[1:] == ["contact"]:
-        codes = to_contact()
-        print("\n".join(codes + [f"CONTACT OK {len(codes)}"]))
+    elif args in (["contact"], ["contact", "--details"]):
+        # --details adds the buyer's name and number, for the team member who will call:
+        # printed to this terminal only, never stored or logged
+        shown = [o for o in all_orders() if _needs_contact(o)]
+        for o in shown:
+            line = f"{o['order_code']}  {what_to_say(o)}"
+            if args[1:]:
+                b = buyer(o["order_code"])
+                line += f"  {b['name']}  {b['phone']}" if b else "  (the buyer's details are already deleted)"
+            print(line)
+        print(f"CONTACT OK {len(shown)}")
+    elif len(args) == 2 and args[0] == "contacted":
+        try:
+            mark_contacted(args[1])
+            print(f"CONTACTED OK {args[1]}")
+        except OrderError as exc:
+            print(f"CONTACTED FAIL: {exc.reason}")
+            sys.exit(1)
     else:
-        print("usage: python -m server.orders purge | contact")
+        print("usage: python -m server.orders purge | contact [--details] | contacted <order code>")
         sys.exit(2)

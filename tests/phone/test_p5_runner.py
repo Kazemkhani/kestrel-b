@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from server import orders
 
 from tests.phone.conftest import HEADERS, RUNNER_TOKEN, SELLER_TOKEN, place_request, publish_call_shop, tok
@@ -104,3 +106,20 @@ def test_the_runner_page_speaks_seven_languages(phone):
     for lang in ("ar", "en", "hi", "ur", "ml", "ru", "zh"):
         page = phone.get(f"/r/{RUNNER_TOKEN}?lang={lang}")
         assert page.status_code == 200 and f'lang="{lang}"' in page.text
+
+
+def test_a_no_is_on_the_teams_list_too_and_leaves_it_once_the_buyer_is_reached(phone):
+    """Found in an end-to-end test on 24 December: the agent tells her "we will tell the buyer politely", but only her
+    yes reached the team's list, so nobody told the buyer of a no."""
+    publish_call_shop(phone)
+    code, _ = place_request(phone)
+    r = phone.post("/api/agent/tools/set_order_status", headers=HEADERS, json={
+        "call_token": tok("S-91", "orders"), "order_code": code, "status": "declined", "speaking_with_seller": True})
+    assert r.status_code == 200
+    assert orders.to_contact() == [code]
+    assert orders.what_to_say(orders.get(code)).startswith("declined")
+    orders.mark_contacted(code)
+    assert orders.to_contact() == []
+    assert orders.get(code)["history"][-1]["step"] == "buyer_contacted"
+    with pytest.raises(orders.OrderError):
+        orders.mark_contacted(code)  # once only

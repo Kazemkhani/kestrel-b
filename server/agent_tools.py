@@ -8,6 +8,7 @@ The ElevenLabs agent (m3/elevenlabs/silah-seller-line/) calls these as webhooks 
   GET  /api/agent/tools/get_seller_orders   her waiting requests, with the sentence to say for each
   POST /api/agent/tools/set_order_status    her answer for one request: accepted, changed or declined
   GET  /api/agent/tools/get_seller_morning_line   her morning line (m3/AGENT.md section 4)
+  POST /api/agent/tools/stop_calls          she asked not to be called again: no call is due or placed after it
 
 Every tool needs the header X-Silah-Agent-Key equal to SILAH_AGENT_TOOL_KEY (a workspace secret in
 ElevenLabs, never in the repository). With no key set the tools are off (503), so nothing answers by
@@ -393,6 +394,11 @@ def set_order_status(body: dict) -> dict:
         if exc.reason == "already_answered":
             raise ToolError(409, "already_answered: her first answer stands and this one was not recorded",
                             **_first_answer(exc.record)) from None
+        if exc.reason == "expired":
+            raise ToolError(409, "expired: this request is too old and no longer waits for her answer",
+                            say_this_ar="هذا الطلب قديم وما عاد ينتظر جوابك. ما تسجل شي.",
+                            say_this_en="This request is too old and no longer waits for your answer. Nothing was recorded.",
+                            next="Say say_this_ar (or say_this_en) to her as it is, then go on.") from None
         raise ToolError(404 if exc.reason == "not_found" else 400, exc.reason) from None
     if status == "declined":
         say_ar, say_en = "تمام، نبلغ المشتري بلطف.", "All right, we will tell the buyer politely."
@@ -405,6 +411,21 @@ def set_order_status(body: dict) -> dict:
             "say_this_ar": say_ar, "say_this_en": say_en,
             "next": "Say say_this_ar (or say_this_en) to her now, in her language. Then read the next request, or thank "
                     "her and say goodbye; never end the call before she hears it."}
+
+
+# ---------- "Do not call me again": kept by the server, not only promised by the agent ----------
+
+def stop_calls(body: dict) -> dict:
+    """The person on this call asked Silah not to call again (the seller, or whoever answers a wrong number). Any call's
+    token works, and her shop need not be open: stopping is always allowed. No call is due or placed after this."""
+    from server import calls
+
+    seller = _caller(body.get("call_token"), ("shop", "orders", "morning"), registered=False)
+    calls.stop(seller, by="call")
+    return {"tool": "stop_calls", "ok": True, "stopped": True,
+            "say_this_ar": "تمام، صلة ما بتتصل على هذا الرقم مرة ثانية.",
+            "say_this_en": "All right. Silah will not call this number again.",
+            "next": "Say say_this_ar (or say_this_en) as it is, say goodbye, then end_call."}
 
 
 # ---------- m3/AGENT.md section 4: the morning line, read only ----------

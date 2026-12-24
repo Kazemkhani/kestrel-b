@@ -217,3 +217,56 @@ def test_a_shop_token_or_no_token_cannot_answer_for_her(phone):
     assert phone.post(SET, headers=HEADERS, json=dict(body, seller_code="S-91")).status_code == 403
     assert phone.get(GET + "en", headers=HEADERS).status_code == 403
     assert orders.get(a)["status"] == "waiting"
+
+
+def _lapsed(phone, monkeypatch):
+    """A request left unanswered past WAITING_DAYS: the clock moves on four days."""
+    publish_call_shop(phone)
+    code, r = place_request(phone)
+    assert r.status_code == 303, r.text
+    later = orders.clock() + timedelta(days=orders.WAITING_DAYS + 1)
+    monkeypatch.setattr(orders, "clock", lambda: later)
+    return code
+
+
+def test_a_lapsed_request_tells_the_buyer_the_truth(phone, monkeypatch):
+    """Found in an end-to-end test on 24 December: after three days she is never read the request again, but the
+    buyer's page went on saying "Silah calls her" for ever."""
+    code = _lapsed(phone, monkeypatch)
+    page = phone.get(f"/o/{code}?lang=en")
+    assert page.status_code == 200
+    assert 'data-stage="expired"' in page.text and "has not answered" in page.text
+    assert "Silah calls her and reads her your order" not in page.text
+    assert "data-live" not in page.text  # a final page: it no longer asks again every 30 seconds
+    sent = re.search(r'data-test="step-sent".*?</li>', page.text, re.S).group(0)
+    assert re.search(r"\d\d/\d\d \d\d:\d\d", sent), sent  # an old step shows its day
+    assert 'data-test="step-call"' not in page.text  # no empty step that looks still to come
+
+
+def test_a_lapsed_request_cannot_be_answered(phone, monkeypatch):
+    code = _lapsed(phone, monkeypatch)
+    assert phone.get(GET + "ar&call_token=" + tok("S-91", "orders"), headers=HEADERS).json()["count"] == 0
+    r = phone.post(SET, headers=HEADERS, json={"call_token": tok("S-91", "orders"), "order_code": code,
+                                                "status": "accepted", "she_said_yes": True, "speaking_with_seller": True})
+    assert r.status_code == 409 and r.json()["error"].startswith("expired") and r.json()["say_this_ar"]
+    assert orders.get(code)["status"] == "waiting"
+
+
+@pytest.mark.parametrize("purpose", ["orders", "shop", "morning"])
+def test_stop_calls_is_kept_by_the_server(phone, purpose):
+    """Found in an end-to-end test on 24 December: the agent said "Silah will not call again" while she stayed due
+    up to three calls a day, until a team member ran a command."""
+    publish_call_shop(phone)
+    place_request(phone)
+    assert [d["seller_code"] for d in calls.due()] == ["S-91"]
+    r = phone.post("/api/agent/tools/stop_calls", headers=HEADERS, json={"call_token": tok("S-91", purpose)})
+    assert r.status_code == 200 and r.json()["stopped"] is True and r.json()["say_this_ar"]
+    assert calls.due() == []
+    assert calls.place("S-91", yes=False)[0] is False and "asked not to be called" in calls.place("S-91", yes=False)[1]
+    assert private_store.get("calls/S-91.json")["stopped_by"] == "call"
+
+
+def test_stop_calls_needs_the_key_and_a_genuine_token(phone):
+    assert phone.post("/api/agent/tools/stop_calls", json={"call_token": tok("S-91", "orders")}).status_code == 401
+    r = phone.post("/api/agent/tools/stop_calls", headers=HEADERS, json={"call_token": "S-91.orders.9999999999." + "0" * 64})
+    assert r.status_code == 403

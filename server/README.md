@@ -10,7 +10,7 @@ Routes:
 - `/seller/<token>`: the seller's private page (token from the private registry): her Silah messages, newest first, and three answers each (reached me, I replied, sold), written as `confirm` events.
 - `/api/live`: counts only (docs/CONTRACT.md section 5), cached 10 seconds.
 - `/team`: mark a teammate's phone with the presenter code, so its events are never counted.
-- `/api/agent/tools/*`: the phone agent's five tools (`server/agent_tools.py`), behind a key and a signed token for each call. `POST /api/orders`, `/o/<order code>`, `/r/<token>`: a basic-phone seller's orders, the buyer's order page and the Runner's page.
+- `/api/agent/tools/*`: the phone agent's six tools (`server/agent_tools.py`), behind a key and a signed token for each call. `POST /api/orders`, `/o/<order code>`, `/r/<token>`: a basic-phone seller's orders, the buyer's order page and the Runner's page.
 - `/stage`: the hall screen (`server/stage.py`), a labelled rehearsal, or with a key after the `#` one seller's live call after `python -m server.stage open ... --she-agreed`. `/api/stage` is its feed and answers 404 to anything without that key.
 - `/ready`: 503 while the private records cannot be read, for an uptime check. `HEAD` is answered on every public page and never counted.
 - `/twin`; `/ship-quote` (404 unless `SILAH_SHIP_QUOTE=1`); `/`, `/sellers`, `/version.json`, `/healthz`; static files from `dist/site/` when it exists, else `web/`.

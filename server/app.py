@@ -35,6 +35,7 @@ from starlette.routing import Route
 import shipping
 from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, stage, team, twin, visitor
 from server.delivery import Delivery
+from server.headers import SecurityHeaders
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST_SITE = ROOT / "dist" / "site"
@@ -116,6 +117,7 @@ class BodyLimit:
 app = FastAPI(title="Silah", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 app.add_middleware(BodyLimit)
 app.add_middleware(Delivery)  # gzip for text, a day's cache for fonts and pictures (server/delivery.py)
+app.add_middleware(SecurityHeaders)  # nosniff, no framing, referrer, HSTS over https (server/headers.py)
 
 
 @app.get("/healthz")
@@ -783,6 +785,12 @@ async def tool_set_order_status(request: Request) -> JSONResponse:
 @app.get("/api/agent/tools/get_seller_morning_line")
 def tool_get_seller_morning_line(request: Request, call_token: str | None = None, lang: str | None = None) -> JSONResponse:
     return _tool("get_seller_morning_line", request, lambda: agent_tools.get_seller_morning_line(call_token, lang))
+
+
+@app.post("/api/agent/tools/stop_calls")
+async def tool_stop_calls(request: Request) -> JSONResponse:
+    body = await _json(request)
+    return await run_in_threadpool(_tool, "stop_calls", request, lambda: agent_tools.stop_calls(body))
 
 
 @app.get("/api/agent/calls/due")

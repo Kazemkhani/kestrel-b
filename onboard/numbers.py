@@ -46,6 +46,12 @@ SIZES = {"كيلو", "كيلوغرام", "كيلوجرام", "كجم", "كغ", "
 TEEN_SUFFIXES = ("طعش", "تعش", "طاعش", "طاش", "عش")
 SPECIAL_TEENS = {"احدعش": 11, "حداش": 11, "حدعش": 11, "اثنعش": 12, "ثنعش": 12, "اطنعش": 12, "سطعش": 16, "ستعش": 16}
 PREFIXES = ("وب", "و", "ب", "ف")
+# Formal eleven and twelve (إحدى عشر, اثنا عشر). Read only before عشر or عشرة: alone, احد means "anyone".
+TEEN_UNITS = {"احد": 1, "احدي": 1, "اثنا": 2, "اثني": 2, "اثنتا": 2, "اثنتي": 2}
+# A half or a quarter of a hundred or a thousand: نص مية is 50, ربع مية is 25.
+SCALES = {**{word: 100 for word in HUNDRED_WORDS}, "الف": 1000}
+# A hundredth of a dirham. A number said in fils is asked again, never read as dirhams.
+FILS = {"فلس", "فلسا"}
 CLITICS = ("و", "ب", "ف", "ل", "وب", "ول", "فب")
 
 
@@ -131,6 +137,16 @@ def _token(word: str) -> tuple[bool, tuple[str, float] | None]:
     return False, None
 
 
+def _teen_unit(word: str, following: str) -> tuple[bool, tuple[str, float]] | None:
+    """(joined by "and", the unit) for the first word of a formal eleven or twelve, only when عشر follows."""
+    if following not in TEN:
+        return None
+    for prefix in ("",) + PREFIXES:
+        if word.startswith(prefix) and word[len(prefix):] in TEEN_UNITS:
+            return prefix.startswith("و"), ("unit", TEEN_UNITS[word[len(prefix):]])
+    return None
+
+
 def _spans(words: list[str]) -> list[tuple[int, int, float]]:
     """Every number in a list of normalised words as (first word, word after the last, value).
 
@@ -146,7 +162,11 @@ def _spans(words: list[str]) -> list[tuple[int, int, float]]:
             found.append((start, end, current))
         start, current, last_kind = -1, None, ""
 
+    skip = False
     for i, word in enumerate(words):
+        if skip:  # the hundred of "نص مية", already read
+            skip = False
+            continue
         if _DIGITS.fullmatch(word):
             close(i)
             found.append((i, i + 1, float(word)))
@@ -156,7 +176,7 @@ def _spans(words: list[str]) -> list[tuple[int, int, float]]:
             current -= FRACTIONS[following]
             close(i + 2)
             continue
-        joined, hit = _token(word)
+        joined, hit = _teen_unit(word, following) or _token(word)
         if hit is None:
             close(i)
             continue
@@ -165,6 +185,9 @@ def _spans(words: list[str]) -> list[tuple[int, int, float]]:
             if current is not None and joined and following.removeprefix("ال") not in SIZES:
                 current += value
                 close(i + 1)
+            elif current is None and following in SCALES:  # نص مية: half of a hundred, one number
+                start, current, last_kind, added = i, value * SCALES[following], "tens", value * SCALES[following]
+                skip = True
             else:
                 close(i)  # a bare "half" is a size (half a kilo), not a price
             continue
@@ -230,6 +253,8 @@ def price_in_transcript(quote: str | None, transcript: str | None) -> tuple[floa
     quoted = _spans(q)
     if not quoted:
         return None, "no number in the seller's words: ask the seller"
+    if _in_fils(q, quoted):
+        return None, FILS_REASON
     if len({v for _s, _e, v in quoted}) > 1:
         return None, "more than one number in the seller's words: ask the seller"
     if len(quoted) > 1:
@@ -244,13 +269,25 @@ def price_in_transcript(quote: str | None, transcript: str | None) -> tuple[floa
         before = t[i + qs - 1] if i + qs > 0 else ""
         after = t[i + qe] if i + qe < len(t) else ""
         if whole == value and not _is_number_word(before) and not _is_number_word(after):
-            return value, None
+            return (None, FILS_REASON) if after in FILS else (value, None)
     return None, "the quote is only part of a number the seller said: ask the seller"
+
+
+FILS_REASON = "the price is in fils: ask the seller for the price in dirhams"
+
+
+def _in_fils(words: list[str], spans: list[tuple[int, int, float]]) -> bool:
+    """True if a number in these words is followed by "fils"."""
+    return any(end < len(words) and words[end] in FILS for _start, end, _value in spans)
 
 
 def price_value(quote: str | None) -> tuple[float | None, str | None]:
     """(value, None) if the seller's words hold exactly one number, else (None, reason)."""
-    values = _expressions(quote or "")
+    words = normalise(quote or "").split()
+    spans = _spans(words)
+    values = [value for _s, _e, value in spans]
+    if spans and _in_fils(words, spans):
+        return None, FILS_REASON
     if not values:
         return None, "no number in the seller's words: ask the seller"
     if len(set(values)) > 1 or values[0] != values[0]:  # a third: no exact value

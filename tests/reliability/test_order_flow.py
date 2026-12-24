@@ -221,6 +221,19 @@ def test_a_mistyped_uae_number_is_caught_or_corrected(typed):
     assert got is None or re.fullmatch(r"\+9715\d{8}", got), got
 
 
+@pytest.mark.parametrize("typed", ["12345678", "+12345678", "+1 555 000", "+44 12", "+9665012345", "+971 123", "97112"])
+def test_a_number_that_cannot_ring_is_refused(typed):
+    """Found in an end-to-end test on 24 December: "12345678" was stored as +12345678, the buyer's only contact."""
+    assert orders.clean_phone(typed) is None
+
+
+@pytest.mark.parametrize("typed,stored", [("02 123 4567", "+971" + "21234567"), ("+971 2 123 4567", "+971" + "21234567"),
+                                          ("+44 7700 900123", "+447700900123"), ("0092 300 1234567", "+923001234567"),
+                                          ("+33 6 12 34 56 78", "+33612345678")])
+def test_a_number_with_its_country_is_kept(typed, stored):
+    assert orders.clean_phone(typed) == stored
+
+
 @pytest.mark.parametrize("path", ["/o/S91-2345AB%0A", "/s/abc%0A", "/m/S-91%0A/p1.jpg", "/seller/x%0A"])
 def test_a_trailing_newline_is_never_a_500(phone, path):
     from fastapi.testclient import TestClient

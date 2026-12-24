@@ -46,7 +46,7 @@ Three files worth opening: [`onboard/numbers.py`](onboard/numbers.py) (how price
 
 ## 4. Technical notes
 
-- **Stack.** Python 3.12, FastAPI, pages made on the server, no app to install. Google Cloud Run in me-central1, one instance. Voice: an ElevenLabs agent kept as code in [`m3/elevenlabs/silah-seller-line/`](m3/elevenlabs/silah-seller-line/) (prompt, five tools, tests).
+- **Stack.** Python 3.12, FastAPI, pages made on the server, no app to install. Google Cloud Run in me-central1, one instance. Voice: an ElevenLabs agent kept as code in [`m3/elevenlabs/silah-seller-line/`](m3/elevenlabs/silah-seller-line/) (prompt, six tools, tests).
 - **Run it locally.**
   ```
   uv sync
@@ -74,7 +74,7 @@ Three files worth opening: [`onboard/numbers.py`](onboard/numbers.py) (how price
 | Sample shop, its order message and its seven languages, at `/s/000` | **Live** at silah.amirkazemkhani.com |
 | Printed stickers for sellers | **Not in use yet.** Their numbers open a page that says so |
 | Umm Hamad's Dates (sticker 000) | **Sample.** She is invented. Her voice note is a machine voice, and the page says so |
-| The seller-line agent and its five tools | **Built.** On 17 December 16 of 18 simulated calls passed our checks, with tool answers from our server code running on a laptop. The other two, both of one simulated caller, were inconclusive; we changed one instruction and both then passed. The instructions changed again on 23 December; on 24 December all nine simulated callers passed on them, one call each, again with tool answers from a laptop. On the deployed service on 17 December, 1 of 3 test scenarios passed, because it did not have the phone tools yet; the agent has not been run against it again |
+| The seller-line agent and its tools | **Built.** On 17 December 16 of 18 simulated calls passed our checks, with tool answers from our server code running on a laptop. The other two, both of one simulated caller, were inconclusive; we changed one instruction and both then passed. The instructions changed again on 23 December; on 24 December all nine simulated callers passed on them, one call each, again with tool answers from a laptop. On the deployed service on 17 December, 1 of 3 test scenarios passed, because it did not have the phone tools yet; the agent has not been run against it again. A sixth tool, `stop_calls`, which keeps a request not to be called again, was added to this repository on 24 December; it is not yet in the agent in our voice account, and no simulated caller has tried it |
 | Phone tools on the live service | See section 1 |
 | Calls to people | **None yet** |
 | Tests by real users | We hold no written record of any, so we claim none here |

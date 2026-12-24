@@ -141,6 +141,14 @@ def _hhmm(iso: str | None) -> str:
     return iso[11:16] if iso else ""
 
 
+def _when(iso: str | None) -> str:
+    """The time, with the day before it unless it is today in the UAE (24/12 10:00), so an old step is not read as today."""
+    if not iso:
+        return ""
+    today = orders.clock().astimezone(orders.UAE).date().isoformat()
+    return iso[11:16] if iso[:10] == today else f"{iso[8:10]}/{iso[5:7]} {iso[11:16]}"
+
+
 def render_status(record: dict, seller: dict | None, lang: str, called_at: str | None = None) -> str:
     """`called_at`: when Silah last called her about this order (server/calls.py). Without it the call has no time."""
     stage = orders.stage(record)
@@ -151,6 +159,8 @@ def render_status(record: dict, seller: dict | None, lang: str, called_at: str |
     big = ""
     if stage == "waiting":
         head, sub = t(lang, "st_waiting"), t(lang, "st_waiting_sub")
+    elif stage == "expired":
+        head, sub = t(lang, "st_expired"), t(lang, "st_expired_sub")
     elif stage == "declined":
         head, sub = t(lang, "st_declined"), t(lang, "st_declined_sub")
     elif stage == "handed_over":
@@ -165,20 +175,22 @@ def render_status(record: dict, seller: dict | None, lang: str, called_at: str |
 
     answered = status in orders.ANSWERS
     knots = [
-        _knot("done", t(lang, "step_sent"), _hhmm(record["created_at"]), "step-sent"),
-        _knot("done" if answered or called_at else "now", t(lang, "step_call"), _hhmm(called_at), "step-call"),
+        _knot("done", t(lang, "step_sent"), _when(record["created_at"]), "step-sent"),
+        _knot("done" if answered or called_at else "now", t(lang, "step_call"), _when(called_at), "step-call"),
         _knot("done" if answered else ("now" if called_at else "next"), t(lang, "step_answer"),
-              _hhmm(record.get("answered_at")), "step-answer"),
+              _when(record.get("answered_at")), "step-answer"),
     ]
+    if stage == "expired":  # nothing more will happen: no empty steps that look as if they are still to come
+        knots = knots[:1]
     picked, handed = record.get("picked_up_at"), record.get("handed_over_at")
     if yes and (record.get("runner") or picked):
-        knots.append(_knot("done" if picked else "next", t(lang, "step_picked_up"), _hhmm(picked), "step-picked-up"))
-        knots.append(_knot("done" if handed else "next", t(lang, "step_handed_over"), _hhmm(handed), "step-handed-over"))
+        knots.append(_knot("done" if picked else "next", t(lang, "step_picked_up"), _when(picked), "step-picked-up"))
+        knots.append(_knot("done" if handed else "next", t(lang, "step_handed_over"), _when(handed), "step-handed-over"))
 
     names, units = record.get("product_names"), record.get("unit_label")
     line = shop.line_html(shop.pick(names, lang) or record["product_id"], shop.pick(units, lang), record.get("price_value"),
                           taken if fewer else asked, lang, asked=asked if fewer else None)
-    final = stage in ("declined", "handed_over")
+    final = stage in ("declined", "handed_over", "expired")
     back = (f'<p><a class="link" href="/s/{e(record["sticker"])}?lang={e(lang)}">{e(shop.strings(lang)["back"])}</a></p>'
             if record.get("sticker") else "")
     body = (

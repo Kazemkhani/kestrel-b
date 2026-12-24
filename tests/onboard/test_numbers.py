@@ -123,3 +123,43 @@ def test_a_price_absent_from_the_transcript_stays_null():
 def test_a_number_word_next_to_the_quote_rejects_it():
     text = "العلبة بخمسة ستة دراهم"
     assert numbers.price_in_transcript("بخمسة", text)[0] is None
+
+
+@pytest.mark.parametrize(
+    "quote,value",
+    [
+        ("نص مية", 50.0),
+        ("بنص مية درهم", 50.0),
+        ("بربع مية", 25.0),
+        ("نص الف", 500.0),
+        ("بإحدى عشر درهم", 11.0),
+        ("بإثنا عشر درهما", 12.0),
+        ("اثنتا عشرة", 12.0),
+    ],
+)
+def test_half_a_hundred_and_formal_teens_are_read_whole(quote, value):
+    """Found in an end-to-end test on 24 December: these were read as 100, 100, 10 and 10."""
+    assert numbers.price_value(quote) == (value, None)
+    assert numbers.price_in_transcript(quote, f"العلبة {quote} والله يحفظكم") == (value, None)
+
+
+@pytest.mark.parametrize("quote", ["بخمسين فلس", "بخمسة وسبعين فلس", "درهم وخمسين فلسا"])
+def test_a_price_in_fils_is_asked_never_read_as_dirhams(quote):
+    assert numbers.price_value(quote)[0] is None
+    assert numbers.price_in_transcript(quote, f"الحلاوة {quote}")[0] is None
+
+
+def test_fils_after_the_quote_in_the_transcript_is_asked():
+    assert numbers.price_in_transcript("بخمسين", "الحلاوة بخمسين فلس")[0] is None
+
+
+def test_a_third_of_a_hundred_has_no_exact_value():
+    assert numbers.price_value("ثلث مية")[0] is None
+
+
+def test_alone_ahad_is_not_a_number():
+    assert numbers.price_value("ما حد يبيعه ولا احد") == (None, "no number in the seller's words: ask the seller")
+
+
+def test_half_a_kilo_is_still_a_size():
+    assert numbers.price_in_transcript("بعشرين", "نص كيلو بعشرين") == (20.0, None)

@@ -1,0 +1,29 @@
+{
+  "_about": "She (or whoever answered a wrong number) asked Silah not to call again. Route: POST /api/agent/tools/stop_calls. Added 24 Dec 2026: before it, the agent promised \"Silah will not call again\" but nothing recorded it.",
+  "type": "webhook",
+  "name": "stop_calls",
+  "description": "Record that the person on this call does not want Silah to call this number again. Call it as soon as they say so, before saying goodbye. Works on any call.",
+  "response_timeout_secs": 15,
+  "api_schema": {
+    "url": "{BASE_URL}/api/agent/tools/stop_calls",
+    "method": "POST",
+    "request_headers": {
+      "X-Silah-Agent-Key": "{SECRET:silah_agent_tool_key}"
+    },
+    "request_body_schema": {
+      "type": "object",
+      "description": "The stop request",
+      "properties": {
+        "call_token": {
+          "type": "string",
+          "dynamic_variable": "call_token",
+          "_description": "The server-signed token for this call; the server reads the seller from it"
+        }
+      },
+      "required": [
+        "call_token"
+      ]
+    }
+  },
+  "pre_tool_speech": "off"
+}

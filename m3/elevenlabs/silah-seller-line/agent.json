@@ -54,7 +54,8 @@
           "@tool:publish_shop",
           "@tool:get_seller_orders",
           "@tool:set_order_status",
-          "@tool:get_seller_morning_line"
+          "@tool:get_seller_morning_line",
+          "@tool:stop_calls"
         ],
         "built_in_tools": {
           "language_detection": {

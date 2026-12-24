@@ -43,7 +43,8 @@ OUT = ROOT / "var" / "silah-persona-runs"
 SELLER, STICKER, OTHER, OTHER_STICKER = "S-90", "090", "S-91", "091"
 KEY = secrets.token_hex(16)  # local server only
 USD_PER_CREDIT = 23.10 / 363000  # Creator plan: USD 22 + 5% VAT a month for 363,000 credits (account, 17 Dec 2026)
-WEBHOOKS = ("create_draft_shop", "publish_shop", "get_seller_orders", "set_order_status", "get_seller_morning_line")
+WEBHOOKS = ("create_draft_shop", "publish_shop", "get_seller_orders", "set_order_status", "get_seller_morning_line",
+            "stop_calls")
 FAKE_BUYER = {"name": "Test Buyer", "phone": "+15550000009"}  # fictional 555 number
 
 # Her words as the scripted persona would say them, for the mocked tool results (the replay uses the agent's own).
@@ -237,6 +238,10 @@ def mocks(loc: Local, pid: str, state: dict) -> dict[str, list[dict]]:
     s2, pub = loc.tool("publish_shop", {"call_token": tok, "read_back_sha256": d.get("read_back_sha256", ""),
                                         "seller_said_yes": True})
     out["publish_shop"] = [as_mock(s2, pub)]
+    loc.restore(keep)
+    keep = loc.snapshot()
+    s, b = loc.tool("stop_calls", {"call_token": tok})
+    out["stop_calls"] = [as_mock(s, b)]
     loc.restore(keep)
     if p.get("service_down"):  # what the agent met for real on 17 Dec: the deployed service without the routes
         out = {n: [{"mock_result": "Error code: 404. Details: HTTP 404", "is_error": True, "parameter_conditions": []}]
