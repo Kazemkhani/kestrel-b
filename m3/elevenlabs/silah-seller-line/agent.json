@@ -34,7 +34,8 @@
   ],
   "conversation_config": {
     "agent": {
-      "first_message": "السلام عليكم، معك صِلة، مساعد ذكاء اصطناعي، وهذه المكالمة مسجّلة. عندك دقيقتين؟",
+      "disable_first_message_interruptions": true,
+      "first_message": "السلام عليكم، أنا صِلة، مساعد ذكاء اصطناعي، وهذه المكالمة مسجّلة. ممكن دقيقتين؟",
       "language": "ar",
       "dynamic_variables": {
         "dynamic_variable_placeholders": {
@@ -66,14 +67,6 @@
               "system_tool_type": "language_detection"
             },
             "pre_tool_speech": "off"
-          },
-          "end_call": {
-            "type": "system",
-            "name": "end_call",
-            "description": "Hang up only after she has said goodbye, asked to stop, is busy, or after telling her to call 999. Never in the same turn as reading a request or a read-back: wait for her answer first. Always say your goodbye aloud first, in her language; never hang up in silence.",
-            "params": {
-              "system_tool_type": "end_call"
-            }
           }
         },
         "backup_llm_config": {
@@ -94,6 +87,16 @@
       "speed": 0.95,
       "text_normalisation_type": "elevenlabs",
       "agent_output_audio_format": "ulaw_8000"
+    },
+    "asr": {
+      "user_input_audio_format": "ulaw_8000",
+      "keywords": ["خلاص", "شيشي", "دباس", "صلة"]
+    },
+    "vad": {
+      "background_voice_detection": true
+    },
+    "turn": {
+      "silence_end_call_timeout": 60
     },
     "conversation": {
       "max_duration_seconds": 420
