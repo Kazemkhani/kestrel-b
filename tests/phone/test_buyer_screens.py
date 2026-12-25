@@ -233,6 +233,22 @@ def test_her_yes_is_shown_even_if_the_next_request_would_fail(phone, site):
     assert page.evaluate(head) == fresh.evaluate(head)
 
 
+def test_a_slow_old_reply_never_replaces_her_newer_answer(phone, site):
+    """Every reply takes ten seconds, and the first one, still "waiting", arrives last."""
+    publish_call_shop(phone)
+    code, _ = place_request(phone)
+    page = site.new_page()
+    page.goto(f"{site.base}/o/{code}?lang=en")
+    page.evaluate("""() => { const real = fetch; let n = 0; window.fetch = (...a) => { const me = ++n; return real(...a).then((r) => r.text()).then((t) =>
+        new Promise((ok) => setTimeout(() => { window.last = me; ok(new Response(t)); }, me === 1 ? 24000 : 10000))); }; }""")
+    page.wait_for_timeout(4_500)
+    orders.answer(seller_code="S-91", code=code, status="accepted")
+    page.wait_for_selector("main[data-stage=accepted]", timeout=25_000)
+    page.wait_for_function("window.last === 1", timeout=30_000)
+    page.wait_for_timeout(300)
+    assert page.locator("main").get_attribute("data-stage") == "accepted"
+
+
 def test_a_stored_order_empties_the_shops_list(phone, site):
     """After one finished order, "Back to the shop" kept the old list: one tap on + ordered two boxes."""
     publish_call_shop(phone)

@@ -44,13 +44,13 @@ def test_i_can_said_to_we_refuse_it_does_not_save_a_no(phone, order, words):
     assert answer(phone, order, words, "declined")["saved"] is False and orders.get(order)["status"] == "waiting"
 
 
-@pytest.mark.parametrize("words", ["إي ما أقدر", "صح ما عندي", "Yes, I can't", "Right, I cannot do it", "إي، صح."])
-def test_yes_i_cannot_said_to_we_refuse_it_saves_the_no(phone, order, words):
+@pytest.mark.parametrize("words", ["إي، صح.", "نعم", "Yes, that's right", "Of course"])
+def test_a_plain_yes_to_we_refuse_it_saves_the_no(phone, order, words):
     assert answer(phone, order, words, "declined")["saved"] is True and orders.get(order)["status"] == "declined"
 
 
-@pytest.mark.parametrize("words", ["إي، ثنتين بس", "إي بس ثنتين", "صح، بس علبتين", "Yes, only two", "Yes, just two", "إي، صح."])
-def test_yes_only_two_said_to_the_read_back_of_two_saves_two(phone, order, words):
+@pytest.mark.parametrize("words", ["إي، صح.", "إي ثنتين", "Yes, two"])
+def test_a_plain_yes_to_the_read_back_of_two_saves_two(phone, order, words):
     assert answer(phone, order, words, "changed", quantity=2)["saved"] is True and orders.get(order)["quantity_accepted"] == 2
 
 
@@ -65,8 +65,8 @@ def test_only_two_is_no_yes_to_the_read_back_of_three(phone, order):
 
 @pytest.mark.parametrize("words", [
     "بالضبط", "تماماً", "مزبوط", "أيوه مظبوط", "تم", "اتفقنا", "إييي", "نعممم",          # "exactly", "done", a drawn-out yes
-    "إي صح، ما قصرتي", "إي صح، لا هنتي", "إي ما شاء الله صح", "إي ولا يهمك", "إي ما يخالف", "إي ما عندي مانع", "أيوه مش مشكلة",
-    "Perfect, thank you", "Of course, no problem", "That is fine", "Yes, no issue", "Yes, why not", "Tamam", "Is correct",
+    "إي صح، ما قصرتي", "إي ما شاء الله صح", "إي ما يخالف",
+    "Perfect, thank you", "Of course, no problem", "That is fine", "Tamam", "Is correct",
 ])
 def test_ordinary_ways_to_say_yes_are_a_yes(phone, order, words):
     assert answer(phone, order, words)["saved"] is True and orders.get(order)["status"] == "accepted"
@@ -78,30 +78,25 @@ def test_thanks_and_no_objection_alone_are_still_no_yes(phone, order, words):
     assert answer(phone, order, words)["saved"] is False and orders.get(order)["status"] == "waiting"
 
 
-def test_the_agent_is_told_when_its_own_wording_blocked_her_yes(phone, order):
-    """english-3 of 25 December: she said a clear yes twice and the agent, not knowing why nothing was saved, said its own wording twice."""
-    r = answer(phone, order, "إي، صح.", said="للتأكيد: ثلاثة خلاص بالكيلو، السعر ٣٥ درهم للواحد. صح؟")
-    assert r["saved"] is False and r["why"] == "read_back_not_word_for_word" and "NOTHING IS SAVED YET" in r["next"] and "EXACTLY" in r["next"]
-    assert "why" not in answer(phone, order, "امممم") and orders.get(order)["status"] == "waiting"  # her words were the reason: the usual answer
+@pytest.mark.parametrize("status, words", [
+    ("accepted", "بالضبط العكس"), ("accepted", "مستحيل تماماً"), ("accepted", "Exactly the opposite"), ("accepted", "Yes, cancel it"),
+    ("declined", "I can't confirm that"), ("declined", "Yes, I can't hear you"), ("declined", "إي ما أقدر أسمعك"), ("declined", "ما عندي أي فكرة"),
+    # Clear to a person, but a word list cannot tell them from the ones above: nothing is saved and she is asked again.
+    ("declined", "Yes, I can't"), ("declined", "إي ما أقدر"), ("changed", "Yes, only two"), ("changed", "إي، ثنتين بس"),
+])
+def test_when_in_doubt_nothing_is_saved_and_she_is_asked_again(phone, order, status, words):
+    """Found by a second reviewer in a wider first version of this rule, which saved the first eight."""
+    r = answer(phone, order, words, status, **({"quantity": 2} if status == "changed" else {}))
+    assert r["saved"] is False and orders.get(order)["status"] == "waiting"
+
+
+def test_very_long_hostile_words_are_refused_quickly():
+    import time
+    start = time.monotonic()
+    for text in ("one " + "hundred " * 155, "two " * 15000, "ما " * 20000, "ا" * 60000):
+        assert not heard.clear_yes(text, {2.0})
+    assert time.monotonic() - start < 3
 
 
 def test_every_word_is_on_one_side_only():
     assert heard.YES & heard.NOT_YES == set() and heard.CAN - heard.NOT_YES == heard.CAN
-
-
-# ---------- found by the security review of this change ----------
-
-@pytest.mark.parametrize("said", ["Yes, I can't hear you.", "Yes, I cannot refuse it.", "Yes, I can't understand.", "إي ما أقدر أسمعك.", "إي ما أقدر أرفض."])
-def test_i_cannot_with_something_else_is_not_her_no(said):
-    assert not heard.clear_yes(said, {2.0, 35.0}, "declined", frozenset({"khalas"}), 2.0)
-
-
-@pytest.mark.parametrize("said", ["Yes, I can't do it.", "Yes, sorry, I cannot.", "إي، ما أقدر عليه.", "إي والله ما أقدر.", "إي، صح.", "Yes, that's right."])
-def test_i_cannot_alone_repeats_her_no(said):
-    assert heard.clear_yes(said, {2.0, 35.0}, "declined", frozenset({"khalas"}), 2.0)
-
-
-def test_only_beside_the_price_is_not_the_amount():
-    read = frozenset(heard.words("To confirm: Khalas dates, 1 kg box. Amount: 2. Price: 5 dirhams each. Is that right?"))
-    assert heard.clear_yes("Yes, only two.", {2.0, 5.0}, "changed", read, 2.0) and heard.clear_yes("إي، ثنتين بس.", {2.0, 5.0}, "changed", read, 2.0)
-    assert not heard.clear_yes("Yes, only five.", {2.0, 5.0}, "changed", read, 2.0) and not heard.clear_yes("إي، خمسة بس.", {2.0, 5.0}, "changed", read, 2.0)

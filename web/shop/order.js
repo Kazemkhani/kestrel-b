@@ -52,14 +52,14 @@
     try{sessionStorage.removeItem(SENT)}catch(e){}
     // Ask whether her answer has come, every 3 seconds for ten minutes (a call takes one or two) and then every 30. The answer is drawn from
     // the page that was just fetched, never by loading it a second time: in a hall with poor signal that second request could fail, and the
-    // browser's own "no internet" page would stand where her yes belongs. A question with no reply in 8 seconds is dropped and asked again.
-    var asked=0,busy=false,look=function(){if(document.hidden||busy||!("live" in o.dataset))return;busy=true;
-      var c=window.AbortController?new AbortController():null,late=setTimeout(function(){busy=false;if(c)c.abort()},8000);
-      fetch(location.href,c?{cache:"no-store",signal:c.signal}:{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
-        var n=new DOMParser().parseFromString(t,"text/html").querySelector("[data-ost]");if(!n||n.dataset.v===o.dataset.v)return;
+    // browser's own "no internet" page would stand where her yes belongs. With no reply in 8 seconds it asks again beside the first; an older reply
+    // never replaces a newer one.
+    var asked=0,busy=0,sent=0,shown=0,look=function(){if(document.hidden||Date.now()<busy||!("live" in o.dataset))return;busy=Date.now()+8000;var me=++sent;
+      fetch(location.href,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+        var n=new DOMParser().parseFromString(t,"text/html").querySelector("[data-ost]");if(!n||me<shown)return;shown=me;if(n.dataset.v===o.dataset.v)return;
         var moved=n.dataset.stage!==o.dataset.stage;o.parentNode.replaceChild(n,o);o=n;show();
         if(moved){scrollTo(0,0);o.tabIndex=-1;o.style.outline="0";o.focus({preventScroll:true})}})      // a screen reader reads her answer, as after a reload
-        .catch(function(){}).then(function(){clearTimeout(late);busy=false})};
+        .catch(function(){}).then(function(){if(me===sent)busy=0})};
     setInterval(function(){if(++asked<=200||asked%10===0)look()},3000);document.addEventListener("visibilitychange",look);
     if(S)requestAnimationFrame(function tick(ts){if(ts-last>=(S.still?500:40)){var dt=Math.min(.1,(ts-last)/1000);last=ts;
       th.level(o.dataset.stage==="waiting"?(ts/1000%2.6<1.1?.9:.05):.05,-1);if(!document.hidden)th.frame(dt)}requestAnimationFrame(tick)})}

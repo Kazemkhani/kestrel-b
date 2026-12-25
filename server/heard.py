@@ -20,9 +20,8 @@ from onboard import numbers
 MAX_ASKS = 3  # after this many read-backs without a clear yes, the request stays waiting and a person follows up
 YES = {
     *"نعم اي ايه اييه ايي هيه هيي ايوه ايوا بلي صح صحيح مضبوط تمام اكيد موافق موافقه زين طيب اوكي اوك اوكيه ماشي اقدر نقدر طبعا بالتاكيد حاضر ابشر ابشري يس يب ايو".split(),
-    *"بالضبط بالظبط بالزبط مزبوط مظبوط تماما مضبوطه صحيحه موافقين حاضرين اوكاي".split(),  # "exactly", and مضبوط as Egypt and the Levant write it
-    *"yes yeah yep yup yah correct right ok okay sure exactly confirm confirmed absolutely tamam aiwa aywa".split(),
-    *"हाँ हां हा जी ठीक सही बिल्कुल haan han ji theek sahi bilkul".split(), *"ہاں جی ٹھیک صحیح بالکل درست".split(), *"അതെ അതേ ശരി ശരിയാണ് ഉവ്വ് ഓക്കെ ഓക്കേ".split(),
+    *"yes yeah yep yup yah correct right ok okay sure exactly confirm confirmed absolutely".split(),
+    *"हाँ हां हा जी ठीक सही बिल्कुल haan han ji theek sahi".split(), *"ہاں جی ٹھیک صحیح بالکل درست".split(), *"അതെ അതേ ശരി ശരിയാണ് ഉവ്വ് ഓക്കെ ഓക്കേ".split(),
 }  # fmt: skip
 NOT_YES = {
     *"لا لاا كلا مب مو مش ما ماقدر مااقدر غلط خطا لحظه لحظة اصبر اصبري انتظر انتظري بس الا غير غيري بدل عدل عدلي يمكن مدري ليش كم شو شنو ايش منو".split(),
@@ -36,28 +35,22 @@ NOT_YES = {
     *"if unless except however although though provided later check think ask busy minute problem issue back let see half couple dozen double single both fewer less more changed went higher tell".split(),
     *"nahi nahin nai nahee lekin magar agar par mat".split(), *"नही नहि नहीँ लेकिन पर मगर अगर बाद देखती देखता पता".split(),
     *"نہی نہين لیکن مگر اگر پتہ بتاتی بتاتا دیکھتی دیکھتا".split(), *"പക്ഷേ പക്ഷെ പറ്റില്ല പിന്നെ നോക്കട്ടെ നാളെ".split(),
+    # the opposite, and the impossible:
+    *"العكس عكس عكسه مستحيل مستحيله ارفض نرفض رفضت الغي الغيه opposite impossible refuse decline cancel never neither nor".split(),
 }  # fmt: skip
 # Whole answers that are a yes only as they stand: "of course" is, "good" inside "good bye" or "I'm good, thanks" is not.
-WHOLE = {"of course", "that's fine", "sounds good", "that's good", "perfect", "definitely", "alright", "all good", "that is fine", "it's fine", "it is fine",
-         "alright then", "fine by me", "تم", "خلاص تم", "اتفقنا", "صار", "معك حق", "صدقت", "هذا هو", "هي", "قبلت", "اوافق", "اجل"}  # اجل alone is "yes indeed"; in "أجّل الطلب" it is "put the order off"
-THANKS = re.compile(r"\b(?:thank you(?: very much| so much)?|thanks)\b|(?<!\w)(?:شكرا(?: لك| جزيلا)?|مشكور[هة]?)(?!\w)")  # a whole answer may end with thanks
+WHOLE = {"of course", "that's fine", "sounds good", "that's good", "perfect", "definitely", "alright", "all good"}
+# The same for these, once thanks are taken off, and only to confirm a yes. Exact answers, so nothing else can ride on them.
+WHOLE_YES = {"that is fine", "it's fine", "fine by me", "tamam", "aiwa", "aywa", "بالضبط", "بالظبط", "بالزبط", "مزبوط", "مظبوط", "تماما", "تم", "اتفقنا", *WHOLE}
+THANKS = re.compile(r"\b(?:thank you(?: very much| so much)?|thanks)\b|(?<!\w)(?:شكرا(?: لك| جزيلا)?|مشكور[هة]?)(?!\w)")
+# After "we refuse it", "I can" takes her no back.
+CAN = {*"اقدر نقدر موافق موافقه ابشر ابشري حاضر can accept i'll will do".split()}
+ASKING = re.compile(r"(?:(?:is|are) (?:the|it|that|this|there|you)|does|did|which|where|when)\b")  # a question written down with no question mark
+LONG = re.compile(r"([^\W\d])\1{2,}")  # a letter drawn out, as a slow speaker is written down: إييي, نعممم, لااا
 WEAK = {*"زين طيب تمام اوكي اوك اوكيه ماشي ok okay sure".split()}  # with a goodbye these only end the call: she is asked again
 BYE = {*"السلامه باي بااي bye goodbye".split()}
 # "No" words that take nothing back. Alone they are still not a yes: she is asked again.
-# Thanks and blessings hold a "no" word too (ما قصرتي, لا هنتي, ما شاء الله), and so does "no objection" (ما يخالف, ما عندي مانع).
-HARMLESS = re.compile(r"(?<!\w)و?(?:(?:ما ?في|ما فيه|ما عندي|مو|مب|مافيه|ماكو|مش|مفيش|ما ?فيش|بدون|بلا) (?:اي )?مشكل[هة]"
-                      r"|ما ?شاء الله|ما قصرت[يو]?|ما تقصر(?:ين)?|لا هنت[يو]?|(?:الله )?لا يهينك|لا يهمك|ما يخالف|ما (?:عندي|في|فيه) مانع|مافي مانع|لا باس|لو سمحت[يو]?)(?!\w)"
-                      r"|\bno (?:problem|worries|issues?)\b|\bnot a problem\b|\bwhy not\b")
-# What the sentence she heard asked decides two things. After "we refuse it", "I can" takes her no back and "yes, I cannot" only repeats it.
-# After "only 2", an "only" beside the amount repeats it too.
-CAN = {*"اقدر نقدر موافق موافقه موافقين ابشر ابشري حاضر حاضرين can accept i'll will सकती सकता سکتی سکتا".split()}
-CANNOT = re.compile(r"(?<!\w)(?:(?:ما|لا|مو|مب) ?(?:اقدر|نقدر|عندي|استطيع)|ما+قدر|مانقدر|can't|cannot|can not|नहीं कर सकत[ीा]|نہیں کر سکت[یا])(?!\w)")
-# "I cannot" repeats her no only if little else is said with it: "yes, I can't hear you" and "I can't refuse it" are not that no.
-BESIDE = {*"i we it this that one do make the order request them him now sorry then".split(),
-          *"انا احنا والله هذا هذي هذه الطلب طلب عليه عليها اسويه اسويها له لهم الحين اليوم اسف اسفه عذرا السموحه يعني मैं मे ये यह इसे میں یہ اسے".split()}
-ONLY = {*"بس فقط only just सिर्फ बस صرف".split()}
-ASKING = re.compile(r"(?:(?:is|are) (?:the|it|that|this|there|you)|does|did|which|where|when)\b")  # a question written down with no question mark
-LONG = re.compile(r"([^\W\d])\1{2,}")  # a letter drawn out, as a slow speaker is written down: إييي, نعممم, لااا
+HARMLESS = re.compile(r"(?:ما ?في|ما فيه|ما عندي|مو|مب|مافيه) (?:اي )?مشكل[هة]|\bno (?:problem|worries)\b|(?<!\w)(?:ما ?شاء الله|ما قصرت[يو]?|ما يخالف)(?!\w)")
 SPLIT = re.compile(r"[\s،؛؟۔,;:!?.\"«»()\[\]{}/।–-]+")
 JOINED = re.compile(r"^(?:و|ف)(?=\w{2})")
 EN = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -99,29 +92,23 @@ def numbers_said(text: str) -> set[float]:
     return out
 
 
-def clear_yes(said: str, known: set[float] = frozenset(), answer: str = "accepted", read: frozenset = frozenset(), amount: float | None = None) -> bool:
+def clear_yes(said: str, known: set[float] = frozenset(), refusing: bool = False) -> bool:
     """A yes and nothing that takes it back: no "no", "but", "wait" or question, and no number that was not read to her.
-    answer: what the sentence she heard was about (accepted, changed or declined). read: the words of that sentence.
-    amount: how many she was read, so that "only 35" is never taken for the amount when 35 is the price."""
+    refusing: the sentence she heard was a refusal, so "I can" does not confirm it."""
     if "؟" in said or "?" in said:
         return False
-    text, yes, no = HARMLESS.sub(" ", _plain(said)), YES, NOT_YES
-    if answer == "declined":
-        yes, no = YES - CAN, NOT_YES | CAN
-        cannot, text = CANNOT.search(text), CANNOT.sub(" ", text)
-        if cannot and any(x not in yes and x not in BESIDE for x in words(text)):
-            return False
-    elif _flat(THANKS.sub(" ", text)) in WHOLE:
+    text = HARMLESS.sub(" ", _plain(said))
+    if _flat(said) in WHOLE or not refusing and _flat(THANKS.sub(" ", text)) in WHOLE_YES:
         return True
     w = [LONG.sub(r"\1", x) for x in words(text)]
-    w = [JOINED.sub("", x) if x not in yes | no else x for x in w]
-    if answer == "changed" and amount is not None and numbers_said(said) == {amount}:  # "yes, only two": only, with nothing beside it but her yes, the amount and words she was read
-        rest = [x for x in w if x not in ONLY]
-        if all(x in yes or numbers_said(x) or {x, x.removesuffix("s"), x.removesuffix("es")} & read for x in rest):
-            w = rest
-    if any(x in BYE for x in w) and not any(x in yes - WEAK for x in w) or ASKING.match(" ".join(w)):
+    if not w or len(w) > 12:
         return False
-    return bool(w) and len(w) <= 12 and any(x in yes for x in w) and not any(x in no for x in w) and numbers_said(said) <= known
+    w = [JOINED.sub("", x) if x not in YES | NOT_YES else x for x in w]
+    if any(x in BYE for x in w) and not any(x in YES - WEAK for x in w) or ASKING.match(" ".join(w)):
+        return False
+    if any(x in NOT_YES or refusing and x in CAN for x in w):
+        return False
+    return any(x in YES for x in w) and numbers_said(said) <= known
 
 
 def entries(conversation) -> list[dict]:
@@ -170,23 +157,12 @@ def _flat(text: str) -> str:
     return " ".join(w for w in SPLIT.split("".join(str(unicodedata.digit(c)) if unicodedata.digit(c, None) is not None else c for c in _plain(text))) if w)
 
 
-def agreed(conversation, code: str, sentences: list[str], known: set[float], answer: str = "accepted", amount: float | None = None) -> bool:
+def agreed(conversation, code: str, sentences: list[str], known: set[float], refusing: bool = False) -> bool:
     """True if one of these sentences (the server's own read-back of this answer, in each language) was handed over last for
     this order, was the last thing said to her, and she answered it with a clear yes."""
-    return _heard(conversation, code, sentences, known, answer, amount) == (True, True)
-
-
-def reworded(conversation, code: str, sentences: list[str], known: set[float], answer: str = "accepted", amount: float | None = None) -> bool:
-    """True if she gave a clear yes, but to words of the agent that were not the server's sentence: the agent is told so."""
-    return _heard(conversation, code, sentences, known, answer, amount) == (False, True)
-
-
-def _heard(conversation, code: str, sentences: list[str], known: set[float], answer: str, amount: float | None) -> tuple[bool, bool]:
-    """(the server's sentence was the last thing said to her, she answered with a clear yes) for the read-back handed over last."""
     rows = entries(conversation)
     asks = _asks(rows)
     if not asks or asks[-1][1].get("saved") is not False or asks[-1][1].get("order_code") != code or asks[-1][1].get("gave_up"):
-        return False, False
+        return False
     said, hers = last_exchange(rows[asks[-1][0] + 1:])
-    read = frozenset(w for x in sentences for w in words(x))
-    return any(_flat(said).endswith(_flat(x)) for x in sentences), clear_yes(hers, known, answer, read, amount)
+    return clear_yes(hers, known, refusing) and any(_flat(said).endswith(_flat(x)) for x in sentences)
