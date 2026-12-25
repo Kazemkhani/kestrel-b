@@ -109,6 +109,19 @@ def test_an_answered_order_is_never_dropped(laptop):
         orders.drop_waiting("S-91")
 
 
+def test_back_after_an_answered_order_is_a_new_order_never_the_old_yes(laptop):
+    """The rehearsal ends with a yes; on stage the browser's Back is pressed and the same button is tapped (twice, by a nervous hand)."""
+    form, seen = fields(laptop.get(ORDER).text), []
+    for _ in range(3):
+        where = {laptop.post("/api/orders", data=form, follow_redirects=False).headers["location"] for _ in "ab"}
+        code = re.search(r"/o/(S00-\w{6})", where.pop())[1]
+        assert not where and code not in seen and 'data-stage="waiting"' in laptop.get(f"/o/{code}?lang=en").text
+        assert [o["order_code"] for o in orders.waiting_for("S-00")] == [code]
+        orders.answer(seller_code="S-00", code=code, status="accepted")
+        seen.append(code)
+    assert [orders.get(c)["status"] for c in seen] == ["accepted"] * 3
+
+
 def test_our_laptop_can_order_many_times_in_a_day(laptop):
     assert len({tap(laptop) for _ in range(12)}) == 12
 

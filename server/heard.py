@@ -52,6 +52,9 @@ HARMLESS = re.compile(r"(?<!\w)و?(?:(?:ما ?في|ما فيه|ما عندي|م�
 # After "only 2", an "only" beside the amount repeats it too.
 CAN = {*"اقدر نقدر موافق موافقه موافقين ابشر ابشري حاضر حاضرين can accept i'll will सकती सकता سکتی سکتا".split()}
 CANNOT = re.compile(r"(?<!\w)(?:(?:ما|لا|مو|مب) ?(?:اقدر|نقدر|عندي|استطيع)|ما+قدر|مانقدر|can't|cannot|can not|नहीं कर सकत[ीा]|نہیں کر سکت[یا])(?!\w)")
+# "I cannot" repeats her no only if little else is said with it: "yes, I can't hear you" and "I can't refuse it" are not that no.
+BESIDE = {*"i we it this that one do make the order request them him now sorry then".split(),
+          *"انا احنا والله هذا هذي هذه الطلب طلب عليه عليها اسويه اسويها له لهم الحين اليوم اسف اسفه عذرا السموحه يعني मैं मे ये यह इसे میں یہ اسے".split()}
 ONLY = {*"بس فقط only just सिर्फ बस صرف".split()}
 ASKING = re.compile(r"(?:(?:is|are) (?:the|it|that|this|there|you)|does|did|which|where|when)\b")  # a question written down with no question mark
 LONG = re.compile(r"([^\W\d])\1{2,}")  # a letter drawn out, as a slow speaker is written down: إييي, نعممم, لااا
@@ -96,19 +99,23 @@ def numbers_said(text: str) -> set[float]:
     return out
 
 
-def clear_yes(said: str, known: set[float] = frozenset(), answer: str = "accepted", read: frozenset = frozenset()) -> bool:
+def clear_yes(said: str, known: set[float] = frozenset(), answer: str = "accepted", read: frozenset = frozenset(), amount: float | None = None) -> bool:
     """A yes and nothing that takes it back: no "no", "but", "wait" or question, and no number that was not read to her.
-    answer: what the sentence she heard was about (accepted, changed or declined). read: the words of that sentence."""
+    answer: what the sentence she heard was about (accepted, changed or declined). read: the words of that sentence.
+    amount: how many she was read, so that "only 35" is never taken for the amount when 35 is the price."""
     if "؟" in said or "?" in said:
         return False
     text, yes, no = HARMLESS.sub(" ", _plain(said)), YES, NOT_YES
     if answer == "declined":
-        text, yes, no = CANNOT.sub(" ", text), YES - CAN, NOT_YES | CAN
+        yes, no = YES - CAN, NOT_YES | CAN
+        cannot, text = CANNOT.search(text), CANNOT.sub(" ", text)
+        if cannot and any(x not in yes and x not in BESIDE for x in words(text)):
+            return False
     elif _flat(THANKS.sub(" ", text)) in WHOLE:
         return True
     w = [LONG.sub(r"\1", x) for x in words(text)]
     w = [JOINED.sub("", x) if x not in yes | no else x for x in w]
-    if answer == "changed" and numbers_said(said):  # "yes, only two": only, with nothing beside it but her yes, the amount and words she was read
+    if answer == "changed" and amount is not None and numbers_said(said) == {amount}:  # "yes, only two": only, with nothing beside it but her yes, the amount and words she was read
         rest = [x for x in w if x not in ONLY]
         if all(x in yes or numbers_said(x) or {x, x.removesuffix("s"), x.removesuffix("es")} & read for x in rest):
             w = rest
@@ -163,18 +170,18 @@ def _flat(text: str) -> str:
     return " ".join(w for w in SPLIT.split("".join(str(unicodedata.digit(c)) if unicodedata.digit(c, None) is not None else c for c in _plain(text))) if w)
 
 
-def agreed(conversation, code: str, sentences: list[str], known: set[float], answer: str = "accepted") -> bool:
+def agreed(conversation, code: str, sentences: list[str], known: set[float], answer: str = "accepted", amount: float | None = None) -> bool:
     """True if one of these sentences (the server's own read-back of this answer, in each language) was handed over last for
     this order, was the last thing said to her, and she answered it with a clear yes."""
-    return _heard(conversation, code, sentences, known, answer) == (True, True)
+    return _heard(conversation, code, sentences, known, answer, amount) == (True, True)
 
 
-def reworded(conversation, code: str, sentences: list[str], known: set[float], answer: str = "accepted") -> bool:
+def reworded(conversation, code: str, sentences: list[str], known: set[float], answer: str = "accepted", amount: float | None = None) -> bool:
     """True if she gave a clear yes, but to words of the agent that were not the server's sentence: the agent is told so."""
-    return _heard(conversation, code, sentences, known, answer) == (False, True)
+    return _heard(conversation, code, sentences, known, answer, amount) == (False, True)
 
 
-def _heard(conversation, code: str, sentences: list[str], known: set[float], answer: str) -> tuple[bool, bool]:
+def _heard(conversation, code: str, sentences: list[str], known: set[float], answer: str, amount: float | None) -> tuple[bool, bool]:
     """(the server's sentence was the last thing said to her, she answered with a clear yes) for the read-back handed over last."""
     rows = entries(conversation)
     asks = _asks(rows)
@@ -182,4 +189,4 @@ def _heard(conversation, code: str, sentences: list[str], known: set[float], ans
         return False, False
     said, hers = last_exchange(rows[asks[-1][0] + 1:])
     read = frozenset(w for x in sentences for w in words(x))
-    return any(_flat(said).endswith(_flat(x)) for x in sentences), clear_yes(hers, known, answer, read)
+    return any(_flat(said).endswith(_flat(x)) for x in sentences), clear_yes(hers, known, answer, read, amount)

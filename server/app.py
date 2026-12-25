@@ -709,6 +709,9 @@ def _sample_order(request: Request, form: dict, lang: str) -> Response:
     said = {"code": code, "seller_code": seller["seller_code"], "product": product, "quantity": int(amount), "visitor": mine, **demo.BUYER}
     try:
         record = orders.sent_before(**said)  # a double tap is one order
+        while record is not None and record["status"] != "waiting":  # answered on an earlier call: a new order, never the old yes
+            said["code"] = order.code_from(seller["seller_code"], visitor.code_seed(said["code"], mine, seller["seller_code"]))
+            record = orders.sent_before(**said)
         if record is None:
             orders.drop_waiting(seller["seller_code"])
             record, _ = orders.place(sticker="000", fixture=True, trusted=True, **said)

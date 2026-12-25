@@ -87,3 +87,21 @@ def test_the_agent_is_told_when_its_own_wording_blocked_her_yes(phone, order):
 
 def test_every_word_is_on_one_side_only():
     assert heard.YES & heard.NOT_YES == set() and heard.CAN - heard.NOT_YES == heard.CAN
+
+
+# ---------- found by the security review of this change ----------
+
+@pytest.mark.parametrize("said", ["Yes, I can't hear you.", "Yes, I cannot refuse it.", "Yes, I can't understand.", "إي ما أقدر أسمعك.", "إي ما أقدر أرفض."])
+def test_i_cannot_with_something_else_is_not_her_no(said):
+    assert not heard.clear_yes(said, {2.0, 35.0}, "declined", frozenset({"khalas"}), 2.0)
+
+
+@pytest.mark.parametrize("said", ["Yes, I can't do it.", "Yes, sorry, I cannot.", "إي، ما أقدر عليه.", "إي والله ما أقدر.", "إي، صح.", "Yes, that's right."])
+def test_i_cannot_alone_repeats_her_no(said):
+    assert heard.clear_yes(said, {2.0, 35.0}, "declined", frozenset({"khalas"}), 2.0)
+
+
+def test_only_beside_the_price_is_not_the_amount():
+    read = frozenset(heard.words("To confirm: Khalas dates, 1 kg box. Amount: 2. Price: 5 dirhams each. Is that right?"))
+    assert heard.clear_yes("Yes, only two.", {2.0, 5.0}, "changed", read, 2.0) and heard.clear_yes("إي، ثنتين بس.", {2.0, 5.0}, "changed", read, 2.0)
+    assert not heard.clear_yes("Yes, only five.", {2.0, 5.0}, "changed", read, 2.0) and not heard.clear_yes("إي، خمسة بس.", {2.0, 5.0}, "changed", read, 2.0)
