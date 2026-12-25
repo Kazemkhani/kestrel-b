@@ -155,7 +155,7 @@
     });
 
     root.classList.add("live");
-    go(1);
+    go(location.hash === "#call" ? 7 : 1); // from an order: straight to the call about it
     if (chips.length) lang(chips[0].getAttribute("data-blang-chip"));
 
     // Play by itself the first time it is well in view; pause while it is out of view.

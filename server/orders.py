@@ -258,15 +258,17 @@ def create(**said) -> dict:
     return place(**said)[0]
 
 
-def place(*, code: str, seller_code: str, sticker: str, fixture: bool, origin: str | None = None,
+def place(*, code: str, seller_code: str, sticker: str, fixture: bool, origin: str | None = None, trusted: bool = False,
           **said) -> tuple[dict, bool]:
-    """(the order, True if this call made it). Raises OrderError with a reason the form can show."""
+    """(the order, True if this call made it). Raises OrderError with a reason the form can show. trusted: from our own
+    laptop on the sample shop (server/demo.py), which need not have looked at the shop for a while first."""
     from server import events
 
     if not _own_code(code, seller_code):
         raise OrderError("bad_code")
     asked = _Request(seller_code=seller_code, **said)
-    first_seen = viewed_shop(asked.visitor, seller_code)  # read before the lock: it may look back through events
+    # read before the lock: it may look back through events
+    first_seen = clock() - timedelta(days=1) if trusted else viewed_shop(asked.visitor, seller_code)
     if first_seen is None:
         # Remembered from now, so "please wait a moment, then send again" is true even after a restart that forgot
         # her visit. It costs a stranger exactly what opening the shop costs: a request, and the wait.
@@ -386,6 +388,17 @@ def waiting_for(seller_code: str, limit: int | None = None) -> list[dict]:
         picked += sorted(round_, key=lambda r: (r["created_at"], r.get("seq", 0)), reverse=True)
         rank += 1
     return sorted(picked[:limit], key=lambda r: (r["created_at"], r.get("seq", 0)))
+
+
+def drop_waiting(seller_code: str) -> None:
+    """Forget the sample seller's orders that nobody answered, with their invented buyers. Never a real seller's."""
+    if seller_code != "S-00":
+        raise ValueError("only the sample seller's orders may be dropped")
+    with _seller_lock(seller_code):
+        for o in all_orders(seller_code):
+            if o["status"] == "waiting":
+                private_store.delete(_order_name(o["order_code"]))
+                private_store.delete(_buyer_name(o["order_code"]))
 
 
 def answer(*, seller_code: str, code: str, **said) -> dict:

@@ -18,6 +18,10 @@ html[lang=ml] .o-head h1{font-size:1.375rem}
 .go-wa{margin-top:14px}
 .o-small{font-size:.9375rem;margin-top:8px}
 .o-how{font-size:1.0625rem;margin-top:6px}
+/* the other way to reach her: the same size as WhatsApp, drawn as an outline so the page keeps one accent */
+.o-call{margin-top:22px}.o-call h2{font-size:1.1875rem;margin-bottom:10px}
+.btn.line{width:100%;background:transparent;color:var(--palm);box-shadow:inset 0 0 0 2.5px var(--palm);font-family:inherit;cursor:pointer}
+.btn.line svg{width:24px;height:24px;flex:none}
 .o-msg{padding:24px 16px 6px}
 .o-msg h2{font-size:1.1875rem}
 /* the message is written on her parcel tag, the same tag that carries each price in the hall */

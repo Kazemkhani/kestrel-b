@@ -55,7 +55,7 @@ def test_s_000_in_arabic_is_right_to_left(client):
     r = client.get("/s/000?lang=ar")
     assert 'lang="ar"' in r.text
     assert 'dir="rtl"' in r.text
-    assert "اطلب عبر واتساب" in r.text
+    assert ">اطلب<" in r.text and "اطلب عبر واتساب" not in r.text  # her order page offers both ways
     assert "تمور أم حمد، ليوا" in r.text
     assert "متجر نموذجي، صُنع لهاكاثون تطوير." in r.text
     assert BAND not in r.text

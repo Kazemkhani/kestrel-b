@@ -21,7 +21,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
-from server import brand, order
+from server import brand, demo, order
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOP = ROOT / "web" / "shop"
@@ -428,14 +428,44 @@ def render_shop(seller: dict, sticker: str, lang: str, fixture: bool, changed: b
 
 
 def order_button(seller: dict, lang: str) -> str:
-    """"Order on WhatsApp", or "Order" when she chose "call me through Silah" (docs/PHONE-ROUTE.md P2)."""
-    if seller.get("order_via") == "silah_call":
+    """"Order on WhatsApp", or "Order" when she chose "call me through Silah" (docs/PHONE-ROUTE.md P2), and on the sample
+    shop, whose order page offers both ways."""
+    if seller.get("order_via") == "silah_call" or seller.get("seller_code") == demo.SELLER:
         return phone_text(lang, "order_button_call")
     return strings(lang)["order_button"]
 
 
+PHONE_ICON = (
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2'
+    'a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1'
+    ' 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>'
+)
+
+
+def call_html(lang: str, call: str, items: list[tuple[dict, int]], order_code: str | None, sig: str) -> str:
+    """The other way an order reaches her, on the sample shop's order page. "real" (our own laptop, server/demo.py): one tap
+    makes the order that Silah then calls about. "show" (everyone else): the call, seen from both phones. "": neither."""
+    if not call:
+        return ""
+    label = PHONE_ICON + esc(phone_text(lang, "step_call"))
+    if call == "real":
+        product, count = items[0]
+        hidden = {"sticker": "000", "lang": lang, "p": product["product_id"], "quantity": count, "mark": order.mark(product),
+                  "order_code": order_code or "", "order_sig": sig}
+        act = ('<form method="post" action="/api/orders">'
+               + "".join(f'<input type="hidden" name="{k}" value="{escape(str(v))}">' for k, v in hidden.items())
+               + f'<button class="btn line" type="submit" data-test="call-her" data-call="real">{label}</button></form>')
+        under = phone_text(lang, "st_waiting_sub")
+    else:
+        act = (f'<a class="btn line" data-test="call-her" data-call="show" href="/twin?lang={"ar" if lang in ("ar", "ur") else "en"}'
+               f'#call">{label}</a>')
+        under = phone_text(lang, "call_show")
+    return (f'<div class="o-call" data-test="by-call"><h2>{esc(phone_text(lang, "no_whatsapp"))}</h2>{act}'
+            f'<p class="o-small">{esc(under)}</p></div>')
+
+
 def render_demo_order(seller: dict, sticker: str, lang: str, items: list[tuple[dict, int]], message_ar: str,
-                      wa_href: str, order_code: str | None, sig: str = "", **keep: str | None) -> str:
+                      wa_href: str, order_code: str | None, sig: str = "", call: str = "show", **keep: str | None) -> str:
     """The sample shop's order: the list, the button that opens WhatsApp with no number in it (so a judge can send it
     to himself), and the Arabic message. After WhatsApp opens the page turns to night: Silah knows nothing more."""
     s = strings(lang)
@@ -459,6 +489,7 @@ def render_demo_order(seller: dict, sticker: str, lang: str, items: list[tuple[d
             "open_wa": esc(s["open_wa"]),
             "arrow": ARROW,
             "sample_send": esc(s["sample_send"]),
+            "call": call_html(lang, call, items, order_code, sig),
             "her_message": esc(s["her_message"]),
             "message_ar": message,
             "face": face_html(seller),
