@@ -64,9 +64,9 @@ def test_only_two_is_no_yes_to_the_read_back_of_three(phone, order):
 
 
 @pytest.mark.parametrize("words", [
-    "بالضبط", "تماماً", "مزبوط", "أيوه مظبوط", "تم", "اتفقنا", "إييي", "نعممم",          # "exactly", "done", a drawn-out yes
-    "إي صح، ما قصرتي", "إي ما شاء الله صح", "إي ما يخالف",
-    "Perfect, thank you", "Of course, no problem", "That is fine", "Tamam", "Is correct",
+    "بالضبط", "تماماً", "مزبوط", "تم", "اتفقنا", "إييي", "نعممم",          # "exactly", "done", a drawn-out yes
+    "إي صح، ما قصرتي", "إي ما يخالف",
+    "Perfect, thank you", "That is fine", "Tamam", "Is correct",
 ])
 def test_ordinary_ways_to_say_yes_are_a_yes(phone, order, words):
     assert answer(phone, order, words)["saved"] is True and orders.get(order)["status"] == "accepted"
@@ -79,8 +79,10 @@ def test_thanks_and_no_objection_alone_are_still_no_yes(phone, order, words):
 
 
 @pytest.mark.parametrize("status, words", [
-    ("accepted", "بالضبط العكس"), ("accepted", "مستحيل تماماً"), ("accepted", "Exactly the opposite"), ("accepted", "Yes, cancel it"),
+    ("accepted", "بالضبط العكس"), ("accepted", "مستحيل تماماً"), ("accepted", "Exactly the opposite"), ("accepted", "Yes, cancel it"), ("accepted", "نعممم، ألغوا الطلب"), ("accepted", "نعممم، علبتييين"), ("accepted", "Yesss, twooo boxes"),
+    ("accepted", "of no problem course"), ("accepted", "That thanks is fine"),
     ("declined", "I can't confirm that"), ("declined", "Yes, I can't hear you"), ("declined", "إي ما أقدر أسمعك"), ("declined", "ما عندي أي فكرة"),
+    ("declined", "हाँ, कर सकती हूँ"), ("declined", "جی ہاں، کر سکتی ہوں"), ("declined", "إي موافقين"), ("declined", "Yes, we are able to"),
     # Clear to a person, but a word list cannot tell them from the ones above: nothing is saved and she is asked again.
     ("declined", "Yes, I can't"), ("declined", "إي ما أقدر"), ("changed", "Yes, only two"), ("changed", "إي، ثنتين بس"),
 ])

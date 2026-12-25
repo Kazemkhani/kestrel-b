@@ -40,17 +40,18 @@ NOT_YES = {
 }  # fmt: skip
 # Whole answers that are a yes only as they stand: "of course" is, "good" inside "good bye" or "I'm good, thanks" is not.
 WHOLE = {"of course", "that's fine", "sounds good", "that's good", "perfect", "definitely", "alright", "all good"}
-# The same for these, once thanks are taken off, and only to confirm a yes. Exact answers, so nothing else can ride on them.
-WHOLE_YES = {"that is fine", "it's fine", "fine by me", "tamam", "aiwa", "aywa", "بالضبط", "بالظبط", "بالزبط", "مزبوط", "مظبوط", "تماما", "تم", "اتفقنا", *WHOLE}
-THANKS = re.compile(r"\b(?:thank you(?: very much| so much)?|thanks)\b|(?<!\w)(?:شكرا(?: لك| جزيلا)?|مشكور[هة]?)(?!\w)")
-# After "we refuse it", "I can" takes her no back.
+# The same for these, but only to confirm a yes: complete answers, word for word, so nothing else can ride on them.
+WHOLE_YES = {"that is fine", "it's fine", "fine by me", "tamam", "aiwa", "aywa", "بالضبط", "بالظبط", "بالزبط", "مزبوط", "مظبوط", "تماما", "تم", "اتفقنا",
+             "perfect thank you", "yes perfect", "yes perfect thank you", "اي صح ما قصرتي", "اي صح ما قصرت", "نعم صح ما قصرتي", "صح ما قصرتي", "اي ما يخالف"}
+# After "we refuse it", "I can" takes her no back. So there every word must be a plain yes or one of these; anything else is asked again.
+BESIDE = {*"that's that is it's it thank thanks you please of course والله يا شكرا لك هذا هو".split()}
 CAN = {*"اقدر نقدر موافق موافقه ابشر ابشري حاضر can accept i'll will do".split()}
 ASKING = re.compile(r"(?:(?:is|are) (?:the|it|that|this|there|you)|does|did|which|where|when)\b")  # a question written down with no question mark
-LONG = re.compile(r"([^\W\d])\1{2,}")  # a letter drawn out, as a slow speaker is written down: إييي, نعممم, لااا
+LONG = re.compile(r"([^\W\d])\1{2,}")  # a letter drawn out, as a slow speaker is written down: إييي, نعممم. A yes only in an answer of one word, a no anywhere
 WEAK = {*"زين طيب تمام اوكي اوك اوكيه ماشي ok okay sure".split()}  # with a goodbye these only end the call: she is asked again
 BYE = {*"السلامه باي بااي bye goodbye".split()}
 # "No" words that take nothing back. Alone they are still not a yes: she is asked again.
-HARMLESS = re.compile(r"(?:ما ?في|ما فيه|ما عندي|مو|مب|مافيه) (?:اي )?مشكل[هة]|\bno (?:problem|worries)\b|(?<!\w)(?:ما ?شاء الله|ما قصرت[يو]?|ما يخالف)(?!\w)")
+HARMLESS = re.compile(r"(?:ما ?في|ما فيه|ما عندي|مو|مب|مافيه) (?:اي )?مشكل[هة]|\bno (?:problem|worries)\b")
 SPLIT = re.compile(r"[\s،؛؟۔,;:!?.\"«»()\[\]{}/।–-]+")
 JOINED = re.compile(r"^(?:و|ف)(?=\w{2})")
 EN = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -97,16 +98,17 @@ def clear_yes(said: str, known: set[float] = frozenset(), refusing: bool = False
     refusing: the sentence she heard was a refusal, so "I can" does not confirm it."""
     if "؟" in said or "?" in said:
         return False
-    text = HARMLESS.sub(" ", _plain(said))
-    if _flat(said) in WHOLE or not refusing and _flat(THANKS.sub(" ", text)) in WHOLE_YES:
+    if _flat(said) in WHOLE or not refusing and _flat(said) in WHOLE_YES:
         return True
-    w = [LONG.sub(r"\1", x) for x in words(text)]
+    w = words(HARMLESS.sub(" ", _plain(said)))
+    if len(w) == 1 and not refusing:
+        w = [LONG.sub(r"\1", w[0])]
     if not w or len(w) > 12:
         return False
     w = [JOINED.sub("", x) if x not in YES | NOT_YES else x for x in w]
     if any(x in BYE for x in w) and not any(x in YES - WEAK for x in w) or ASKING.match(" ".join(w)):
         return False
-    if any(x in NOT_YES or refusing and x in CAN for x in w):
+    if any(x in NOT_YES or LONG.sub(r"\1", x) in NOT_YES for x in w) or refusing and not all(x in BESIDE or x in YES and x not in CAN for x in w):
         return False
     return any(x in YES for x in w) and numbers_said(said) <= known
 
