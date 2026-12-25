@@ -36,20 +36,31 @@
       else if(x.order_sig.value)put(SENT,JSON.stringify({what:what,code:x.order_code.value,sig:x.order_sig.value,at:Date.now()}))});
     var bad=$("[aria-invalid=true]",f);if(bad)bad.focus()}
 
-  /* her answer: the hall's own thread, and the day colour that opens from her face the first time the page shows her yes */
-  var o=$("[data-ost]");
-  if(o){var th=new window.Silah.Thread($(".ost-th")),row=$(".ost-her"),last=0,key="silah_seen_"+o.dataset.code,was=get(key),yes=o.classList.contains("is-yes");
-    var span=function(){var p=$(".face",row),s=$(".ost-sil",row),r=document.documentElement.dir==="rtl",wide=row.clientWidth;
+  /* her answer: the hall's own thread, and the day colour that opens from her face the first time the page shows her yes.
+     Nothing here waits for thread.js: if it did not arrive, only the thread and the opening are missing. */
+  var o=$("[data-ost]"),S=window.Silah,th=null,last=0,span=function(){};
+  function show(){var row=$(".ost-her"),key="silah_seen_"+o.dataset.code,was=get(key),yes=o.classList.contains("is-yes"),shop=$('a[href^="/s/"]',o);
+    // this order is stored: the shop's list starts empty again, so the next order never holds this one too
+    if(was===null&&shop)try{sessionStorage.removeItem("silah_items_"+shop.pathname.split("/")[2])}catch(e){}
+    if(S){th=new S.Thread($(".ost-th"));span=function(){var p=$(".face",row),s=$(".ost-sil",row),r=document.documentElement.dir==="rtl",wide=row.clientWidth;
       th.set({x:r?wide-(p.offsetWidth+6):p.offsetWidth+6,y:row.clientHeight/2},{x:s.offsetLeft+s.offsetWidth*.5,y:s.offsetTop+s.offsetWidth*.14},10,26);th.frame(0);
       var a=o.getBoundingClientRect(),h=p.getBoundingClientRect();o.style.setProperty("--hx",h.left+h.width/2-a.left+"px");o.style.setProperty("--hy",h.top+h.height/2-a.top+"px")};
-    span();addEventListener("resize",span);
+      span();var opens=o;
+      if(yes&&was!=="yes"&&!S.still){opens.classList.add("before");void opens.offsetWidth;requestAnimationFrame(function(){requestAnimationFrame(function(){opens.classList.add("opening");opens.classList.remove("before")})})}}
+    put(key,yes?"yes":"no")}
+  if(o){show();addEventListener("resize",function(){span()});
     try{sessionStorage.removeItem(SENT)}catch(e){}
-    // Ask every 30 seconds whether her answer has come, and open the page again only then: nothing moves under a reader for no reason
-    if("live" in o.dataset){var look=function(){if(document.hidden)return;
-        fetch(location.href,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){var m=/ data-v="([0-9a-f]+)"/.exec(t);if(m&&m[1]!==o.dataset.v)location.reload()}).catch(function(){})};
-      setInterval(look,30000);document.addEventListener("visibilitychange",look)}
-    if(yes&&was!=="yes"&&!window.Silah.still){o.classList.add("before");void o.offsetWidth;requestAnimationFrame(function(){requestAnimationFrame(function(){o.classList.add("opening");o.classList.remove("before")})})}
-    put(key,yes?"yes":"no");
-    requestAnimationFrame(function tick(ts){if(ts-last>=(window.Silah.still?500:40)){var dt=Math.min(.1,(ts-last)/1000);last=ts;
+    // Ask whether her answer has come, every 3 seconds for ten minutes (a call takes one or two) and then every 30. The answer is drawn from
+    // the page that was just fetched, never by loading it a second time: in a hall with poor signal that second request could fail, and the
+    // browser's own "no internet" page would stand where her yes belongs. With no reply in 8 seconds it asks again beside the first; an older reply
+    // never replaces a newer one.
+    var asked=0,busy=0,sent=0,shown=0,look=function(){if(document.hidden||Date.now()<busy||!("live" in o.dataset))return;busy=Date.now()+8000;var me=++sent;
+      fetch(location.href,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
+        var n=new DOMParser().parseFromString(t,"text/html").querySelector("[data-ost]");if(!n)return;var far=function(x){return{waiting:1,picked_up:3,handed_over:4}[x.dataset.stage]||2},step=far(n)-far(o);if(step<0||step===0&&me<shown)return;shown=Math.max(me,shown);if(n.dataset.v===o.dataset.v)return;
+        var moved=n.dataset.stage!==o.dataset.stage;o.parentNode.replaceChild(n,o);o=n;show();
+        if(moved){scrollTo(0,0);o.tabIndex=-1;o.style.outline="0";o.focus({preventScroll:true})}})      // a screen reader reads her answer, as after a reload
+        .catch(function(){}).then(function(){if(me===sent)busy=0})};
+    setInterval(function(){if(++asked<=200||asked%10===0)look()},3000);document.addEventListener("visibilitychange",look);
+    if(S)requestAnimationFrame(function tick(ts){if(ts-last>=(S.still?500:40)){var dt=Math.min(.1,(ts-last)/1000);last=ts;
       th.level(o.dataset.stage==="waiting"?(ts/1000%2.6<1.1?.9:.05):.05,-1);if(!document.hidden)th.frame(dt)}requestAnimationFrame(tick)})}
 })();

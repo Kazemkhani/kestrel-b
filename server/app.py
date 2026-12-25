@@ -33,7 +33,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.routing import Route
 
 import shipping
-from server import agent_tools, calls, catalogue, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, stage, team, twin, visitor
+from server import agent_tools, calls, catalogue, demo, events, home, live, order, orders, phone_pages, private_store, ratelimit, registry, seller as seller_page, shop, stage, team, twin, visitor
 from server.delivery import Delivery
 from server.headers import SecurityHeaders
 
@@ -257,7 +257,24 @@ def with_visitor_cookie(response: HTMLResponse, request: Request, value: str | N
 
 
 def is_team(request: Request) -> bool:
-    return team.is_team(request.cookies.get(team.COOKIE))
+    return team.is_team(request.cookies.get(team.COOKIE)) or is_demo(request)
+
+
+def is_demo(request: Request) -> bool:
+    """Our own laptop, where the sample shop makes a real call (server/demo.py)."""
+    return demo.ends(request.cookies.get(demo.COOKIE)) is not None
+
+
+@app.get("/demo/{key}")
+def demo_laptop(request: Request, key: str) -> Response:
+    """Makes this browser ours until the key runs out, then opens the sample shop."""
+    end = demo.ends(key)
+    if end is None:
+        return HTMLResponse(shop.render_notice("not_found", bundle_is_fixture()), 404, headers=PRIVATE_HEADERS)
+    response = RedirectResponse("/s/000", 303, headers=PRIVATE_HEADERS)
+    response.set_cookie(demo.COOKIE, key, max_age=max(1, end - int(demo.clock())), httponly=True, samesite="lax",
+                        secure=https(request))
+    return response
 
 
 @app.get("/s/{n}", response_class=HTMLResponse)
@@ -373,8 +390,10 @@ def tap(request: Request, n: str, p: str | None = None, lang: str | None = None,
                          team_device=is_team(request))
     message = order_text(seller, items, bool(i), code)
     keep = {"i": i} if i else {"p": p}
+    # Our laptop: a real call, for one product, because Silah reads her one for each order. Anyone else: the call, shown.
+    call = "show" if not (is_demo(request) and demo.ready()) else "real" if len(items) == 1 else ""
     html = shop.render_demo_order(seller, n, shop.pick_lang(lang), items, message, order.wa_link("", message), code,
-                                  visitor.sign_order(code, mine, seller["seller_code"]), **keep)
+                                  visitor.sign_order(code, mine, seller["seller_code"]), call=call, **keep)
     return with_visitor_cookie(page(html), request, new_cookie)
 
 
@@ -616,6 +635,8 @@ async def create_order(request: Request) -> Response:
 def _create_order(request: Request, form: dict, as_json: bool) -> Response:
     lang = shop.pick_lang(str(form.get("lang") or ""))
     sticker = str(form.get("sticker") or "")
+    if sticker == "000" and is_demo(request) and demo.ready():
+        return _sample_order(request, form, lang)
     if sticker not in STICKERS or sticker == "000":
         return JSONResponse({"ok": False, "error": "not_found"}, 404, headers=PRIVATE_HEADERS)
     try:
@@ -670,6 +691,33 @@ def _create_order(request: Request, form: dict, as_json: bool) -> Response:
             ratelimit.refund_order(seller["seller_code"], vid)
     orders.purge_if_due()
     return _order_made(record, lang, as_json, 201 if stored else 200)
+
+
+def _sample_order(request: Request, form: dict, lang: str) -> Response:
+    """One tap on our own laptop: a real order for the sample seller, from an invented buyer (server/demo.py). It takes the
+    place of any sample order still waiting, so the call reads this one alone. The limits that guard real sellers from
+    strangers are not needed: only our key reaches this."""
+    seller = catalogue.standin_seller()
+    product = next((x for x in seller["products"] if x.get("product_id") == form.get("p")), None)
+    mine, new_cookie = visitor_for(request)
+    amount = str(form.get("quantity") or "")
+    if product is None or mine is None or form.get("mark") != order.mark(product) or not re.fullmatch(r"[1-9]|1[0-9]|20", amount):
+        return RedirectResponse(f"/s/000?lang={lang}", 303, headers=PRIVATE_HEADERS)
+    code = str(form.get("order_code") or "")
+    if not same_order(seller, code, str(form.get("order_sig") or ""), mine):
+        code = order.make_order_code(seller["seller_code"])
+    said = {"code": code, "seller_code": seller["seller_code"], "product": product, "quantity": int(amount), "visitor": mine, **demo.BUYER}
+    try:
+        record = orders.sent_before(**said)  # a double tap is one order
+        while record is not None and record["status"] != "waiting":  # answered on an earlier call: a new order, never the old yes
+            said["code"] = order.code_from(seller["seller_code"], visitor.code_seed(said["code"], mine, seller["seller_code"]))
+            record = orders.sent_before(**said)
+        if record is None:
+            orders.drop_waiting(seller["seller_code"])
+            record, _ = orders.place(sticker="000", fixture=True, trusted=True, **said)
+    except (orders.OrderError, private_store.StoreUnavailable):
+        return HTMLResponse(shop.render_notice("sorry", True), 503, headers=PRIVATE_HEADERS)
+    return with_visitor_cookie(_order_made(record, lang, False, 201), request, new_cookie)
 
 
 def _order_made(record: dict, lang: str, as_json: bool, status: int) -> Response:

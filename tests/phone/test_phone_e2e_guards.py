@@ -12,7 +12,10 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+
+import pytest
 
 from onboard import numbers
 from server import orders
@@ -90,9 +93,27 @@ def test_gulf_teens_are_read_as_prices():
     assert numbers.price_in_transcript("بخمسطاش", words) == (15, None)
 
 
+@pytest.mark.parametrize("value, words", [
+    (11, "حدعش احدعش إحدعش حداعش"), (12, "اثنعش ثنعش اطنعش اثناعش"), (13, "ثلثطعش ثلاثطعش ثلطعش تلطعش"), (14, "اربعطعش أربعتعش اربعطاش"),
+    (15, "خمسطعش خمستعش خمسطاش"), (16, "ستطعش سطعش ستعش"), (17, "سبعطعش سبعتعش سبعطاش"), (18, "ثمنطعش ثمانطعش ثمنتعش ثمنطاش"), (19, "تسعطعش تسعتعش تسعطاش")])
+def test_every_gulf_teen_is_read(value, words):
+    """Found on 25 December: a seller who said 18 the way people say it (ثمنطعش) was asked for her price again and again."""
+    assert [(w, numbers.price_value(p + w)[0]) for w in words.split() for p in ("", "ب") if numbers.price_value(p + w)[0] != value] == []
+
+
+def test_silah_cannot_hang_up_and_the_update_really_takes_it_away():
+    """An update leaves out nothing: a setting that is not named keeps its old value on the live agent."""
+    sys.path.insert(0, str(ROOT / "m3" / "tools"))
+    import agentctl
+
+    tools = agentctl.agent_body({})["conversation_config"]["agent"]["prompt"]["built_in_tools"]
+    assert "end_call" in tools and tools["end_call"] is None
+    assert "end_call" not in (SPEC / "prompt.md").read_text(encoding="utf-8")
+
+
 def test_the_prompt_holds_each_personas_rule():
     prompt = (SPEC / "prompt.md").read_text(encoding="utf-8")
-    for rule in ("Am I speaking with the seller herself?",
+    for rule in ("ask once whether this person is the seller",
                  "Only the seller herself may answer for her shop.",
                  "how Silah got her number",
                  "Silah will not call again",

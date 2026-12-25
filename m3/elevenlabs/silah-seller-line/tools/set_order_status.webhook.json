@@ -2,7 +2,7 @@
   "_about": "P3: her answer for one request. Route: POST /api/agent/tools/set_order_status. accepted or changed needs she_said_yes true; a request is answered once. Any answer needs speaking_with_seller true: only the seller herself answers (17 Dec, persona suite).",
   "type": "webhook",
   "name": "set_order_status",
-  "description": "Record her own answer to one request: accepted (she said yes), changed (she can do fewer: quantity), or declined (she said no). Never call it for her if she did not answer. Only on an orders or morning call.",
+  "description": "Record her own answer to one request: accepted (she said yes), changed (she can do fewer: quantity), or declined (she said no). The answer has `saved`. While it is false nothing is saved: say its say_this to her, wait for her clear yes, then call it again. Never call it for her if she did not answer. Only on an orders or morning call.",
   "response_timeout_secs": 15,
   "api_schema": {
     "url": "{BASE_URL}/api/agent/tools/set_order_status",
@@ -47,6 +47,11 @@
           "type": "string",
           "description": "When it is ready to collect, a few words, never a number to call"
         },
+        "conversation": {
+          "type": "string",
+          "dynamic_variable": "system__conversation_history",
+          "_description": "What was said so far, filled in by the voice service, never by the agent. The server saves only after a read-back and a clear yes (server/heard.py)"
+        },
         "call_token": {
           "type": "string",
           "dynamic_variable": "call_token",
@@ -55,6 +60,7 @@
       },
       "required": [
         "call_token",
+        "conversation",
         "order_code",
         "status",
         "speaking_with_seller"
