@@ -48,8 +48,9 @@ function ring(){busy=true;$("p").className="p ring";ding();bell=setInterval(ding
 function answer(){clearInterval(bell);$("p").className="p";post("/demo/answer").then(function(r){list=r.orders;k=0;show("On the call",r.hello_ar,r.hello_en);speak(r.hello_ar,function(){next(r.ar,r.en)})})}
 function next(ar,en){if(k>=list.length){show("Call ended",ar,en);if(ar)speak(ar);setTimeout(rest,7000);return}
  var o=list[k],a=(ar||"")+" "+o.ar;show("On the call",a,(en||"")+" "+o.en,[["Yes, I can",function(){say("accepted")}],["No",function(){say("declined")}]]);speak(a)}
-function say(s){var o=list[k++];post("/demo/say",{code:o.code,status:s}).then(function(r){var f=document.querySelector("iframe");
- if(/\\/o\\/S90/.test(f.contentWindow.location.pathname))f.contentWindow.location.reload();next(r.ar,r.en)})}
+function say(s,yes){var o=list[k];post("/demo/say",{code:o.code,status:s,yes:!!yes}).then(function(r){var f=document.querySelector("iframe");
+ if(!r.done){show("On the call",r.ar,r.en,[["Yes, that is right",function(){say(s,true)}],["No, ask me again",function(){next()}]]);speak(r.ar);return}
+ k++; if(/\\/o\\/S90/.test(f.contentWindow.location.pathname))f.contentWindow.location.reload();next(r.ar,r.en)})}
 show("Turn the phone on","","A browser plays sound only after a click.",[["Turn on",function(){ac=new (window.AudioContext||window.webkitAudioContext)();rest();
  setInterval(function(){if(!busy)fetch("/demo/state").then(function(r){return r.json()}).then(function(r){if(r.ringing&&!busy)ring()})},700)}]]);
 </script></html>"""
@@ -82,6 +83,7 @@ def build():
     calls.MIN_GAP_MINUTES, calls.MAX_CALLS_A_DAY, calls.AWAKE = 0, 1000, ("00:00", "24:00")  # so it can be tried again, at any hour
     calls.TRY_AGAIN = calls.timedelta(0)
     line = {"ringing": False}
+    heard: list[dict] = []
     agent = json.loads((ROOT / "m3/elevenlabs/silah-seller-line/agent.json").read_text(encoding="utf-8"))["conversation_config"]
     hello = {"ar": agent["agent"]["first_message"], "en": agent["language_presets"]["en"]["overrides"]["agent"]["first_message"]}
 
@@ -114,6 +116,7 @@ def build():
     @demo.post("/demo/answer")
     def answer() -> dict:
         line["ringing"] = False
+        heard.clear()
         token = call_token.mint(SELLER, "orders")
         ar, en = agent_tools.get_seller_orders(token, "ar"), agent_tools.get_seller_orders(token, "en")
         return {"hello_ar": hello["ar"], "hello_en": hello["en"], "ar": ar["say_first"], "en": en["say_first"],
@@ -121,9 +124,17 @@ def build():
 
     @demo.post("/demo/say")
     def say(body: dict) -> dict:
+        """Her answer, saved the way a real call saves it: the first time Silah only reads the order back, and it is saved after
+        her clear yes to that (server/heard.py). `heard` is the conversation the voice service would send."""
+        if body.get("yes"):
+            heard.append({"role": "user", "message": "نعم"})
         r = agent_tools.set_order_status({"call_token": call_token.mint(SELLER, "orders"), "speaking_with_seller": True,
-                                          "order_code": body["code"], "status": body["status"], "she_said_yes": body["status"] == "accepted"})
-        return {"ar": r["say_this_ar"], "en": r["say_this_en"]}
+                                          "order_code": body["code"], "status": body["status"], "she_said_yes": body["status"] == "accepted",
+                                          "conversation": json.dumps({"entries": heard}, ensure_ascii=False)})
+        if not r["saved"]:
+            heard.append({"role": "agent", "tool_results": [{"tool_name": "set_order_status", "result_value": json.dumps(r, ensure_ascii=False)}]})
+            heard.append({"role": "agent", "message": r["say_this_ar"]})
+        return {"ar": r["say_this_ar"], "en": r["say_this_en"], "done": r["saved"] or bool(r.get("gave_up"))}
 
     demo.mount("/", framed)
     threading.Thread(target=calls.watch, args=([SELLER],), kwargs={"yes": False, "dial": dial, "sleep": lambda _s: threading.Event().wait(1)},
