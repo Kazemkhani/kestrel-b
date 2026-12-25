@@ -141,3 +141,10 @@ def test_the_call_goes_to_the_phone_in_our_sellers_hand(laptop, monkeypatch):
 
 def test_the_key_gives_a_strangers_browser_nothing(laptop):
     assert 'data-call="show"' in TestClient(app).get(ORDER).text
+
+
+def test_after_whatsapp_has_opened_the_call_is_still_offered(laptop):
+    html = laptop.get(ORDER).text
+    gone = html[html.index("data-gone"):]
+    assert 'data-call="real"' in gone and fields(gone) == fields(html)
+    assert 'data-call="show"' in TestClient(app).get(ORDER).text.split("data-gone")[1]
