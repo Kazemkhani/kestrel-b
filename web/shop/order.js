@@ -56,7 +56,7 @@
     // never replaces a newer one.
     var asked=0,busy=0,sent=0,shown=0,look=function(){if(document.hidden||Date.now()<busy||!("live" in o.dataset))return;busy=Date.now()+8000;var me=++sent;
       fetch(location.href,{cache:"no-store"}).then(function(r){return r.ok?r.text():""}).then(function(t){
-        var n=new DOMParser().parseFromString(t,"text/html").querySelector("[data-ost]");if(!n||me<shown||n.dataset.stage==="waiting"&&o.dataset.stage!=="waiting")return;shown=me;if(n.dataset.v===o.dataset.v)return;
+        var n=new DOMParser().parseFromString(t,"text/html").querySelector("[data-ost]");if(!n)return;var far=function(x){return{waiting:1,picked_up:3,handed_over:4}[x.dataset.stage]||2},step=far(n)-far(o);if(step<0||step===0&&me<shown)return;shown=Math.max(me,shown);if(n.dataset.v===o.dataset.v)return;
         var moved=n.dataset.stage!==o.dataset.stage;o.parentNode.replaceChild(n,o);o=n;show();
         if(moved){scrollTo(0,0);o.tabIndex=-1;o.style.outline="0";o.focus({preventScroll:true})}})      // a screen reader reads her answer, as after a reload
         .catch(function(){}).then(function(){if(me===sent)busy=0})};

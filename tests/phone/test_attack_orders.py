@@ -63,13 +63,14 @@ def test_only_two_is_no_yes_to_the_read_back_of_three(phone, order):
     assert answer(phone, order, "إي ثنتين بس")["saved"] is False and answer(phone, order, "إي بس")["saved"] is False
 
 
-@pytest.mark.parametrize("words", [
-    "بالضبط", "تماماً", "مزبوط", "تم", "اتفقنا", "إييي", "نعممم",          # "exactly", "done", a drawn-out yes
-    "إي صح، ما قصرتي", "إي ما يخالف",
-    "Perfect, thank you", "That is fine", "Tamam", "Is correct",
-])
-def test_ordinary_ways_to_say_yes_are_a_yes(phone, order, words):
+@pytest.mark.parametrize("words", ["إي، صح.", "إي صح", "نعم", "إي نعم", "إيه، صح", "أيوه صح", "هيه، صح", "تمام", "Yes", "Yes, that's right.", "Yeah, that's correct", "Of course"])
+def test_the_ordinary_ways_to_say_yes_still_save(phone, order, words):
     assert answer(phone, order, words)["saved"] is True and orders.get(order)["status"] == "accepted"
+
+
+@pytest.mark.parametrize("words", ["Yesss, 2-3", "نعممم، ٢", "تم？", "OK, byeee", "بالضبط", "Yesss, no problem two", "Yes, 2/3"])
+def test_what_an_earlier_version_let_in_is_asked_again(phone, order, words):
+    assert answer(phone, order, words)["saved"] is False and orders.get(order)["status"] == "waiting"
 
 
 @pytest.mark.parametrize("words", ["ما يخالف", "ما قصرتي", "ما شاء الله", "ولا يهمك", "لا هنتي", "لو سمحتي", "why not", "thank you", "ما فيها شي صح",
@@ -101,4 +102,4 @@ def test_very_long_hostile_words_are_refused_quickly():
 
 
 def test_every_word_is_on_one_side_only():
-    assert heard.YES & heard.NOT_YES == set() and heard.CAN - heard.NOT_YES == heard.CAN
+    assert heard.YES & heard.NOT_YES == set() and heard.YES & heard.TAKES_BACK == set()
