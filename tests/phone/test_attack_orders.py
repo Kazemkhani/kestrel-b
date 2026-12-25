@@ -68,7 +68,7 @@ def test_the_ordinary_ways_to_say_yes_still_save(phone, order, words):
     assert answer(phone, order, words)["saved"] is True and orders.get(order)["status"] == "accepted"
 
 
-@pytest.mark.parametrize("words", ["Yesss, 2-3", "نعممم، ٢", "تم？", "OK, byeee", "بالضبط", "Yesss, no problem two", "Yes, 2/3"])
+@pytest.mark.parametrize("words", ["Yesss, 2-3", "نعممم، ٢", "تم？", "OK, byeee", "نعم ولكن السعر قليل", "إي وبعدين", "إي وزيدي", "نعم والغي الطلب", "وأجّل الطلب", "أجّل", "بالضبط", "Yesss, no problem two", "Yes, 2/3"])
 def test_what_an_earlier_version_let_in_is_asked_again(phone, order, words):
     assert answer(phone, order, words)["saved"] is False and orders.get(order)["status"] == "waiting"
 

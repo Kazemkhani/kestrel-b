@@ -102,8 +102,9 @@ def clear_yes(said: str, known: set[float] = frozenset(), refusing: bool = False
 
 def _taken_back(said: str, known: set[float], refusing: bool) -> bool:  # اجل alone is "yes indeed"; in "أجّل الطلب" it is "put it off"
     w = [LONG.sub(r"\1", x) for x in words(HARMLESS.sub(" ", _plain(said)))]
+    forms = {y for x in w for y in (x, JOINED.sub("", x))}  # ولكن is "and but": the "and" must not hide the "but"
     amounts = {float(OTHER[x]) for y in w for x in (y, re.sub(r"^(?:و|ب|ل)?(?:ال)?", "", y)) if x in OTHER} | ({2.0} if MORE_PAIRS.search(_plain(said)) else set())
-    return any(x in NOT_YES or x in TAKES_BACK for x in w) or len(w) > 1 and "اجل" in w or any(x in BYE for x in w) and not any(x in YES - WEAK for x in w) \
+    return any(x in NOT_YES or x in TAKES_BACK for x in forms) or "اجل" in forms and (len(w) > 1 or "\u0651" in said) or any(x in BYE for x in w) and not any(x in YES - WEAK for x in w) \
         or bool(ASKING.match(" ".join(w))) or not amounts <= known or refusing and not all(x in BESIDE or x in YES and x not in CAN for x in w)
 
 
