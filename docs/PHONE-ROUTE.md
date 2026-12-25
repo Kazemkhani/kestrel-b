@@ -19,7 +19,7 @@ Written 16 December 2026 as the build plan; shortened on 23 December 2026 to wha
 ## P3. The call that reads her orders
 
 - Within an hour of a new request, or once a day at the time she chose: "3 boxes of Khalas dates, 35 dirhams each. Can you do it?" She answers yes, no, or "only 2". The buyer's name and number are never read out.
-- `server/calls.py` works out who is due a call. Today a team member places each call by command; nothing places one by itself.
+- `server/calls.py` works out who is due a call. A team member places each call by command, or runs `python -m server.calls watch`, which places it by itself when an order arrives. No real call has been placed either way ([how to try it, and what is missing](CALLBACK-TEST.md)).
 
 ## P4. Telling the buyer
 
