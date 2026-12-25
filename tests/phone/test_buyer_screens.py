@@ -208,4 +208,39 @@ def test_the_order_page_opens_again_only_when_something_changed(phone, site):
     orders.answer(seller_code="S-91", code=code, status="accepted")
     page.clock.run_for(31_000)
     page.wait_for_selector("main[data-stage=accepted]", timeout=10_000)
-    assert page.evaluate("window.same") is None
+    assert page.evaluate("window.same") is True  # drawn from the page it had just fetched, not loaded a second time
+
+
+def test_her_yes_is_shown_even_if_the_next_request_would_fail(phone, site):
+    """In a hall with poor signal the page heard her yes, loaded itself again and could leave the browser's "no internet"
+    page on the big screen. What it draws in place must be the page a fresh load gives, title and all."""
+    publish_call_shop(phone)
+    code, r = place_request(phone)
+    assert r.status_code == 303, r.text
+    page = site.new_page()
+    page.clock.install()
+    page.goto(f"{site.base}/o/{code}?lang=en")
+    page.route("**/*", lambda route: route.abort() if route.request.is_navigation_request() else route.continue_())
+    orders.answer(seller_code="S-91", code=code, status="accepted")
+    page.clock.run_for(4_000)
+    page.wait_for_selector("main[data-stage=accepted]", timeout=10_000)
+    fresh = site.new_page()
+    fresh.goto(f"{site.base}/o/{code}?lang=en")
+    fresh.wait_for_selector("main[data-stage=accepted]")
+    words = "[document.title, document.body.innerText, document.documentElement.lang, document.querySelector('main').dataset.v]"
+    assert page.evaluate(words) == fresh.evaluate(words)
+    head = "[...document.head.querySelectorAll('meta,link,style')].map((e) => e.outerHTML).join('')"
+    assert page.evaluate(head) == fresh.evaluate(head)
+
+
+def test_a_stored_order_empties_the_shops_list(phone, site):
+    """After one finished order, "Back to the shop" kept the old list: one tap on + ordered two boxes."""
+    publish_call_shop(phone)
+    code, r = place_request(phone)
+    assert r.status_code == 303, r.text
+    page = site.new_page()
+    page.goto(f"{site.base}/s/091?lang=en")
+    page.evaluate("sessionStorage.setItem('silah_items_091', '[1]')")
+    page.goto(f"{site.base}/o/{code}?lang=en")
+    page.wait_for_selector("main[data-stage=waiting]")
+    assert page.evaluate("sessionStorage.getItem('silah_items_091')") is None

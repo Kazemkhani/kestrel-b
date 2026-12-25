@@ -383,7 +383,8 @@ def _not_heard(seller: str, code: str, status: str, quantity: int | None, conver
         return None
     sentences = {f"say_this_{lang}": _read_back(o, amount, lang, status == "declined") for lang in READ_BACK}
     price = o.get("price_value")
-    if heard.agreed(conversation, code, list(sentences.values()), {float(amount)} | ({float(price)} if price is not None else set())):
+    known = {float(amount)} | ({float(price)} if price is not None else set())
+    if heard.agreed(conversation, code, list(sentences.values()), known, status):
         return None
     unsaved = {"tool": "set_order_status", "ok": True, "saved": False, "order_code": code}
     if heard.times_asked(conversation, code) >= heard.MAX_ASKS:  # no "answer" here: no yes can belong to these words
@@ -391,6 +392,12 @@ def _not_heard(seller: str, code: str, status: str, quantity: int | None, conver
                 "say_this_ar": "ما سمعت الجواب زين. ما سجلت شي، والطلب باقي ينتظر. فريق صلة يتواصل بخصوصه.",
                 "say_this_en": "I could not hear the answer well. Nothing is saved and the request is still waiting. The Silah team will follow up.",
                 "next": "Say say_this_ar (or say_this_en) in her language, then go on to the next request or say goodbye. Do not call this tool for this request again."}
+    if heard.reworded(conversation, code, list(sentences.values()), known, status):  # her yes was clear: the agent changed the sentence
+        return {**unsaved, "answer": status, "quantity": amount, "why": "read_back_not_word_for_word", **sentences,
+                "next": "NOTHING IS SAVED YET. Her yes was clear, but your last words were not the say_this sentence word for word, so it cannot be saved. "
+                        "Say the say_this of her language again EXACTLY as it is written here: every word, name and numeral, even if a word looks odd. "
+                        "Do not tidy, translate, shorten or reorder it, and add nothing after it. Then stop and wait for her answer. "
+                        "Only after her clear yes, call set_order_status again with the same answer."}
     return {**unsaved, "answer": status, "quantity": amount, **sentences,
             "next": "NOTHING IS SAVED YET. Say the say_this of her language exactly as it is, with its numerals: change no word and add none after it, "
                     "or it cannot be saved. Then stop and wait for her answer. "
